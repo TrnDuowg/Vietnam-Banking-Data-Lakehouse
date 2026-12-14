@@ -165,11 +165,11 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
           <table className="w-full text-xs border-collapse">
             <thead className="sticky top-0 z-10 bg-[var(--bg-surface-subtle)] border-b border-[var(--border-hairline)] text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
               <tr>
-                <th className="py-2 px-3 text-left font-bold">Mô Hình / Trường Phái</th>
-                <th className="py-2 px-2 text-center font-bold">Tín hiệu</th>
+                <th className="py-2 px-3 text-left font-bold">Mô Hình / Nhóm</th>
+                <th className="py-2 px-2 text-center font-bold">Đầu ra</th>
                 <th className="py-2 px-2 text-right font-bold">
                   <button type="button" onClick={() => handleSort('n_trades', false)} className="cursor-pointer hover:text-[var(--text-primary)]">
-                    Lệnh
+                    Số mẫu
                   </button>
                 </th>
                 <th className="py-2 px-2 text-right font-bold">
@@ -266,18 +266,18 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                       </div>
                     </td>
 
-                    <td className="py-1.5 px-2 text-center">
+                    <td className="py-1.5 px-2 text-center whitespace-nowrap">
                       {row.last_signal > 0 ? (
                         <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] bg-emerald-500/12 text-emerald-700 dark:text-[var(--bull-mint)]">
-                          MUA
+                          +1 (Tăng)
                         </span>
                       ) : row.last_signal < 0 ? (
                         <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] bg-rose-500/12 text-rose-700 dark:text-[var(--bear-coral)]">
-                          BÁN
+                          -1 (Giảm)
                         </span>
                       ) : (
                         <span className="px-1.5 py-0.5 text-[10px] font-mono rounded-[2px] bg-slate-500/10 text-[var(--text-muted)]">
-                          TRUNG LẬP
+                          0 (Trung tính)
                         </span>
                       )}
                     </td>

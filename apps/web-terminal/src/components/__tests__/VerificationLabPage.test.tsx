@@ -471,7 +471,7 @@ describe('SPEC_19 VerificationLabPage & Deep-Link Routing', () => {
     fireEvent.click(screen.getByText('Theo 10 Nhóm Mô Hình'))
     fireEvent.click(screen.getByText('Biểu đồ Phân tán (Rủi ro – Kỳ vọng)'))
     expect(screen.getAllByText('Giao cắt Vàng SMA 20/50').length).toBeGreaterThan(0)
-    expect(screen.getByText('SURVIVOR')).toBeInTheDocument()
+    expect(screen.getAllByText('Đạt kiểm định').length).toBeGreaterThan(0)
 
     // Open Whitebox detail modal
     fireEvent.click(screen.getByLabelText('Chi tiết MA_SMA_CROSS'))
