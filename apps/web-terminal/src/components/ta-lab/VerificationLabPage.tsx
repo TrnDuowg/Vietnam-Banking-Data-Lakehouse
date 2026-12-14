@@ -3,7 +3,6 @@ import {
   FlaskConical,
   GitCompare,
   Compass,
-  Terminal,
   TableProperties,
   RotateCcw,
   TrendingUp,
@@ -17,7 +16,6 @@ import { TaConsensusBanner } from './TaConsensusBanner'
 import TaMultiModelCompareChart from './TaMultiModelCompareChart'
 import { TaScorecardTable } from './TaScorecardTable'
 import { TaModelTooltipModal } from './TaModelTooltipModal'
-import { TaFormulaStudioPanel } from './TaFormulaStudioPanel'
 
 const TaDmComparePanel = lazy(() =>
   import('./TaDmComparePanel').then((m) => ({ default: m.TaDmComparePanel }))
@@ -29,7 +27,7 @@ const TaForecastPanel = lazy(() =>
   import('./TaForecastPanel').then((m) => ({ default: m.TaForecastPanel }))
 )
 
-type LabSubTab = 'scorecard' | 'compare' | 'cross-stock' | 'studio' | 'forecast'
+type LabSubTab = 'scorecard' | 'compare' | 'cross-stock' | 'forecast'
 
 interface VerificationLabPageProps {
   symbol: string
@@ -239,20 +237,6 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
 
           <button
             type="button"
-            title="Đánh giá biểu thức toán học tự viết bằng cây cú pháp trừu tượng an toàn (AST Formula Studio)"
-            onClick={() => setSubTab('studio')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer transition ${
-              subTab === 'studio'
-                ? 'bg-[var(--accent-tangerine)] text-white'
-                : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Terminal className="w-3.5 h-3.5" />
-            Tự Viết Công Thức
-          </button>
-
-          <button
-            type="button"
             title="Dự báo chuỗi thời gian Walk-Forward (ARIMA, Ridge, LightGBM Quantile, Log-HAR-RV, ACI) đối chứng với Random Walk"
             onClick={() => setSubTab('forecast')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer transition ${
@@ -381,16 +365,6 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
               onSelectSymbol={onSelectSymbol}
             />
           </Suspense>
-        </CockpitErrorBoundary>
-      )}
-
-      {subTab === 'studio' && (
-        <CockpitErrorBoundary widgetName="AST Formula Studio">
-          <TaFormulaStudioPanel
-            symbol={safeSymbol}
-            timeframe={timeframe}
-            horizon={horizon}
-          />
         </CockpitErrorBoundary>
       )}
 

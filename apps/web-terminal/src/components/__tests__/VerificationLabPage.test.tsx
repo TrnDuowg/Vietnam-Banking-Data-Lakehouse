@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { resolveRouteFromLocation } from '../../App'
 import { ThemeProvider } from '../../context/ThemeContext'
 import { VerificationLabPage } from '../ta-lab/VerificationLabPage'
-import { api } from '../../api'
 
 vi.mock('echarts-for-react/lib/core', () => ({
   default: () => <div data-testid="echarts-mock" />,
@@ -496,17 +495,7 @@ describe('SPEC_19 VerificationLabPage & Deep-Link Routing', () => {
     })
     expect(screen.getAllByTestId('echarts-mock').length).toBeGreaterThan(0)
 
-    // Switch to Scenario 3 AST Formula Studio and execute formula evaluation
-    fireEvent.click(screen.getByText('Tự Viết Công Thức'))
-    expect(screen.getByText(/Mua khi đường trung bình ngắn hạn/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByText(/Chạy Thử & Kiểm Tra Độ Tin Cậy/i))
-    await waitFor(() => {
-      expect(api.taLab.evaluateFormula).toHaveBeenCalledTimes(1)
-    })
-    await waitFor(() => {
-      expect(screen.getByText(/CẬN BIÊN YẾU \(MARGINAL_EDGE\)/i)).toBeInTheDocument()
-    })
-    expect(screen.getByTestId('ta-studio-run-cards')).toBeInTheDocument()
+    expect(screen.queryByText('Tự Viết Công Thức')).not.toBeInTheDocument()
 
     // Switch to Tab 5: Walk-Forward Time-Series Forecast
     fireEvent.click(screen.getByText('Dự Báo Xu Hướng'))
