@@ -46,10 +46,20 @@ echarts.use([
   CanvasRenderer,
 ])
 
+function resolveDefaultExport<T>(mod: T): T {
+  let current: unknown = mod
+  while (current && typeof current === 'object' && 'default' in current) {
+    current = (current as { default: unknown }).default
+  }
+  return current as T
+}
+
+const ResolvedReactEChartsCore = resolveDefaultExport(ReactEChartsCore)
+
 export type EChartsCanvasProps = Omit<EChartsReactProps, 'echarts'>
 
 export const EChartsCanvas: React.FC<EChartsCanvasProps> = (props) => {
-  return <ReactEChartsCore echarts={echarts} {...props} />
+  return <ResolvedReactEChartsCore echarts={echarts} {...props} />
 }
 
 export default EChartsCanvas
