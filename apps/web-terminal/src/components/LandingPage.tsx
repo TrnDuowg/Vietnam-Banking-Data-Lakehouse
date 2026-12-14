@@ -366,7 +366,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-4">
-                  Bóc tách bảng cân đối kế toán, kết quả kinh doanh dạng thác nước và đối chiếu vết kiểm toán từ báo cáo tài chính đã công bố.
+                  Phân tích bảng cân đối kế toán, kết quả kinh doanh dạng thác nước và đối chiếu ý kiến kiểm toán từ báo cáo tài chính đã công bố.
                 </p>
               </div>
               <div className="flex items-center text-xs font-mono-tabular text-[var(--accent-tangerine)] group-hover:translate-x-1 transition-transform">
@@ -434,7 +434,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="text-[11px] text-center sm:text-right">
-            Nền tảng dữ liệu DuckDB, MinIO S3, PySpark và React 19.
+            Hệ thống dữ liệu DuckDB, MinIO S3, PySpark và React 19.
           </div>
         </div>
       </footer>

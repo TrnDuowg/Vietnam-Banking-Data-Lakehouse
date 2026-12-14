@@ -304,14 +304,14 @@ export const IncomeComboBreakdownChart: React.FC<IncomeComboBreakdownChartProps>
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-[var(--text-primary)]">
-                  Trực quan hóa Cơ cấu & Tăng trưởng BCTC
+                  Cơ cấu Thu nhập & Tăng trưởng BCTC
                 </h3>
                 <span className="text-[10px] font-mono-tabular font-normal px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)] whitespace-nowrap shrink-0">
                   {symbol}
                 </span>
               </div>
               <p className="text-[10px] text-slate-500 dark:text-[var(--text-secondary)]">
-                Combo doanh thu - lợi nhuận, tỷ trọng cơ cấu TOI và cân đối tín dụng
+                Biểu đồ kết hợp doanh thu và lợi nhuận, cơ cấu tổng thu nhập hoạt động (TOI) và cân đối tín dụng
               </p>
             </div>
           </div>

@@ -65,7 +65,7 @@ const FORMULA_PRESETS = [
     formula: 'close > shift(rolling_max(high, n), 1)',
     gridJson: '{\n  "n": [20, 55]\n}',
     descriptionVi:
-      'Mua khi giá đóng cửa vượt đỉnh cao nhất của n phiên liền trước (mô hình bứt phá đỉnh Donchian).',
+      'Mua khi giá đóng cửa vượt đỉnh cao nhất của n phiên liền trước (chiến lược vượt đỉnh Donchian).',
     paramHintVi: 'n: số phiên nhìn lại đỉnh cũ (20 hoặc 55 phiên)',
   },
   {

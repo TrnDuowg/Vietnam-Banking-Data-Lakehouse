@@ -37,7 +37,7 @@ const PRESETS = [
     symbols: ['TCB', 'MBB', 'ACB', 'VPB'],
   },
   {
-    name: 'Tăng trưởng tín dụng bứt phá',
+    name: 'Tăng trưởng tín dụng cao',
     symbols: ['HDB', 'LPB', 'VIB', 'STB'],
   },
 ]
@@ -157,10 +157,10 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
             </div>
             <div>
               <h1 className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider font-mono-tabular">
-                So sánh đối chuẩn ngân hàng
+                So sánh cùng ngành ngân hàng
               </h1>
               <p className="text-[10px] text-[var(--text-muted)] font-mono-tabular">
-                Đối chiếu đa chiều 2 đến 5 ngân hàng theo mô hình CAMELS, hiệu suất giá chuẩn hóa Base 100 và ma trận tương quan
+                Đối chiếu 2 đến 5 ngân hàng theo 6 trụ cột CAMELS, diễn biến giá quy về mốc 100 và mức độ biến động đồng pha
               </p>
             </div>
           </div>

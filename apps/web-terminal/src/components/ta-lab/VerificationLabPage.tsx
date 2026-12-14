@@ -155,7 +155,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
                 </button>
               ))}
               <span
-                title="Khung 1m chỉ có 5 nến/mã (INSUFFICIENT_HISTORY)"
+                title="Khung 1m hiện chỉ có 5 nến cho mỗi mã nên chưa đủ dữ liệu kiểm chứng"
                 className="px-2 py-1 text-[10px] text-[var(--text-muted)] opacity-50 line-through cursor-not-allowed"
               >
                 1m

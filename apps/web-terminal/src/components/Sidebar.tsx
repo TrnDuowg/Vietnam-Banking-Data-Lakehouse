@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'comparison',
       label: 'So sánh ngân hàng',
       shortcut: 'Alt+3',
-      desc: 'Tương quan biến động giá, rủi ro sụt giảm vốn & cơ cấu tài chính',
+      desc: 'Tương quan biến động giá, mức giảm từ đỉnh & chỉ số CAMELS',
       icon: GitCompare,
     },
     {
@@ -114,7 +114,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'ta-lab',
       label: 'Kiểm chứng TA',
       shortcut: 'Alt+6',
-      desc: 'Máy kiểm chứng 65 mô hình TA (SPA, MCS, FDR, PBO & AST Sandbox)',
+      desc: 'Chạy thử 65 chiến lược kỹ thuật trên dữ liệu lịch sử, lọc tín hiệu ăn may',
       icon: FlaskConical,
       badge: '65',
     },

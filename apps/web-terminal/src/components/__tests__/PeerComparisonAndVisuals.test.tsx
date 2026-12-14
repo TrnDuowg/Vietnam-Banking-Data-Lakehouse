@@ -152,10 +152,10 @@ describe('PeerComparisonPage Component', () => {
       </QueryClientProvider>
     )
 
-    expect(screen.getByText(/So sánh đối chuẩn ngân hàng/i)).toBeInTheDocument()
+    expect(screen.getByText(/So sánh cùng ngành ngân hàng/i)).toBeInTheDocument()
     expect(screen.getByText('Big 4 Ngân hàng Nhà nước')).toBeInTheDocument()
     expect(screen.getByText('Top CASA & Bán lẻ')).toBeInTheDocument()
-    expect(screen.getByText('Tăng trưởng tín dụng bứt phá')).toBeInTheDocument()
+    expect(screen.getByText('Tăng trưởng tín dụng cao')).toBeInTheDocument()
     expect(screen.getByText(/Bảng đối chiếu chỉ tiêu tài chính/i)).toBeInTheDocument()
     expect(screen.getByText(/Khung thời gian phân tích/i)).toBeInTheDocument()
     expect(screen.getByText(/TTM Q3\/2026/)).toBeInTheDocument()

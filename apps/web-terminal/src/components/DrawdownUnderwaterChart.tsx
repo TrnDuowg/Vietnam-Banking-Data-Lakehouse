@@ -170,7 +170,7 @@ export const DrawdownUnderwaterChart: React.FC<DrawdownUnderwaterChartProps> = (
                 </span>
               </div>
               <p className="text-[10px] text-[var(--text-muted)]">
-                Biên độ sụt giảm từ đỉnh cao nhất đo lường sức chống chịu rủi ro vốn của từng ngân hàng
+                Mức giảm giá tối đa từ đỉnh gần nhất giúp đánh giá rủi ro nắm giữ cổ phiếu của từng ngân hàng
               </p>
             </div>
           </div>
