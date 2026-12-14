@@ -113,13 +113,13 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
             </div>
             <div>
               <h1 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                Kiểm Định 65 Mô Hình Kỹ Thuật
+                Kiểm Định Thống Kê 65 Mô Hình Chuỗi Thời Gian
               </h1>
               <p
                 className="text-[11px] text-[var(--text-muted)]"
                 title="Kiểm định nhân quả T+1, phí giao dịch 35 bps, và lọc nhiễu đa giả thuyết (Hansen SPA, MCS 90%, Storey FDR, CSCV PBO)"
               >
-                Chạy thử trên dữ liệu lịch sử với phí 0.35% và khớp lệnh T+1, lọc bỏ các tín hiệu chỉ ăn may.
+                Kiểm định giả thuyết trên chuỗi thời gian lịch sử (khấu trừ ma sát 0.35%, độ trễ mẫu t+1), loại bỏ mô hình đạt kết quả ngẫu nhiên.
               </p>
             </div>
           </div>
@@ -211,7 +211,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
 
           <button
             type="button"
-            title="Kiểm định so sánh hai mô hình (Diebold-Mariano với phương sai Newey-West HAC)"
+            title="Kiểm định giả thuyết so sánh cặp mô hình (Diebold-Mariano với phương sai Newey-West HAC)"
             onClick={() => setSubTab('compare')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer transition ${
               subTab === 'compare'
@@ -225,7 +225,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
 
           <button
             type="button"
-            title="Biểu đồ xoay vòng JdK RRG, hiệu ứng dẫn dắt Big-4 (Granger Lead-Lag) và giao dịch cặp"
+            title="Biểu đồ xoay vòng tương đối, quan hệ nhân quả dẫn dắt (Granger Lead-Lag) và tương quan cặp chuỗi"
             onClick={() => setSubTab('cross-stock')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer transition ${
               subTab === 'cross-stock'
@@ -234,12 +234,12 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
             }`}
           >
             <Compass className="w-3.5 h-3.5" />
-            Sức Mạnh Ngành &amp; Cặp Mã
+            Sức Mạnh Nhóm &amp; Tương Quan Cặp
           </button>
 
           <button
             type="button"
-            title="Thử nghiệm công thức giao dịch tự viết bằng bộ phân tích cú pháp an toàn (AST Formula Studio)"
+            title="Đánh giá biểu thức toán học tự viết bằng cây cú pháp trừu tượng an toàn (AST Formula Studio)"
             onClick={() => setSubTab('studio')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer transition ${
               subTab === 'studio'
@@ -289,17 +289,17 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
                 </>
               )}
               <span className="text-[var(--text-muted)]">·</span>
-              <span title="Tín hiệu phát lúc đóng cửa phiên t chỉ được khớp tại giá mở cửa phiên t+1, trừ 0.35% phí giao dịch 2 chiều">
-                Quy tắc khớp: <strong className="text-[var(--text-primary)]">Mua giá mở cửa phiên sau (T+1)</strong> · Phí 2 chiều{' '}
+              <span title="Tín hiệu tại t chỉ được đánh giá trên giá mở cửa t+1 (tránh nhìn trước tương lai), trừ 0.35% chi phí ma sát">
+                Độ trễ mẫu: <strong className="text-[var(--text-primary)]">Giá mở cửa t+1</strong> · Ma sát{' '}
                 <strong className="font-mono-tabular text-[var(--text-primary)]">0.35%</strong>
               </span>
             </div>
             <div
               className="text-[11px] text-[var(--text-muted)] font-mono-tabular"
-              title="Tổng số tín hiệu mua bị hệ thống từ chối khớp do cổ phiếu kịch trần, kịch sàn hoặc khối lượng bằng 0"
+              title="Số điểm mẫu bị loại do vi phạm điều kiện biên (kịch biên độ hoặc thanh khoản bằng 0)"
             >
-              Lọc thanh khoản &amp; trần/sàn: đã chặn{' '}
-              <strong className="text-[var(--text-primary)]">{dataAsOf.totalBlocked.toLocaleString('vi-VN')}</strong> lệnh ảo
+              Lọc điều kiện biên: đã loại{' '}
+              <strong className="text-[var(--text-primary)]">{dataAsOf.totalBlocked.toLocaleString('vi-VN')}</strong> mẫu không khả thi
             </div>
           </div>
         )}

@@ -261,9 +261,9 @@ export default function TaMultiModelCompareChart({
             So Sánh Nhanh 65 Mô Hình
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5 font-mono-tabular">
-            {symbol} · {timeframe} · giữ {horizon} phiên · {summaryCounts.total} mô hình ·{' '}
-            {summaryCounts.positiveExp} có lãi trung bình · {summaryCounts.survivors} đáng tin cậy ·{' '}
-            {summaryCounts.marginal} hiệu quả thấp
+            {symbol} · {timeframe} · bước dự báo H={horizon} · {summaryCounts.total} mô hình ·{' '}
+            {summaryCounts.positiveExp} kỳ vọng dương · {summaryCounts.survivors} đạt kiểm định ·{' '}
+            {summaryCounts.marginal} cận biên
           </p>
         </div>
 
@@ -277,7 +277,7 @@ export default function TaMultiModelCompareChart({
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Scatter Risk–Return
+            Biểu đồ Phân tán (Rủi ro – Kỳ vọng)
           </button>
           <button
             type="button"
@@ -288,7 +288,7 @@ export default function TaMultiModelCompareChart({
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Theo Trường Phái (10)
+            Theo 10 Nhóm Mô Hình
           </button>
         </div>
       </div>

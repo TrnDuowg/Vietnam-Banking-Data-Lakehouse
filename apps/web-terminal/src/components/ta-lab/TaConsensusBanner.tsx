@@ -47,8 +47,8 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
                 </h2>
               </div>
             </div>
-            <div className="text-right font-mono-tabular shrink-0" title="Verified Score: điểm đồng thuận đã lọc nhiễu">
-              <div className="text-[10px] uppercase text-[var(--text-muted)]">Điểm Tin Cậy</div>
+            <div className="text-right font-mono-tabular shrink-0" title="Verified Score: chỉ số tổng hợp đã lọc nhiễu đa giả thuyết">
+              <div className="text-[10px] uppercase text-[var(--text-muted)]">Chỉ Số Tổng Hợp</div>
               <div className="text-xl font-bold text-[var(--text-primary)]">
                 {consensus.verified_weighted_score >= 0 ? '+' : ''}
                 {consensus.verified_weighted_score.toFixed(2)}
@@ -62,14 +62,14 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
 
           <div className="mt-2.5 pt-2 border-t border-[var(--border-hairline)] flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono-tabular">
             <span>
-              Tín hiệu thô: <strong className="text-emerald-700 dark:text-[var(--bull-mint)]">{consensus.bullish_count} Mua</strong> /{' '}
-              <strong className="text-rose-700 dark:text-[var(--bear-coral)]">{consensus.bearish_count} Bán</strong> /{' '}
-              <span className="text-[var(--text-muted)]">{consensus.neutral_count} Trung lập</span>
+              Đầu ra thô: <strong className="text-emerald-700 dark:text-[var(--bull-mint)]">{consensus.bullish_count} Tăng (+1)</strong> /{' '}
+              <strong className="text-rose-700 dark:text-[var(--bear-coral)]">{consensus.bearish_count} Giảm (-1)</strong> /{' '}
+              <span className="text-[var(--text-muted)]">{consensus.neutral_count} Trung tính (0)</span>
             </span>
-            <span title="Tín hiệu từ các mô hình đạt cả 3 kiểm định: Hansen SPA, MCS 90% và Storey FDR">
-              Đủ độ tin cậy:{' '}
+            <span title="Mô hình đạt cả 3 kiểm định: Hansen SPA, MCS 90% và Storey FDR">
+              Đạt kiểm định:{' '}
               <strong className="text-[var(--text-primary)]">
-                {consensus.verified_bullish_count} Mua / {consensus.verified_bearish_count} Bán
+                {consensus.verified_bullish_count} Tăng / {consensus.verified_bearish_count} Giảm
               </strong>
             </span>
           </div>
@@ -109,12 +109,12 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
           </div>
 
           <div className="workstation-pane rounded-[2px] p-3 flex flex-col justify-between">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Không Đạt / Ít Lệnh</div>
+            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Bác Bỏ / Thiếu Mẫu</div>
             <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)] my-1">
               {data.snooping_noise + data.insufficient_data}
             </div>
             <span className="inline-flex w-fit px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] bg-rose-500/10 text-rose-700 dark:text-[var(--bear-coral)]">
-              {data.snooping_noise} nhiễu • {data.insufficient_data} ít lệnh
+              {data.snooping_noise} nhiễu ngẫu nhiên • {data.insufficient_data} thiếu mẫu
             </span>
           </div>
         </div>
@@ -127,10 +127,10 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
               <Layers className="w-3.5 h-3.5 text-[var(--accent-tangerine)]" />
-              Tín Hiệu Theo 10 Trường Phái
+              Phân Bố Theo 10 Nhóm Mô Hình
             </div>
             <span className="text-[10px] font-mono text-[var(--text-muted)]">
-              Mua / Đứng ngoài / Bán
+              Tăng (+1) / Trung tính (0) / Giảm (-1)
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -168,11 +168,11 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
             <div>
               <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-[var(--bull-mint)] mb-1.5">
                 <TrendingUp className="w-3.5 h-3.5" />
-                Tín Hiệu Mua Nổi Bật
+                Dự Báo Xu Hướng Tăng Nổi Bật
               </div>
               {consensus.top_bullish_drivers.length === 0 ? (
                 <div className="text-[11px] text-[var(--text-muted)] py-2">
-                  Chưa có mô hình Mua nào đủ tin cậy ở phiên hiện tại.
+                  Chưa có mô hình dự báo tăng nào đạt ngưỡng tin cậy tại t.
                 </div>
               ) : (
                 <ul className="space-y-1">
@@ -196,11 +196,11 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
             <div>
               <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-[var(--bear-coral)] mb-1.5">
                 <TrendingDown className="w-3.5 h-3.5" />
-                Cảnh Báo Giảm Nổi Bật
+                Dự Báo Xu Hướng Giảm Nổi Bật
               </div>
               {consensus.top_bearish_drivers.length === 0 ? (
                 <div className="text-[11px] text-[var(--text-muted)] py-2">
-                  Chưa ghi nhận cảnh báo giảm nào đủ độ tin cậy.
+                  Chưa ghi nhận mô hình dự báo giảm nào đạt ngưỡng tin cậy tại t.
                 </div>
               ) : (
                 <ul className="space-y-1">

@@ -173,25 +173,25 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                   </button>
                 </th>
                 <th className="py-2 px-2 text-right font-bold">
-                  <button type="button" onClick={() => handleSort('win_rate', false)} className="cursor-pointer hover:text-[var(--text-primary)]">
-                    WinRate
+                  <button type="button" onClick={() => handleSort('win_rate', false)} title="Tỷ lệ quan sát có sai phân dương sau khấu trừ ma sát" className="cursor-pointer hover:text-[var(--text-primary)]">
+                    Tỷ lệ đúng
                   </button>
                 </th>
                 <th className="py-2 px-2 text-right font-bold">
                   <button
                     type="button"
                     onClick={() => handleSort('expectancy_bps', false)}
-                    title="Lợi nhuận ròng trung bình mỗi lệnh (đơn vị bps, 100 bps = 1%), đã trừ phí 0.35%"
+                    title="Giá trị kỳ vọng trung bình trên mỗi quan sát (đơn vị điểm cơ bản bps, 100 bps = 1%), đã trừ ma sát 0.35%"
                     className="cursor-pointer hover:text-[var(--text-primary)]"
                   >
-                    Kỳ vọng (bps)
+                    Kỳ vọng μ (bps)
                   </button>
                 </th>
                 <th className="py-2 px-2 text-right font-bold">
                   <button
                     type="button"
                     onClick={() => handleSort('sharpe_annualized', false)}
-                    title="Chỉ số Sharpe quy năm: đo hiệu quả sinh lời so với mức độ biến động rủi ro"
+                    title="Hệ số Sharpe quy năm: tỷ số kỳ vọng trên độ lệch chuẩn"
                     className="cursor-pointer hover:text-[var(--text-primary)]"
                   >
                     Sharpe
@@ -199,7 +199,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                 </th>
                 <th
                   className="py-2 px-2 text-right font-bold"
-                  title="Sụt giảm tối đa từ đỉnh xuống đáy (Maximum Drawdown)"
+                  title="Độ sụt giảm cực đại từ đỉnh xuống đáy (Maximum Drawdown)"
                 >
                   MaxDD
                 </th>
@@ -207,7 +207,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSort('spa_vs_bh_pvalue', true)}
-                    title="Hansen SPA p-value: xác suất mô hình thắng Mua & Giữ chỉ do ăn may (< 0.10 là tốt)"
+                    title="Hansen SPA p-value: xác suất mô hình vượt chuẩn cơ sở chỉ do ngẫu nhiên (p < 0.10 bác bỏ H0)"
                     className="cursor-pointer hover:text-[var(--text-primary)]"
                   >
                     SPA p

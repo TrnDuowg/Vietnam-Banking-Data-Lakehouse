@@ -463,13 +463,13 @@ describe('SPEC_19 VerificationLabPage & Deep-Link Routing', () => {
       expect(screen.getByText('Đồng Thuận Mua Có Kiểm Chứng')).toBeInTheDocument()
     })
     expect(screen.getByTestId('ta-data-as-of-bar')).toBeInTheDocument()
-    expect(screen.getByText(/Mua giá mở cửa phiên sau \(T\+1\)/i)).toBeInTheDocument()
+    expect(screen.getByText(/Giá mở cửa t\+1/i)).toBeInTheDocument()
 
     // Scorecard rows displayed & Multi-Model comparison visualization rendered
     expect(screen.getByTestId('ta-multi-model-compare-chart')).toBeInTheDocument()
     expect(screen.getByText(/So Sánh Nhanh 65 Mô Hình/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Theo Trường Phái (10)'))
-    fireEvent.click(screen.getByText('Scatter Risk–Return'))
+    fireEvent.click(screen.getByText('Theo 10 Nhóm Mô Hình'))
+    fireEvent.click(screen.getByText('Biểu đồ Phân tán (Rủi ro – Kỳ vọng)'))
     expect(screen.getAllByText('Giao cắt Vàng SMA 20/50').length).toBeGreaterThan(0)
     expect(screen.getByText('SURVIVOR')).toBeInTheDocument()
 
@@ -490,7 +490,7 @@ describe('SPEC_19 VerificationLabPage & Deep-Link Routing', () => {
     expect(screen.getByTestId('echarts-mock')).toBeInTheDocument()
 
     // Switch to Cross-Stock Intermarket sub-tab
-    fireEvent.click(screen.getByText(/Sức Mạnh Ngành/i))
+    fireEvent.click(screen.getByText(/Sức Mạnh Nhóm & Tương Quan Cặp/i))
     await waitFor(() => {
       expect(screen.getByText('VCB / BID')).toBeInTheDocument()
     })
