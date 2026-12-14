@@ -1,0 +1,1 @@
+"""Applications Monorepo Package Root."""

@@ -1,0 +1,13 @@
+# Mẫu cấu hình khống chế tài nguyên máy ảo WSL2 cho Docker Desktop trên Windows 11
+# Tài liệu tham chiếu: PROJECT_DIRECTORY_STRUCTURE.md, ADR-005-wsl2-resource-envelope.md
+# Hướng dẫn cài đặt:
+#   1. Sao chép nội dung này vào tệp: %USERPROFILE%\.wslconfig
+#   2. Khởi động lại WSL2 trong PowerShell:
+#        wsl --shutdown
+#   3. Khởi động lại Docker Desktop.
+
+[wsl2]
+memory=1500MB
+processors=2
+swap=0
+localhostForwarding=true

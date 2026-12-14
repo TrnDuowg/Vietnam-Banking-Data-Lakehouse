@@ -1,0 +1,5 @@
+# =====================================================================
+# DA2 Banking Lakehouse - PEP 621 Dependency Pointer
+# All package requirements & tools are managed in pyproject.toml
+# =====================================================================
+-e .[dev]

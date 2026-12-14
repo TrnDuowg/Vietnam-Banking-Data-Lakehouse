@@ -1,0 +1,413 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: 'Fira Code', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root, [data-theme="light"] {
+  --bg-canvas: #f4f6f8;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f8fafc;
+  --bg-elevated: #ffffff;
+  --bg-elevated-hover: #f1f5f9;
+  --bg-hover: #f1f5f9;
+  --bg-subtle: #f1f5f9;
+  --bg-glass: rgba(255, 255, 255, 0.88);
+  --border-hairline: rgba(15, 23, 42, 0.12);
+  --border-subtle: rgba(15, 23, 42, 0.18);
+  --border-focus: #a23505;
+  --border-hover: rgba(15, 23, 42, 0.25);
+  --text-primary: #090d11;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --accent-tangerine: #a23505;
+  --accent-tangerine-soft: rgba(234, 88, 12, 0.12);
+  --accent-gold: #92400e;
+  --accent-gold-soft: rgba(217, 119, 6, 0.12);
+  --bull-mint: #047857;
+  --bull-mint-soft: rgba(5, 150, 105, 0.10);
+  --bear-coral: #b91c1c;
+  --bear-coral-soft: rgba(220, 38, 38, 0.10);
+  --warn-amber: #92400e;
+  --accent-blue: #1d4ed8;
+  --accent-cyan: #0369a1;
+  --bull-emerald: #047857;
+  --bear-rose: #b91c1c;
+  --accent-amber: #92400e;
+
+  /* Kestro Neo-Terminal Light Tokens (Sand Paper Editorial) */
+  --kestro-bg: #f6f5f1;
+  --kestro-card: #ffffff;
+  --kestro-card-hover: #edebe4;
+  --kestro-card-elevated: #e3e0d8;
+  --kestro-ink-primary: #171614;
+  --kestro-ink-secondary: #57544e;
+  --kestro-ink-muted: #8c887e;
+  --kestro-line: rgba(0, 0, 0, 0.08);
+  --kestro-line-strong: rgba(0, 0, 0, 0.16);
+  --kestro-shadow-ambient: 0 1px 3px rgba(0, 0, 0, 0.05), 0 10px 24px -12px rgba(0, 0, 0, 0.08);
+
+  /* 4 Jewel-Tone KPI Tiles (Light Mode: Muted Tint with High Contrast Ink) */
+  --tile-amber-bg: #fde0cb;
+  --tile-amber-ink: #4a270d;
+  --tile-pine-bg: #d8ece3;
+  --tile-pine-ink: #0d382e;
+  --tile-ochre-bg: #f1e7c9;
+  --tile-ochre-ink: #3d3009;
+  --tile-sapphire-bg: #dfe6f0;
+  --tile-sapphire-ink: #14243b;
+
+  /* Optical Radius Hierarchy */
+  --r-kestro-card: 16px;
+  --r-kestro-btn: 11px;
+  --r-kestro-pill: 7px;
+  --r-kestro-badge: 99px;
+
+  /* Spring Physics & Micro-Durations */
+  --kestro-ease: cubic-bezier(.22, 1, .36, 1);
+  --kestro-duration-fast: 140ms;
+  --kestro-duration-normal: 180ms;
+}
+
+.dark, [data-theme="dark"] {
+  --bg-canvas: #090d11;
+  --bg-surface: #0f151b;
+  --bg-surface-subtle: #121921;
+  --bg-elevated: #161e26;
+  --bg-elevated-hover: #1c2631;
+  --bg-hover: #1c2631;
+  --bg-subtle: #0d1217;
+  --bg-glass: rgba(15, 21, 27, 0.88);
+  --border-hairline: rgba(233, 243, 240, 0.08);
+  --border-subtle: rgba(233, 243, 240, 0.14);
+  --border-focus: #ff8a3d;
+  --border-hover: rgba(233, 243, 240, 0.18);
+  --text-primary: #f2f5f4;
+  --text-secondary: #9daeb5;
+  --text-muted: #8498a3;
+  --accent-tangerine: #ff8a3d;
+  --accent-tangerine-soft: rgba(255, 138, 61, 0.15);
+  --accent-gold: #f0b541;
+  --accent-gold-soft: rgba(240, 181, 65, 0.15);
+  --bull-mint: #35d49a;
+  --bull-mint-soft: rgba(53, 212, 154, 0.12);
+  --bear-coral: #ff6a5c;
+  --bear-coral-soft: rgba(255, 106, 92, 0.12);
+  --warn-amber: #e5a93c;
+  --accent-blue: #38bdf8;
+  --accent-cyan: #06b6d4;
+  --bull-emerald: #35d49a;
+  --bear-rose: #ff6a5c;
+  --accent-amber: #f0b541;
+
+  /* Kestro Neo-Terminal Dark Tokens (Obsidian Cockpit) */
+  --kestro-bg: #0e0f11;
+  --kestro-card: #17181b;
+  --kestro-card-hover: #1e1f23;
+  --kestro-card-elevated: #26272c;
+  --kestro-ink-primary: #f2f1ee;
+  --kestro-ink-secondary: #d3d1cd;
+  --kestro-ink-muted: #a3a1a8;
+  --kestro-line: rgba(255, 255, 255, 0.075);
+  --kestro-line-strong: rgba(255, 255, 255, 0.14);
+  --kestro-shadow-ambient: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 30px -20px rgba(0, 0, 0, 0.8);
+
+  /* 4 Jewel-Tone KPI Tiles (Dark Mode: Deep Saturated Earth Tones) */
+  --tile-amber-bg: #3a2417;
+  --tile-amber-ink: #fde0cb;
+  --tile-pine-bg: #15302a;
+  --tile-pine-ink: #d8ece3;
+  --tile-ochre-bg: #302813;
+  --tile-ochre-ink: #f1e7c9;
+  --tile-sapphire-bg: #1b2434;
+  --tile-sapphire-ink: #dfe6f0;
+}
+
+@keyframes price-flash-green {
+  0% { background-color: rgba(53, 212, 154, 0.35); }
+  100% { background-color: transparent; }
+}
+
+@keyframes price-flash-red {
+  0% { background-color: rgba(255, 106, 92, 0.35); }
+  100% { background-color: transparent; }
+}
+
+/* Kestro Motion System Keyframes */
+@keyframes kestro-breathe {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes kestro-tick-up {
+  0% { color: var(--bull-mint); background-color: rgba(53, 212, 154, 0.22); }
+  100% { background-color: transparent; }
+}
+
+@keyframes kestro-tick-down {
+  0% { color: var(--bear-coral); background-color: rgba(255, 106, 92, 0.22); }
+  100% { background-color: transparent; }
+}
+
+@keyframes kestro-tape-new {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes kestro-modal-enter {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes kestro-palette-enter {
+  0% { opacity: 0; transform: translateY(-18px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.kestro-breathe {
+  animation: kestro-breathe 2s ease-in-out infinite;
+}
+
+.kestro-tick-up {
+  animation: kestro-tick-up 0.6s ease-out;
+}
+
+.kestro-tick-down {
+  animation: kestro-tick-down 0.6s ease-out;
+}
+
+.kestro-tape-new {
+  animation: kestro-tape-new 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.kestro-modal-enter {
+  animation: kestro-modal-enter 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.kestro-palette-enter {
+  animation: kestro-palette-enter 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.flash-up {
+  animation: price-flash-green 200ms ease-out;
+}
+
+.flash-down {
+  animation: price-flash-red 200ms ease-out;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Quantitative financial figures - monospaced & tabular figures */
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+/* Institutional Terminal Cockpit Surface - Zero fuzzy shadows, sharp hairline borders */
+.terminal-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.terminal-panel-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+/* Institutional Workstation Continuous Pane - Sharp corners, hairline borders, high contrast */
+.workstation-pane {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.hairline-divider {
+  border-color: var(--border-hairline);
+}
+
+.hud-cell {
+  background-color: var(--bg-surface);
+  border-right: 1px solid var(--border-hairline);
+}
+.hud-cell:last-child {
+  border-right: none;
+}
+
+/* Tactical Flat Cockpit Card */
+.cockpit-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+/* Glass Surface */
+.luxury-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+}
+
+/* Global Clickable Elements UX Standards & Keyboard Focus Visibility */
+button, [role="button"], a {
+  cursor: pointer;
+}
+
+:where(button, [role="button"], a, select, input, textarea):focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.svg-focusable:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Lucian Labs Style Floating Tooltip Popover (Stacking context proof) */
+.lucian-tooltip-popover {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.6));
+}
+
+/* Tactical Scrollbar */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 1px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #1e2631;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #2e3b4d;
+}
+
+/* =========================================================================
+   SPEC-18: KESTRO NEO-TERMINAL OPTICAL GEOMETRY & INSET HAIRLINE CLASSES
+   ========================================================================= */
+
+.kestro-card {
+  background-color: var(--kestro-card);
+  border-radius: var(--r-kestro-card);
+  box-shadow: inset 0 0 0 1px var(--kestro-line), var(--kestro-shadow-ambient);
+  transition: none;
+}
+
+.kestro-card:hover {
+  box-shadow: inset 0 0 0 1px var(--kestro-line-strong), var(--kestro-shadow-ambient);
+}
+
+.kestro-btn {
+  border-radius: var(--r-kestro-btn);
+  box-shadow: inset 0 0 0 1px var(--kestro-line-strong);
+  transition: transform 80ms var(--kestro-ease);
+}
+
+.kestro-btn:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.kestro-pill {
+  border-radius: var(--r-kestro-pill);
+  box-shadow: inset 0 0 0 1px var(--kestro-line);
+}
+
+.kestro-interactive {
+  transition: transform var(--kestro-duration-fast) var(--kestro-ease),
+              background-color var(--kestro-duration-normal) var(--kestro-ease),
+              box-shadow var(--kestro-duration-normal) var(--kestro-ease);
+}
+
+.kestro-interactive:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* 4 Jewel-Tone KPI Tile Surfaces */
+.tile-amber {
+  background-color: var(--tile-amber-bg);
+  color: var(--tile-amber-ink);
+  box-shadow: inset 0 0 0 1px var(--kestro-line), var(--kestro-shadow-ambient);
+  border-radius: var(--r-kestro-card);
+}
+
+.tile-pine {
+  background-color: var(--tile-pine-bg);
+  color: var(--tile-pine-ink);
+  box-shadow: inset 0 0 0 1px var(--kestro-line), var(--kestro-shadow-ambient);
+  border-radius: var(--r-kestro-card);
+}
+
+.tile-ochre {
+  background-color: var(--tile-ochre-bg);
+  color: var(--tile-ochre-ink);
+  box-shadow: inset 0 0 0 1px var(--kestro-line), var(--kestro-shadow-ambient);
+  border-radius: var(--r-kestro-card);
+}
+
+.tile-sapphire {
+  background-color: var(--tile-sapphire-bg);
+  color: var(--tile-sapphire-ink);
+  box-shadow: inset 0 0 0 1px var(--kestro-line), var(--kestro-shadow-ambient);
+  border-radius: var(--r-kestro-card);
+}
+
+/* Screener Inset Table Row (36px Density, 0ms instant hover) */
+.kestro-table-row {
+  height: 36px;
+  box-shadow: inset 0 -1px 0 0 var(--kestro-line);
+  transition: none;
+}
+
+.kestro-table-row:hover {
+  background-color: var(--kestro-card-hover);
+}
+
+/* Global Reduced Motion Enforcement (WCAG 2.3.3 & SPEC-17) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

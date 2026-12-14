@@ -1,0 +1,109 @@
+# ==========================================
+# GITIGNORE: DA2 VIETNAM BANKING LAKEHOUSE
+# ==========================================
+
+# --- Python Environment & Bytecode ---
+.venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# --- Big Data, Spark & Lakehouse Checkpoints ---
+metastore_db/
+derby.log
+spark-warehouse/
+.spark-staging-*/
+checkpoint/
+checkpoints/
+*.parquet
+*.orc
+*.avro
+
+# --- Local Data & Storage (Prevent Git Bloat) ---
+# Allow mock sample folder only
+data/*
+!data/mock/
+!data/.gitkeep
+data/mock/*
+!data/mock/.gitkeep
+!data/mock/sample_ticks.csv
+!data/mock/sample_news.json
+!data/mock/sample_filing.pdf
+
+# Raw PDFs & Big Datasets
+*.pdf
+*.zip
+*.tar.gz
+*.7z
+
+# --- Jupyter Notebook Checkpoints & Cache ---
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+.virtual_documents/
+
+# --- Environment Variables & Secrets ---
+.env
+.env.local
+.env.*
+!.env.example
+!apps/**/.env.example
+*.pem
+*.key
+credentials.json
+secrets/
+
+# --- Node / Frontend / Vercel ---
+node_modules/
+.vercel/
+
+# --- AI Index, Embedded DBs & Pipeline Logs ---
+.gitnexus/
+.antigravity/
+*.duckdb*
+*.sqlite*
+*.db
+ops_pipeline_logs/
+
+# --- Testing, Linting & Coverage ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+nosetests.xml
+coverage.xml
+*.cover
+
+# --- IDE & System Files ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# --- Docker Local Mounts & Logs ---
+docker/**/data/
+docker/**/logs/
+*.log

@@ -1,0 +1,281 @@
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: da2-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-password123}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - ../../storage/minio_storage:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+    profiles: ["core", "lakehouse", "all"]
+
+  iceberg-rest:
+    image: tabulario/iceberg-rest:latest
+    container_name: da2-iceberg-rest
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-admin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-password123}
+      AWS_REGION: us-east-1
+      CATALOG_WAREHOUSE: ${ICEBERG_WAREHOUSE:-s3://lakehouse-warehouse/}
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+    ports:
+      - "127.0.0.1:8181:8181"
+    depends_on:
+      minio:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 128M
+    profiles: ["core", "lakehouse", "all"]
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: da2-prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+    profiles: ["monitoring", "all"]
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: da2-grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-lakehousegrafana}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+    profiles: ["monitoring", "all"]
+
+  # =========================================================================
+  # APACHE AIRFLOW ORCHESTRATION CLUSTER (LEAN LOCALEXECUTOR ~850MB RAM)
+  # Profile: orchestration | Enable with `make airflow-up` or `--profile orchestration`
+  # =========================================================================
+  postgres-airflow:
+    image: postgres:15-alpine
+    container_name: da2-postgres-airflow
+    environment:
+      POSTGRES_USER: ${AIRFLOW_POSTGRES_USER:-airflow}
+      POSTGRES_PASSWORD: ${AIRFLOW_POSTGRES_PASSWORD:-airflow}
+      POSTGRES_DB: ${AIRFLOW_POSTGRES_DB:-airflow}
+    volumes:
+      - airflow_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AIRFLOW_POSTGRES_USER:-airflow} -d ${AIRFLOW_POSTGRES_DB:-airflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+        reservations:
+          memory: 64M
+    profiles: ["orchestration", "airflow", "all"]
+
+  airflow-webserver:
+    build:
+      context: ..
+      dockerfile: docker/airflow/Dockerfile
+    image: da2-airflow-custom:latest
+    container_name: da2-airflow-webserver
+    command: webserver
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_POSTGRES_USER:-airflow}:${AIRFLOW_POSTGRES_PASSWORD:-airflow}@postgres-airflow:5432/${AIRFLOW_POSTGRES_DB:-airflow}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__CATCHUP_BY_DEFAULT: "False"
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY:?AIRFLOW__WEBSERVER__SECRET_KEY must be set in environment or .env}
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "False"
+      AIRFLOW__WEBSERVER__RBAC: "True"
+      AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth
+      PYTHONPATH: /opt/airflow/da2-banking-lakehouse
+      LAKEHOUSE_DUCKDB_PATH: /opt/airflow/storage/data/_catalog_and_state/warehouse/banking_lakehouse_linux.duckdb
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ../dags:/opt/airflow/dags
+      - ..:/opt/airflow/da2-banking-lakehouse
+      - ../../storage:/opt/airflow/storage
+      - airflow_logs:/opt/airflow/logs
+    depends_on:
+      postgres-airflow:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
+    profiles: ["orchestration", "airflow", "all"]
+
+  airflow-scheduler:
+    build:
+      context: ..
+      dockerfile: docker/airflow/Dockerfile
+    image: da2-airflow-custom:latest
+    container_name: da2-airflow-scheduler
+    command: scheduler
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_POSTGRES_USER:-airflow}:${AIRFLOW_POSTGRES_PASSWORD:-airflow}@postgres-airflow:5432/${AIRFLOW_POSTGRES_DB:-airflow}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__CATCHUP_BY_DEFAULT: "False"
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY:?AIRFLOW__WEBSERVER__SECRET_KEY must be set in environment or .env}
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "30"
+      PYTHONPATH: /opt/airflow/da2-banking-lakehouse
+      LAKEHOUSE_DUCKDB_PATH: /opt/airflow/storage/data/_catalog_and_state/warehouse/banking_lakehouse_linux.duckdb
+    volumes:
+      - ../dags:/opt/airflow/dags
+      - ..:/opt/airflow/da2-banking-lakehouse
+      - ../../storage:/opt/airflow/storage
+      - airflow_logs:/opt/airflow/logs
+    depends_on:
+      postgres-airflow:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
+        reservations:
+          memory: 512M
+    profiles: ["orchestration", "airflow", "all"]
+
+  # 5. Neo4j 5 Community + APOC + Graph Data Science (On-Demand Knowledge Graph Engine)
+  neo4j:
+    image: neo4j:5.26.0-community
+    container_name: da2-neo4j-gds
+    environment:
+      NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env or shell}"
+      NEO4J_PLUGINS: '["apoc", "graph-data-science"]'
+      NEO4J_dbms_security_procedures_unrestricted: "gds.*,apoc.*"
+      NEO4J_dbms_security_procedures_allowlist: "gds.*,apoc.*"
+      NEO4J_server_memory_heap_initial__size: "512m"
+      NEO4J_server_memory_heap_max__size: "768m"
+      NEO4J_server_memory_pagecache_size: "256m"
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+        reservations:
+          memory: 512M
+    profiles: ["graph", "all"]
+
+  # =========================================================================
+  # 6. PRODUCTION SERVING PLANE (FastAPI Read-Only + Web Portals)
+  # =========================================================================
+  api_serving:
+    build:
+      context: ..
+      dockerfile: apps/api_serving/Dockerfile
+    image: vietbanking-api:latest
+    container_name: da2-api-serving
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      ENABLE_OPS_PLANE: ${ENABLE_OPS_PLANE:-false}
+      ENABLE_GRAPH_PLANE: ${ENABLE_GRAPH_PLANE:-false}
+      LAKEHOUSE_DATA_ROOT: /storage/data
+      LAKEHOUSE_DUCKDB_PATH: /storage/data/_catalog_and_state/warehouse/banking_lakehouse_linux.duckdb
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      CORS_ORIGIN_REGEX: ${CORS_ORIGIN_REGEX:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,::1,172.16.0.0/12,10.0.0.0/8}
+      OPS_JWT_SECRET_KEY: ${OPS_JWT_SECRET_KEY:-}
+    ports:
+      - "${API_SERVING_BIND:-127.0.0.1:8000}:8000"
+    volumes:
+      - ../../storage/data:/storage/data:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/healthz"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+        reservations:
+          memory: 256M
+    profiles: ["serving", "prod", "all"]
+
+  web_terminal:
+    build:
+      context: ../apps/web-terminal
+      dockerfile: Dockerfile
+    image: da2-web-terminal:latest
+    container_name: da2-web-terminal
+    depends_on:
+      api_serving:
+        condition: service_healthy
+    ports:
+      - "${WEB_TERMINAL_BIND:-127.0.0.1:5173}:8080"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    profiles: ["serving", "prod", "all"]
+
+  web_ops:
+    build:
+      context: ../apps/web-ops
+      dockerfile: Dockerfile
+    image: da2-web-ops:latest
+    container_name: da2-web-ops
+    depends_on:
+      api_serving:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5174:8081"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    profiles: ["ops", "all"]
+
+volumes:
+  airflow_postgres_data:
+  airflow_logs:
+  neo4j_data:

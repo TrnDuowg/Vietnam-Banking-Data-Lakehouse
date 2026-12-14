@@ -1,0 +1,151 @@
+name: Banking Lakehouse CI/CD Quality Pipeline
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code-quality-and-lint:
+    name: 1. Code Quality & Formatting Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install Linting Tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff flake8
+
+      - name: Run Ruff Linter
+        run: |
+          ruff check . --select=E9,F63,F7,F82 --show-source
+
+  zero-synthetic-and-forensic-gate:
+    name: 2. Forensic Zero-Synthetic & DAG Integrity Gate
+    runs-on: ubuntu-latest
+    needs: [code-quality-and-lint]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install Core Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install duckdb pyarrow pydantic pytest
+
+      - name: Verify Airflow DAG Integrity & Concurrency Safety
+        run: |
+          pytest -v tests/unit/test_dag_integrity.py
+
+      - name: AST Scan for Prohibited Synthetic Generators
+        run: |
+          python -c "
+          from apps.data_pipelines.cli_05_forensic_lakehouse_audit import scan_ast_for_synthetic_generators
+          v = scan_ast_for_synthetic_generators()
+          if v:
+              print(f'FAILED: Prohibited synthetic generators detected: {v}')
+              exit(1)
+          print('PASS: 100% Zero-Synthetic AST verified.')
+          "
+
+  test-suite:
+    name: 3. Anti-Gaming TDD & Integration Test Suite
+    runs-on: ubuntu-latest
+    needs: [zero-synthetic-and-forensic-gate]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install Test Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[dev] || pip install -r requirements.txt || pip install pytest fastapi httpx slowapi duckdb pyarrow pydantic pandas polars
+
+      - name: Run Unit Tests
+        run: |
+          pytest -v tests/unit/
+
+  docker-build-gate:
+    name: 4. Container Build & SRE Vulnerability Gate
+    runs-on: ubuntu-latest
+    needs: [code-quality-and-lint]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build API Serving Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/api_serving/Dockerfile
+          push: false
+          tags: vietbanking-api:test
+
+      - name: Build Airflow Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/airflow/Dockerfile
+          push: false
+          tags: da2-airflow-custom:test
+
+  frontend-quality-gate:
+    name: 5. Frontend TypeCheck, Vitest & Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify Portal 1 (web-terminal)
+        working-directory: apps/web-terminal
+        run: |
+          npm ci
+          npx tsc -b
+          npx oxlint
+          npx vitest run
+          npm run build
+
+      - name: Verify Portal 2 (web-ops)
+        working-directory: apps/web-ops
+        run: |
+          npm ci
+          npx tsc -b
+          npx vitest run
+          npm run build
+

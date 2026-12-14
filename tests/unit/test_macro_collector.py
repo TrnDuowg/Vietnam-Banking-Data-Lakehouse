@@ -1,0 +1,196 @@
+# -*- coding: utf-8 -*-
+"""
+tests/unit/test_macro_collector.py
+----------------------------------
+Unit tests for MacroCollector, rate limit snapshot guards, Vietcombank XML parser,
+and 10-field Audit Envelope compliance (CONTRACT-BRZ-001).
+"""
+import tempfile
+import uuid
+from pathlib import Path
+import pandas as pd
+import pytest
+
+from src.layer1_bronze_ingestion.macro_collector import MacroCollector
+
+
+@pytest.fixture
+def temp_dirs():
+    with tempfile.TemporaryDirectory() as landing_tmp, tempfile.TemporaryDirectory() as bronze_tmp:
+        yield Path(landing_tmp), Path(bronze_tmp)
+
+
+def test_tradingview_feed_local_snapshot_guard(temp_dirs):
+    """Verify local snapshot Parquet is created on first fetch and reused on subsequent calls."""
+    landing_dir, bronze_dir = temp_dirs
+    collector = MacroCollector(landing_dir=landing_dir, bronze_dir=bronze_dir)
+
+    mock_df = pd.DataFrame([
+        {"reference_date": "2026-04-10", "value": 2.85},
+        {"reference_date": "2026-04-11", "value": 2.87},
+        {"reference_date": "2026-04-12", "value": 2.90},
+    ])
+
+    # First fetch: passes mock data and saves snapshot
+    df1 = collector.fetch_tradingview_bond_candles(
+        indicator_code="VN10Y",
+        start_date="2026-04-10",
+        end_date="2026-04-12",
+        mock_data=mock_df
+    )
+    assert len(df1) == 3
+    snapshot_path = collector.get_snapshot_path("VN10Y", "1D")
+    assert snapshot_path.exists(), "Snapshot Parquet must be persisted in landing zone"
+
+    # Second fetch without mock data: should load directly from snapshot without hitting network
+    df2 = collector.fetch_tradingview_bond_candles(
+        indicator_code="VN10Y",
+        start_date="2026-04-10",
+        end_date="2026-04-11",
+        force_refresh=False
+    )
+    assert len(df2) == 2
+    assert df2["value"].tolist() == [2.85, 2.87]
+
+
+def test_vietcombank_xml_parser(temp_dirs):
+    """Verify XML parsing of Vietcombank daily exchange rate feed."""
+    landing_dir, bronze_dir = temp_dirs
+    collector = MacroCollector(landing_dir=landing_dir, bronze_dir=bronze_dir)
+
+    sample_xml = """<?xml version="1.0" encoding="utf-8" ?>
+    <ExrateList>
+        <DateTime>20/04/2026 09:15:30</DateTime>
+        <Exrate CurrencyCode="USD" CurrencyName="DO LA MY" Buy="25,100" Transfer="25,130" Sell="25,470" />
+        <Exrate CurrencyCode="EUR" CurrencyName="EURO" Buy="27,100" Transfer="27,200" Sell="27,850" />
+    </ExrateList>
+    """
+
+    records = collector.parse_vietcombank_xml(sample_xml)
+    assert len(records) == 2
+    usd_rec = next(r for r in records if r["currency_code"] == "USD")
+    assert usd_rec["buy"] == 25100.0
+    assert usd_rec["transfer"] == 25130.0
+    assert usd_rec["sell"] == 25470.0
+
+    df_usd = collector.fetch_vietcombank_usd_rates(xml_override=sample_xml)
+    assert len(df_usd) == 1
+    assert df_usd["indicator_code"].iloc[0] == "USD_VND_VCB_SELL"
+    assert df_usd["value"].iloc[0] == 25470.0
+    assert df_usd["reference_date"].iloc[0] == "2026-04-20"
+
+
+def test_10_field_audit_envelope_contract(temp_dirs):
+    """Verify strictly attaches all 10 Audit Envelope fields per CONTRACT-BRZ-001."""
+    landing_dir, bronze_dir = temp_dirs
+    collector = MacroCollector(landing_dir=landing_dir, bronze_dir=bronze_dir)
+
+    raw_df = pd.DataFrame([
+        {
+            "indicator_code": "VN10Y",
+            "reference_date": "2026-04-20",
+            "value": 2.85,
+            "effective_date": "2026-04-20",
+            "source_tier": "OUTRIGHT_MATCH",
+        }
+    ])
+
+    enveloped = collector.attach_audit_envelope(
+        df=raw_df,
+        source_name="tradingview_hnx",
+        source_url="https://services.entrade.com.vn/chart-api/v2/ohlcs/stock",
+        batch_id="MACRO_BATCH_20260420_01",
+        target_scope="VN10Y",
+        http_status=200
+    )
+
+    required_fields = [
+        "_id",
+        "_source",
+        "_source_url",
+        "_ingested_at",
+        "_schema_version",
+        "_payload_hash",
+        "batch_id",
+        "target_scope",
+        "checksum_md5",
+        "http_status",
+    ]
+    for field in required_fields:
+        assert field in enveloped.columns, f"Missing Audit Envelope field: {field}"
+
+    # Verify field properties
+    rec = enveloped.iloc[0]
+    assert len(rec["_id"]) == 36  # UUID v4 length
+    assert rec["_source"] == "tradingview_hnx"
+    assert rec["_schema_version"] == "v1.0.0"
+    assert len(rec["_payload_hash"]) == 64  # SHA-256
+    assert len(rec["checksum_md5"]) == 32  # MD5
+    assert rec["batch_id"] == "MACRO_BATCH_20260420_01"
+    assert rec["target_scope"] == "VN10Y"
+    assert rec["http_status"] == 200
+
+
+def test_partitioned_parquet_storage(temp_dirs):
+    """Verify physical partition layout for sovereign bonds and FX rates."""
+    landing_dir, bronze_dir = temp_dirs
+    collector = MacroCollector(landing_dir=landing_dir, bronze_dir=bronze_dir)
+
+    raw_df = pd.DataFrame([
+        {
+            "indicator_code": "VN10Y",
+            "reference_date": "2025-12-31",
+            "value": 2.75,
+            "effective_date": "2025-12-31",
+            "source_tier": "OUTRIGHT_MATCH",
+        },
+        {
+            "indicator_code": "VN10Y",
+            "reference_date": "2026-01-05",
+            "value": 2.80,
+            "effective_date": "2026-01-05",
+            "source_tier": "OUTRIGHT_MATCH",
+        },
+    ])
+    enveloped = collector.attach_audit_envelope(raw_df, source_name="hnx", source_url="hnx.vn")
+    saved_files = collector.save_partitioned_parquet(enveloped, category="gov_bonds")
+
+    assert len(saved_files) == 2
+    # Verify year-based partitioning
+    assert any("year=2025" in p for p in saved_files)
+    assert any("year=2026" in p for p in saved_files)
+    assert any("tenor=10Y" in p for p in saved_files)
+
+
+def test_wichart_interbank_parser_and_snapshot(temp_dirs, monkeypatch):
+    """Verify WiChart secondary interbank feed parser extracts VNIBOR_ON and VNIBOR_1W with snapshot caching."""
+    landing_dir, bronze_dir = temp_dirs
+    collector = MacroCollector(landing_dir=landing_dir, bronze_dir=bronze_dir)
+
+    sample_payload = {
+        "chart": {
+            "series": [
+                {
+                    "name": "LS qua đêm liên ngân hàng",
+                    "data": [[1795971600000, 5.91], [1796058000000, 7.4]],
+                },
+                {
+                    "name": "LS liên ngân hàng kỳ hạn 1 tuần",
+                    "data": [[1795971600000, 6.36], [1796058000000, 7.2]],
+                },
+            ]
+        }
+    }
+
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return sample_payload
+
+    monkeypatch.setattr(collector.session, "get", lambda *args, **kwargs: FakeResp())
+    df = collector.fetch_wichart_interbank_rates(force_refresh=True)
+    assert not df.empty
+    assert set(df["indicator_code"].unique()) == {"VNIBOR_ON", "VNIBOR_1W"}
+    on_vals = sorted(df[df["indicator_code"] == "VNIBOR_ON"]["value"].tolist())
+    assert on_vals == [5.91, 7.4]
+    assert (landing_dir / "WICHART_INTERBANK_1D.parquet").exists()

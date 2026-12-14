@@ -1,0 +1,519 @@
+"""CLI Stage 2: Stamp Two-Tier Raw Metadata (SPEC-META-006) & Materialize `02_bronze_raw/`.
+
+Executes vectorized single-pass stamping across all 5 exogenous pillars:
+1. `bronze.market_bars` -> `data/02_bronze_raw/market_bars/`
+2. `bronze.news_articles` -> `data/02_bronze_raw/news_articles/`
+3. `bronze.ir_filings_metadata` -> `data/02_bronze_raw/ir_filings_pdf/`
+4. `bronze.financial_statements` -> `data/02_bronze_raw/financial_statements/`
+5. `bronze.macro_indicators` -> `data/02_bronze_raw/macro/`
+"""
+
+import argparse
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional
+
+import duckdb
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from config.paths import (
+    BRONZE_FINANCIAL_STATEMENTS_DIR,
+    BRONZE_IR_FILINGS_PDF_DIR,
+    BRONZE_MACRO_PARQUET,
+    BRONZE_MARKET_BARS_DIR,
+    BRONZE_NEWS_ARTICLES_DIR,
+    DUCKDB_LAKEHOUSE_PATH,
+    MDM_ACCOUNTING_COA_DIR,
+    MDM_CALENDAR_DIR,
+    MDM_ENTITIES_DIR,
+    SQLITE_OPERATIONAL_PATH,
+    ensure_lakehouse_directories,
+)
+from src.layer1_bronze_ingestion.macro_collector import MacroCollector
+from src.layer1_bronze_ingestion.market_gap_resolver import MarketGapResolver
+
+
+def _connect_bronze_engine() -> tuple[duckdb.DuckDBPyConnection, bool]:
+    """Connect to DuckDB Lakehouse, falling back to in-memory with MDM Parquet views if locked."""
+    try:
+        dconn = duckdb.connect(str(DUCKDB_LAKEHOUSE_PATH))
+        return dconn, False
+    except duckdb.IOException as exc:
+        print(
+            f"  [STAGE 2 WARN] DuckDB file locked/restricted ({exc}); "
+            "falling back to in-memory engine with MDM Parquet views."
+        )
+        dconn = duckdb.connect(":memory:")
+        dconn.execute("CREATE SCHEMA IF NOT EXISTS mdm;")
+        mdm_mounts = {
+            "banks": MDM_ENTITIES_DIR / "mdm_banks.parquet",
+            "bank_exchange_history": MDM_ENTITIES_DIR / "mdm_bank_exchange_history.parquet",
+            "financial_item_aliases": MDM_ACCOUNTING_COA_DIR / "mdm_financial_item_aliases.parquet",
+            "sbv_chart_of_accounts": MDM_ACCOUNTING_COA_DIR / "mdm_sbv_chart_of_accounts.parquet",
+            "vn_trading_calendar": MDM_CALENDAR_DIR / "mdm_vn_trading_calendar.parquet",
+        }
+        for tbl_name, pq_path in mdm_mounts.items():
+            esc_pq = pq_path.as_posix()
+            dconn.execute(
+                f"CREATE OR REPLACE VIEW mdm.{tbl_name} AS SELECT * FROM read_parquet('{esc_pq}');"
+            )
+        return dconn, True
+
+
+def _export_bronze(
+    dconn: duckdb.DuckDBPyConnection,
+    bronze_table: str,
+    select_sql: str,
+    parquet_path: Path,
+) -> int:
+    """Materialize Bronze query to ZSTD Parquet and register `bronze.<bronze_table>`."""
+    parquet_path.parent.mkdir(parents=True, exist_ok=True)
+    esc = str(parquet_path).replace("\\", "/")
+    dconn.execute(
+        f"COPY ({select_sql}) TO '{esc}' (FORMAT PARQUET, COMPRESSION ZSTD);"
+    )
+    dconn.execute(
+        f"CREATE OR REPLACE TABLE bronze.{bronze_table} AS SELECT * FROM read_parquet('{esc}');"
+    )
+    cnt = dconn.execute(f"SELECT count(*) FROM bronze.{bronze_table}").fetchone()[0]
+    print(f"  [BRONZE] Materialized bronze.{bronze_table}: {cnt:,} rows -> {parquet_path.name}")
+    return cnt
+
+
+def run_stage2_bronze_stamping(
+    auto_fetch: bool = True,
+    target_date: Optional[str] = None,
+    symbols: Optional[List[str]] = None,
+) -> Dict[str, int]:
+    """Execute Stage 2: Stamp Layer 1 & Layer 2 metadata and materialize `02_bronze_raw/`."""
+    ensure_lakehouse_directories()
+
+    # ======================================================================
+    # STAGE 2.0: AUTONOMOUS MARKET GAP RESOLVER (SPEC-ORCH-002)
+    # Tự động phát hiện khoảng trống chuỗi thời gian nến và cào bù trước khi đóng dấu!
+    # ======================================================================
+    if auto_fetch:
+        print("  [STAGE 2.0] Kích hoạt Autonomous Market Gap Resolver...")
+        resolver = MarketGapResolver(
+            sqlite_path=str(SQLITE_OPERATIONAL_PATH),
+            duckdb_path=str(DUCKDB_LAKEHOUSE_PATH),
+        )
+        gap_res = resolver.resolve_gap(symbols=symbols, target_date=target_date)
+        resynced_splits = resolver.detect_and_resync_corporate_actions(
+            symbols=symbols, target_date=target_date
+        )
+        print(
+            f"  [STAGE 2.0] Trạng thái Gap Resolver: {gap_res['status']} | "
+            f"Lấy mới: {gap_res['total_fetched']} | "
+            f"SQLite: +{gap_res['sqlite_inserted']} | "
+            f"DuckDB: +{gap_res['duckdb_inserted']} | "
+            f"Nghỉ lễ: {len(gap_res.get('non_trading_symbols', []))} | "
+            f"Hồi tố chia tách: {resynced_splits}"
+        )
+
+    dconn, _ = _connect_bronze_engine()
+    # Bắt buộc giới hạn bộ nhớ và luồng trong container để tránh OOM Killer
+    dconn.execute("SET max_memory = '1GB';")
+    dconn.execute("SET threads = 2;")
+    dconn.execute("SET preserve_insertion_order = false;")
+    counts: Dict[str, int] = {}
+
+    try:
+        dconn.execute("CREATE SCHEMA IF NOT EXISTS bronze;")
+        esc_sqlite = str(SQLITE_OPERATIONAL_PATH).replace("\\", "/")
+        dconn.execute("INSTALL sqlite; LOAD sqlite;")
+        dconn.execute(f"ATTACH '{esc_sqlite}' AS sqlite_db (TYPE SQLITE, READ_ONLY);")
+
+        # ======================================================================
+        # 1. BRONZE MARKET BARS (Layer 1 Envelope + Layer 2A Market Metadata)
+        # ======================================================================
+        counts["bronze.market_bars"] = _export_bronze(
+            dconn,
+            "market_bars",
+            """
+            WITH base_bars AS (
+                SELECT
+                    COALESCE(m._id, uuid()::VARCHAR) AS ingestion_id,
+                    'batch_market_' || substr(COALESCE(m._ingested_at, '2026-10-05'), 1, 10) AS batch_id,
+                    UPPER(TRIM(m.symbol)) AS target_scope,
+                    CASE
+                        WHEN m._source LIKE '%cafef%' THEN 'CAFEF'
+                        WHEN m._source LIKE '%vnstock%' THEN 'VNSTOCK_DNSE'
+                        ELSE 'DNSE_ENTRADE'
+                    END AS source_name,
+                    CASE
+                        WHEN m._source_url LIKE 'http%' THEN m._source_url
+                        ELSE 'https://services.entrade.com.vn/chart-api/v2/ohlcs/stock?symbol=' || m.symbol
+                    END AS source_url,
+                    COALESCE(m._ingested_at, '2026-10-05T00:00:00Z') AS ingested_at,
+                    'data/02_bronze_raw/market_bars/bronze_market_bars.parquet' AS raw_storage_path,
+                    COALESCE(m._checksum_md5, md5(m.symbol || m.timeframe || m.timestamp)) AS checksum_md5,
+                    200 AS http_status,
+                    UPPER(TRIM(m.symbol)) AS ticker,
+                    COALESCE(eh.exchange, b.current_exchange, 'HOSE') AS exchange,
+                    CASE WHEN m.timeframe = '1' THEN '1m' ELSE TRIM(m.timeframe) END AS resolution,
+                    CAST(substr(m.timestamp, 1, 10) AS DATE) AS trading_date,
+                    TRIM(m.timestamp) AS bar_timestamp_raw,
+                    TRIM(m.timestamp) AS bar_timestamp_utc,
+                    TRUE AS data_vendor_adjusted,
+                    'VENDOR_DEFAULT_ADJUSTED' AS adjustment_type,
+                    CASE
+                        WHEN m.close >= 500.0 THEN 'VND'
+                        ELSE '1000_VND'
+                    END AS currency,
+                    m.open AS open_raw,
+                    m.high AS high_raw,
+                    m.low AS low_raw,
+                    m.close AS close_raw,
+                    m.volume AS volume_raw,
+                    CAST(NULL AS DOUBLE) AS value_raw,
+                    m.data_tier
+                FROM sqlite_db.market_bars m
+                LEFT JOIN mdm.banks b ON m.symbol = b.ticker
+                LEFT JOIN mdm.bank_exchange_history eh
+                  ON m.symbol = eh.ticker
+                 AND substr(m.timestamp, 1, 10) >= eh.effective_from
+                 AND substr(m.timestamp, 1, 10) <= eh.effective_to
+            )
+            SELECT
+                ingestion_id,
+                sha256(source_name || '|' || ticker || '|' || resolution || '|' || bar_timestamp_utc) AS dedup_key,
+                batch_id,
+                target_scope,
+                source_name,
+                source_url,
+                ingested_at,
+                raw_storage_path,
+                checksum_md5,
+                http_status,
+                ticker,
+                exchange,
+                resolution,
+                trading_date,
+                bar_timestamp_raw,
+                bar_timestamp_utc,
+                data_vendor_adjusted,
+                adjustment_type,
+                currency,
+                open_raw,
+                high_raw,
+                low_raw,
+                close_raw,
+                volume_raw,
+                value_raw,
+                data_tier
+            FROM base_bars
+            """,
+            BRONZE_MARKET_BARS_DIR / "bronze_market_bars.parquet",
+        )
+
+        # ======================================================================
+        # 2. BRONZE NEWS ARTICLES (Layer 1 Envelope + Layer 2B News Metadata)
+        #    Exports raw news payload normalized by canonical media publisher.
+        # ======================================================================
+        counts["bronze.news_articles"] = _export_bronze(
+            dconn,
+            "news_articles",
+            """
+            WITH base_news AS (
+                SELECT
+                    COALESCE(_id, uuid()::VARCHAR) AS ingestion_id,
+                    'batch_news_' || substr(COALESCE(_ingested_at, '2026-10-07'), 1, 10) AS batch_id,
+                    CASE
+                        WHEN primary_ticker IS NOT NULL AND primary_ticker != '' AND primary_ticker != 'None'
+                        THEN primary_ticker
+                        ELSE 'BANKING_SECTOR'
+                    END AS target_scope,
+                    CASE
+                        WHEN lower(COALESCE(source_domain, source, _source, '')) LIKE '%vietnambiz%' THEN 'VIETNAMBIZ'
+                        WHEN lower(COALESCE(source_domain, source, _source, '')) LIKE '%vietstock%' THEN 'VIETSTOCK'
+                        WHEN lower(COALESCE(source_domain, source, _source, '')) LIKE '%vneconomy%' THEN 'VNECONOMY'
+                        WHEN lower(COALESCE(source_domain, source, _source, '')) LIKE '%baodautu%' THEN 'BAODAUTU'
+                        WHEN lower(COALESCE(source_domain, source, _source, '')) LIKE '%thoibaonganhang%' THEN 'THOIBAONGANHANG'
+                        WHEN lower(COALESCE(source_domain, source, _source, '')) LIKE '%vnexpress%' THEN 'VNEXPRESS'
+                        ELSE 'CAFEF'
+                    END AS source_name,
+                    COALESCE(url, _source_url, 'https://cafef.vn') AS source_url,
+                    COALESCE(_ingested_at, '2026-10-07T00:00:00Z') AS ingested_at,
+                    'data/02_bronze_raw/news_articles/bronze_news_articles.parquet' AS raw_storage_path,
+                    COALESCE(_checksum_md5, md5(COALESCE(title, '') || COALESCE(url, ''))) AS checksum_md5,
+                    200 AS http_status,
+                    COALESCE(
+                        NULLIF(regexp_extract(COALESCE(url, _source_url, ''), '[-/]([0-9]{5,22})\\.(?:chn|htm|html)', 1), ''),
+                        substr(md5(COALESCE(url, title, '')), 1, 16)
+                    ) AS source_article_id,
+                    published_at AS published_at_raw,
+                    published_at AS published_at_utc,
+                    title,
+                    COALESCE(stream_type, 'Tài chính - Ngân hàng') AS category_tag,
+                    CAST(NULL AS VARCHAR) AS author_raw,
+                    CASE
+                        WHEN tickers IS NOT NULL AND tickers != '' AND tickers != 'None'
+                        THEN string_split(tickers, ',')
+                        ELSE CAST([] AS VARCHAR[])
+                    END AS tagged_tickers,
+                    summary AS summary_raw,
+                    content AS content_raw,
+                    image_url AS image_url_raw
+                FROM sqlite_db.news
+            )
+            SELECT
+                ingestion_id,
+                sha256(source_name || '|' || source_article_id) AS dedup_key,
+                batch_id,
+                target_scope,
+                source_name,
+                source_url,
+                ingested_at,
+                raw_storage_path,
+                checksum_md5,
+                http_status,
+                source_article_id,
+                published_at_raw,
+                published_at_utc,
+                title,
+                category_tag,
+                author_raw,
+                tagged_tickers,
+                summary_raw,
+                content_raw,
+                image_url_raw
+            FROM base_news
+            """,
+            BRONZE_NEWS_ARTICLES_DIR / "bronze_news_articles.parquet",
+        )
+
+        # Also export partitioned by canonical `source_name`
+        esc_news_dir = str(BRONZE_NEWS_ARTICLES_DIR / "by_publisher").replace("\\", "/")
+        dconn.execute(
+            f"""
+            COPY (SELECT * FROM bronze.news_articles)
+            TO '{esc_news_dir}'
+            (FORMAT PARQUET, PARTITION_BY (source_name), COMPRESSION ZSTD, OVERWRITE_OR_IGNORE 1);
+            """
+        )
+
+        # ======================================================================
+        # 3. BRONZE IR FILINGS METADATA (Layer 1 Envelope + Layer 2C PDF Metadata)
+        # ======================================================================
+        counts["bronze.ir_filings_metadata"] = _export_bronze(
+            dconn,
+            "ir_filings_metadata",
+            """
+            SELECT
+                file_id AS ingestion_id,
+                lower(replace(sha256_checksum, 'sha256:', '')) AS dedup_key,
+                'batch_filings_' || substr(COALESCE(ingested_at, '2026-10-07'), 1, 10) AS batch_id,
+                symbol AS target_scope,
+                CASE
+                    WHEN lower(COALESCE(source_portal, '')) LIKE '%vietstock%' THEN 'VIETSTOCK_IR'
+                    ELSE 'CAFEF_IR'
+                END AS source_name,
+                source_url,
+                ingested_at,
+                'data/02_bronze_raw/ir_filings_pdf/symbol=' || symbol || '/year=' || CAST(filing_year AS VARCHAR) || '/' || file_name AS raw_storage_path,
+                md5_checksum AS checksum_md5,
+                200 AS http_status,
+                symbol AS ticker,
+                symbol || ' - ' || replace(COALESCE(report_type, 'IR_FILING'), '_', ' ') || ' (' || COALESCE(report_period, 'FY') || ' ' || CAST(fiscal_year AS VARCHAR) || ')' AS announcement_title,
+                report_type AS ir_category_raw,
+                CAST(COALESCE(NULLIF(filing_date, ''), CAST(filing_year AS VARCHAR) || '-01-01') AS DATE) AS published_date,
+                COALESCE(
+                    NULLIF(regexp_extract(source_url, '([^/]+)$', 1), ''),
+                    file_name
+                ) AS original_filename,
+                file_size_bytes,
+                'application/pdf' AS mime_type,
+                COALESCE(total_pages, 0) AS page_count,
+                lower(replace(sha256_checksum, 'sha256:', '')) AS sha256_checksum,
+                fiscal_year,
+                report_period,
+                filing_year,
+                is_text_based
+            FROM sqlite_db.filings_metadata
+            """,
+            BRONZE_IR_FILINGS_PDF_DIR / "bronze_ir_filings_metadata.parquet",
+        )
+
+        # ======================================================================
+        # 4. BRONZE FINANCIAL STATEMENTS (Layer 1 Envelope + Layer 2D Financials Metadata)
+        # ======================================================================
+        counts["bronze.financial_statements"] = _export_bronze(
+            dconn,
+            "financial_statements",
+            """
+            WITH period_scale AS (
+                SELECT
+                    symbol,
+                    period_type,
+                    year,
+                    quarter,
+                    MAX(CASE WHEN item_code IN ('BS_21c590d125', 'ASSETS_TOTAL') THEN item_value ELSE NULL END) AS total_assets_raw
+                FROM sqlite_db.financial_statements
+                GROUP BY 1, 2, 3, 4
+            ),
+            base_fin AS (
+                SELECT
+                    fs.id AS ingestion_id,
+                    'batch_fin_' || substr(COALESCE(fs.ingested_at, '2026-10-06'), 1, 10) AS batch_id,
+                    UPPER(TRIM(fs.symbol)) AS target_scope,
+                    CASE
+                        WHEN fs.source LIKE '%listspending%' THEN 'CAFEF_SUMMARY_API'
+                        ELSE 'CAFEF_BCTC_V2'
+                    END AS source_name,
+                    'https://cafef.vn/du-lieu/bctc/' || lower(fs.symbol) || '.chn' AS source_url,
+                    COALESCE(fs.ingested_at, '2026-10-06T00:00:00Z') AS ingested_at,
+                    'data/02_bronze_raw/financial_statements/bronze_financial_statements.parquet' AS raw_storage_path,
+                    md5(fs.id || '|' || CAST(fs.item_value AS VARCHAR)) AS checksum_md5,
+                    200 AS http_status,
+                    UPPER(TRIM(fs.symbol)) AS ticker,
+                    fs.year AS fiscal_year,
+                    CASE
+                        WHEN fs.period_type IN ('QUARTER', 'QUARTERLY') THEN 'Q' || CAST(fs.quarter AS VARCHAR)
+                        ELSE 'FY'
+                    END AS fiscal_period,
+                    CAST(q.publish_date AS DATE) AS published_date,
+                    'CONSOLIDATED' AS report_scope,
+                    CASE
+                        WHEN fs.period_type = 'YEAR' THEN 'AUDITED'
+                        WHEN fs.quarter = 2 THEN 'REVIEWED'
+                        ELSE 'UNAUDITED'
+                    END AS audit_type,
+                    CASE
+                        WHEN ps.total_assets_raw IS NOT NULL AND ps.total_assets_raw < 1e9 THEN 'MILLION_VND'
+                        WHEN ps.total_assets_raw IS NOT NULL AND ps.total_assets_raw < 1e12 THEN 'THOUSAND_VND'
+                        ELSE 'VND'
+                    END AS unit_raw,
+                    'JSON' AS data_format,
+                    CASE
+                        WHEN fs.report_type IN ('BS', 'CDTS') THEN 'BALANCE_SHEET'
+                        WHEN fs.report_type IN ('IS', 'KQKD') THEN 'INCOME_STATEMENT'
+                        WHEN fs.report_type = 'CF' THEN 'CASH_FLOW'
+                        ELSE 'NOTES'
+                    END AS component_type,
+                    fs.item_code AS raw_item_code,
+                    TRIM(fs.item_name) AS raw_item_label,
+                    coa.display_order,
+                    fs.item_value AS raw_item_value
+                FROM sqlite_db.financial_statements fs
+                LEFT JOIN period_scale ps
+                  ON fs.symbol = ps.symbol
+                 AND fs.period_type = ps.period_type
+                 AND fs.year = ps.year
+                 AND fs.quarter = ps.quarter
+                LEFT JOIN mdm.financial_item_aliases al
+                  ON fs.report_type = al.raw_report_type AND fs.item_code = al.raw_item_code
+                LEFT JOIN mdm.sbv_chart_of_accounts coa
+                  ON al.canonical_item_code = coa.canonical_item_code
+                LEFT JOIN sqlite_db.silver_financial_ratios_quarterly q
+                  ON fs.symbol = q.symbol
+                 AND fs.year = q.year
+                 AND fs.quarter = q.quarter
+                 AND fs.period_type IN ('QUARTER', 'QUARTERLY')
+            )
+            SELECT
+                ingestion_id,
+                sha256(
+                    source_name || '|' ||
+                    ticker || '|' ||
+                    CAST(fiscal_year AS VARCHAR) || '|' ||
+                    fiscal_period || '|' ||
+                    report_scope || '|' ||
+                    audit_type || '|' ||
+                    component_type || '|' ||
+                    raw_item_label
+                ) AS dedup_key,
+                batch_id,
+                target_scope,
+                source_name,
+                source_url,
+                ingested_at,
+                raw_storage_path,
+                checksum_md5,
+                http_status,
+                ticker,
+                fiscal_year,
+                fiscal_period,
+                published_date,
+                report_scope,
+                audit_type,
+                unit_raw,
+                data_format,
+                component_type,
+                raw_item_code,
+                raw_item_label,
+                display_order,
+                raw_item_value
+            FROM base_fin
+            """,
+            BRONZE_FINANCIAL_STATEMENTS_DIR / "bronze_financial_statements.parquet",
+        )
+
+        # ======================================================================
+        # 5. BRONZE MACRO INDICATORS (Layer 1 Envelope + Layer 2E Macro Metadata)
+        # ======================================================================
+        if auto_fetch or not BRONZE_MACRO_PARQUET.exists():
+            dates_df = dconn.execute("SELECT date_id FROM mdm.vn_trading_calendar ORDER BY date_id").df()
+            MacroCollector().materialize_bronze_macro_indicators(dates_df["date_id"])
+        esc_macro = BRONZE_MACRO_PARQUET.as_posix()
+        dconn.execute(
+            f"CREATE OR REPLACE TABLE bronze.macro_indicators AS SELECT * FROM read_parquet('{esc_macro}');"
+        )
+        counts["bronze.macro_indicators"] = dconn.execute(
+            "SELECT count(*) FROM bronze.macro_indicators"
+        ).fetchone()[0]
+        print(
+            f"  [BRONZE] Materialized bronze.macro_indicators: {counts['bronze.macro_indicators']:,} rows -> {BRONZE_MACRO_PARQUET.name}"
+        )
+
+        dconn.execute("DETACH sqlite_db;")
+        return counts
+    finally:
+        dconn.close()
+
+
+run_stage2_bronze_stamp = run_stage2_bronze_stamping
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(
+        description="CLI Stage 2: Stamp Raw Metadata & Materialize Bronze Parquet."
+    )
+    parser.add_argument(
+        "--auto-fetch",
+        dest="auto_fetch",
+        action="store_true",
+        default=True,
+        help="Tự động phát hiện khoảng trống ngày giao dịch và cào bù nến (Mặc định: Bật).",
+    )
+    parser.add_argument(
+        "--skip-fetch",
+        dest="auto_fetch",
+        action="store_false",
+        help="Bỏ qua bước cào bù mạng (dùng cho offline test/benchmark).",
+    )
+    parser.add_argument(
+        "--target-date",
+        type=str,
+        default=None,
+        help="Ngày giao dịch mục tiêu (YYYY-MM-DD). Mặc định: hôm nay.",
+    )
+    parser.add_argument(
+        "--symbols",
+        type=str,
+        nargs="+",
+        default=None,
+        help="Danh sách mã cổ phiếu chỉ định.",
+    )
+    args = parser.parse_args()
+
+    res = run_stage2_bronze_stamping(
+        auto_fetch=args.auto_fetch,
+        target_date=args.target_date,
+        symbols=args.symbols,
+    )
+    print("[STAGE 2 COMPLETE] Summary:", res)
