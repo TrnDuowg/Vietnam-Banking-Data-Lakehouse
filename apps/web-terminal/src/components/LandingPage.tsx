@@ -26,8 +26,8 @@ const MEDALLION_STAGES = [
   {
     step: '01',
     tier: 'BRONZE LAYER',
-    title: 'Lưu trữ dữ liệu thô nguyên trạng',
-    desc: 'Tiếp nhận dữ liệu giao dịch OHLCV, tệp PDF BCTC kiểm toán và dòng tin tức tài chính vào vùng lưu trữ bất biến (Append-only) trên MinIO S3 định dạng Parquet.',
+    title: 'Lưu dữ liệu gốc nguyên trạng',
+    desc: 'Lưu toàn bộ dữ liệu giao dịch OHLCV, tệp PDF báo cáo tài chính và tin tức tài chính vào vùng lưu trữ chỉ ghi thêm (append-only) trên MinIO S3 theo định dạng Parquet.',
     tags: ['MinIO S3 + Parquet ZSTD', '691.200+ bản ghi thô'],
     accentClass: 'text-[var(--accent-tangerine)] border-[var(--accent-tangerine)]/35 bg-[var(--accent-tangerine)]/10',
     icon: Database,
@@ -35,8 +35,8 @@ const MEDALLION_STAGES = [
   {
     step: '02',
     tier: 'SILVER LAYER',
-    title: 'Chuẩn hóa & khóa mốc thời gian công bố',
-    desc: 'Áp dụng Point-in-Time As-Of Join (t_event <= t_bar) để triệt tiêu sai lệch nhìn trước tương lai, chuẩn hóa BCTC theo Thông tư 49/NHNN và chạy cổng kiểm định 5 lớp.',
+    title: 'Làm sạch và khóa mốc thời gian công bố',
+    desc: 'Nối dữ liệu theo đúng thời điểm công bố (t_event <= t_bar) để tránh dùng nhầm dữ liệu tương lai, chuẩn hóa báo cáo tài chính theo Thông tư 49/NHNN và chạy kiểm tra chất lượng 5 bước.',
     tags: ['Point-in-Time As-Of Join', '165.900+ dòng BCTC chuẩn'],
     accentClass: 'text-[var(--accent-gold)] border-[var(--accent-gold)]/35 bg-[var(--accent-gold)]/10',
     icon: Layers,
@@ -44,9 +44,9 @@ const MEDALLION_STAGES = [
   {
     step: '03',
     tier: 'GOLD LAYER',
-    title: 'Kho đặc trưng & Động cơ kiểm định định lượng',
-    desc: 'Tổng hợp bảng sao đa chiều, tính sẵn chỉ số CAMELS, ma trận tương quan và chạy kiểm định thống kê 65 mô hình chuỗi thời gian (Hansen SPA, MCS 90%, FDR, CSCV PBO).',
-    tags: ['DuckDB OLAP < 35ms', '65 mô hình kiểm định T+1'],
+    title: 'Tổng hợp chỉ số và kiểm định thống kê',
+    desc: 'Tính sẵn các chỉ số tài chính CAMELS, ma trận tương quan và chạy kiểm định thống kê cho 65 mô hình chuỗi thời gian (Hansen SPA, MCS 90%, FDR, CSCV PBO).',
+    tags: ['DuckDB < 35ms', '65 mô hình kiểm định T+1'],
     accentClass: 'text-[var(--bull-mint)] border-emerald-500/35 bg-emerald-500/10',
     icon: Cpu,
   },
@@ -89,7 +89,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Kiến trúc 3 tầng
             </a>
             <a href="#modules" className="hover:text-[var(--accent-tangerine)] transition-colors">
-              6 Phân hệ
+              6 phân hệ
             </a>
           </nav>
 
@@ -118,21 +118,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--accent-tangerine)] font-mono-tabular text-xs">
                 <span className="w-2 h-2 rounded-[1px] bg-[var(--bull-mint)]" />
-                <span>27 ngân hàng niêm yết • Dữ liệu thị trường thực tế 2006–2026</span>
+                <span>Dữ liệu thị trường thực tế 2006 đến 2026</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.08] text-balance">
-                Hồ dữ liệu &amp; Bàn làm việc{' '}
+              <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.1] text-balance">
+                Kho dữ liệu &amp; phân tích{' '}
                 <span className="text-[var(--accent-tangerine)] block sm:inline">
-                  Phân Tích 27 Ngân Hàng Niêm Yết
+                  27 ngân hàng niêm yết
                 </span>
               </h1>
 
-              <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-[62ch] leading-relaxed font-normal">
-                Hợp nhất <strong className="text-[var(--text-primary)] font-mono-tabular">289,400+</strong> thanh giá lịch sử trên 7 khung thời gian,{' '}
-                <strong className="text-[var(--text-primary)] font-mono-tabular">165,900+</strong> dòng BCTC chuẩn hóa theo Thông tư 49 và{' '}
-                <strong className="text-[var(--text-primary)] font-mono-tabular">65</strong> mô hình kiểm định thống kê trên động cơ{' '}
-                <strong className="text-[var(--bull-mint)] font-mono-tabular">DuckDB OLAP</strong> phản hồi dưới{' '}
+              <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-[60ch] leading-relaxed font-normal">
+                Tổng hợp <strong className="text-[var(--text-primary)] font-mono-tabular">289,400+</strong> thanh giá lịch sử trên 7 khung thời gian,{' '}
+                <strong className="text-[var(--text-primary)] font-mono-tabular">165,900+</strong> dòng báo cáo tài chính theo Thông tư 49 và kết quả kiểm định thống kê cho{' '}
+                <strong className="text-[var(--text-primary)] font-mono-tabular">65</strong> mô hình. Mọi bảng số liệu truy vấn qua{' '}
+                <strong className="text-[var(--bull-mint)] font-mono-tabular">DuckDB</strong> trong dưới{' '}
                 <strong className="text-[var(--bull-mint)] font-mono-tabular">35ms</strong>.
               </p>
 
@@ -142,7 +142,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={onLaunchTerminal}
                   className="px-6 py-3 rounded-[3px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.98] text-white dark:text-[#090d11] font-mono-tabular font-bold text-sm transition-all flex items-center space-x-2 cursor-pointer group"
                 >
-                  <span>Vào terminal phân tích</span>
+                  <span>Mở bảng điều khiển</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" strokeWidth={1.75} />
                 </button>
 
@@ -173,18 +173,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="p-4 space-y-3 font-mono-tabular text-xs">
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="p-2.5 rounded-[2px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
-                      <div className="text-[10px] text-[var(--text-muted)] uppercase">Chuẩn nối đa nguồn</div>
+                      <div className="text-[10px] text-[var(--text-muted)] uppercase">Chuẩn nối dữ liệu</div>
                       <div className="text-[var(--text-primary)] font-bold mt-0.5">As-Of Join (t_ev &le; t_bar)</div>
                     </div>
                     <div className="p-2.5 rounded-[2px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
                       <div className="text-[10px] text-[var(--text-muted)] uppercase">Độ trễ kiểm định</div>
-                      <div className="text-[var(--bull-mint)] font-bold mt-0.5">T+1 · Ma sát 0.35%</div>
+                      <div className="text-[var(--bull-mint)] font-bold mt-0.5">t+1 · Ma sát 0.35%</div>
                     </div>
                   </div>
 
                   <div className="p-3 rounded-[2px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] space-y-1.5 text-[11px]">
                     <div className="text-[var(--text-muted)] uppercase text-[10px] tracking-wider">
-                      5 Schema DuckDB chuẩn hóa
+                      5 schema DuckDB
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-[var(--accent-tangerine)]">mdm.banks</span>
@@ -205,7 +205,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] pt-1">
-                    <span>Kiểm định đa giả thuyết:</span>
+                    <span>Ngưỡng kiểm định:</span>
                     <span className="text-[var(--text-primary)] font-semibold">SPA &lt; 0.1 · FDR &lt; 0.1 · PBO &lt; 0.5</span>
                   </div>
                 </div>
@@ -224,9 +224,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 27
               </div>
               <div className="text-xs font-mono-tabular text-[var(--bull-mint)] mt-1 uppercase tracking-wider font-semibold">
-                Ngân Hàng Niêm Yết
+                Ngân hàng niêm yết
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">18 HOSE, 2 HNX &amp; 7 UPCoM</p>
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">18 HOSE, 2 HNX và 7 UPCoM</p>
             </div>
 
             <div className="lg:border-r border-[var(--border-hairline)] pr-4">
@@ -234,9 +234,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 289,400+
               </div>
               <div className="text-xs font-mono-tabular text-[var(--accent-tangerine)] mt-1 uppercase tracking-wider font-semibold">
-                Thanh Giá Lịch Sử
+                Thanh giá lịch sử
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">7 khung thời gian (2006–2026)</p>
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">7 khung thời gian từ 2006 đến 2026</p>
             </div>
 
             <div className="lg:border-r border-[var(--border-hairline)] pr-4">
@@ -244,9 +244,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 65
               </div>
               <div className="text-xs font-mono-tabular text-[var(--accent-gold)] mt-1 uppercase tracking-wider font-semibold">
-                Mô Hình Kiểm Định
+                Mô hình kiểm định
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">Hansen SPA, MCS 90%, FDR &amp; PBO</p>
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">Hansen SPA, MCS 90%, FDR và PBO</p>
             </div>
 
             <div id="performance">
@@ -254,7 +254,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 &lt; 35ms
               </div>
               <div className="text-xs font-mono-tabular text-[var(--bull-mint)] mt-1 uppercase tracking-wider font-semibold">
-                Tốc Độ Truy Vấn OLAP
+                Tốc độ truy vấn
               </div>
               <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">DuckDB đọc trực tiếp Parquet ZSTD</p>
             </div>
@@ -268,16 +268,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-4 space-y-3">
               <span className="text-xs font-mono-tabular text-[var(--accent-tangerine)] uppercase tracking-widest font-semibold">
-                KIẾN TRÚC HỒ DỮ LIỆU
+                KIẾN TRÚC LƯU TRỮ
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight text-balance">
-                Quy Trình Xử Lý Medallion 3 Tầng
+                Quy trình xử lý Medallion 3 tầng
               </h2>
               <p
                 className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed"
-                title="Separation of Compute & Storage — Point-in-Time As-Of Join"
+                title="Separation of Compute & Storage, Point-in-Time As-Of Join"
               >
-                Tách biệt lớp lưu trữ Parquet trên MinIO S3 khỏi lớp tính toán DuckDB. Dữ liệu đi qua 3 tầng tinh lọc và khóa chặt mốc thời gian công bố để không bị rò rỉ dữ liệu tương lai.
+                Phần lưu trữ tệp Parquet trên MinIO S3 tách riêng khỏi phần truy vấn DuckDB. Dữ liệu đi qua 3 bước làm sạch và giữ nguyên dấu thời gian công bố để tránh rò rỉ thông tin tương lai.
               </p>
             </div>
 
@@ -324,13 +324,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
             <span className="text-xs font-mono-tabular text-[var(--accent-tangerine)] uppercase tracking-widest font-semibold">
-              CẤU TRÚC PHÂN HỆ
+              CÁC PHÂN HỆ CHÍNH
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] mt-2 tracking-tight">
-              6 Phân Hệ Nghiệp Vụ Trong Một Terminal
+              6 phân hệ trong một màn hình
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
-              Bố cục mật độ cao cho tra cứu nhanh: tổng quan ngành, đồ thị kỹ thuật, so sánh ngân hàng, BCTC chuẩn hóa, kiểm định thống kê 65 mô hình và dòng tin tức.
+              Gom chung các công cụ tra cứu: tổng quan ngành, đồ thị giá, so sánh ngân hàng, báo cáo tài chính, kiểm định thống kê 65 mô hình và tin tức.
             </p>
           </div>
 
@@ -347,15 +347,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <div>
                     <h3 className="font-bold text-base text-[var(--text-primary)] font-mono-tabular">
-                      Tổng Quan Ngành &amp; Bảng Xếp Hạng
+                      Tổng quan ngành &amp; bảng xếp hạng
                     </h3>
                     <p className="text-[11px] font-mono-tabular text-[var(--text-secondary)]">
-                      Vốn hóa toàn ngành • Bộ lọc động • Bảng 27 mã
+                      Vốn hóa ngành · Bộ lọc nhóm · Bảng 27 mã
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-4">
-                  Theo dõi diễn biến toàn hệ thống với bộ lọc nhóm (Quốc doanh, Tư nhân, Quy mô vừa &amp; nhỏ), biểu đồ P/B so với ROE và bảng xếp hạng 14 chỉ số tài chính.
+                  Xem nhanh bức tranh toàn ngành theo nhóm Quốc doanh, Tư nhân hay quy mô vừa và nhỏ, kèm biểu đồ P/B theo ROE và bảng 14 chỉ số.
                 </p>
               </div>
               <div className="mt-auto flex items-center text-xs font-mono-tabular text-[var(--accent-tangerine)] group-hover:translate-x-1 transition-transform">
@@ -376,19 +376,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <div>
                     <h3 className="font-bold text-base text-[var(--text-primary)] font-mono-tabular">
-                      Kiểm Định 65 Mô Hình Toán Học
+                      Kiểm định 65 mô hình toán học
                     </h3>
                     <p className="text-[11px] font-mono-tabular text-[var(--text-secondary)]">
-                      Hansen SPA • FDR • PBO • Diebold-Mariano
+                      Hansen SPA · FDR · PBO · Diebold-Mariano
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-4">
-                  Kiểm định giả thuyết chuỗi thời gian với độ trễ t+1, ma sát 0.35%, đối chứng Walk-Forward và đánh giá công thức tự viết qua AST Formula Studio.
+                  Kiểm định giả thuyết trên chuỗi thời gian với độ trễ t+1, ma sát 0.35%, đối chứng Walk-Forward và thử công thức tự viết.
                 </p>
               </div>
               <div className="mt-auto flex items-center text-xs font-mono-tabular text-[var(--bull-mint)] group-hover:translate-x-1 transition-transform">
-                <span>Vào phòng kiểm định</span>
+                <span>Vào trang Kiểm định</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.75} />
               </div>
             </div>
@@ -405,19 +405,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-[var(--text-primary)] font-mono-tabular">
-                      Phân Tích Mã &amp; Chỉ Báo
+                      Phân tích mã &amp; chỉ báo
                     </h3>
                     <p className="text-[10px] font-mono-tabular text-[var(--text-secondary)]">
-                      Đồ thị nến • EMA, RSI, MACD • Định giá P/B
+                      Đồ thị nến · EMA, RSI, MACD · Định giá P/B
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-4">
-                  Biểu đồ nến OHLCV nhiều khung thời gian kèm khối lượng, độ biến động quy năm và mô phỏng định giá.
+                  Biểu đồ giá nhiều khung thời gian kèm khối lượng giao dịch, độ biến động quy năm và bảng mô phỏng định giá.
                 </p>
               </div>
               <div className="mt-auto flex items-center text-xs font-mono-tabular text-[var(--bull-mint)] group-hover:translate-x-1 transition-transform">
-                <span>Mở phân tích mã</span>
+                <span>Mở Phân tích mã</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.75} />
               </div>
             </div>
@@ -434,19 +434,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-[var(--text-primary)] font-mono-tabular">
-                      So Sánh Cùng Ngành Ngân Hàng
+                      So sánh cùng ngành ngân hàng
                     </h3>
                     <p className="text-[10px] font-mono-tabular text-[var(--text-secondary)]">
-                      6 trụ cột CAMELS • Quy chuẩn mốc 100 • Độ sụt giảm từ đỉnh • Ma trận tương quan
+                      6 trụ cột CAMELS · Mốc 100 · Mức giảm từ đỉnh · Tương quan Pearson
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-4">
-                  Đối chiếu 2 đến 5 ngân hàng theo 6 trụ cột CAMELS, diễn biến giá quy về mốc 100, mức giảm giá tối đa từ đỉnh và ma trận tương quan Pearson.
+                  So sánh 2 đến 5 ngân hàng theo tiêu chuẩn CAMELS, diễn biến giá quy về mốc 100, mức giảm giá tối đa từ đỉnh và ma trận tương quan lợi suất.
                 </p>
               </div>
               <div className="mt-auto flex items-center text-xs font-mono-tabular text-[var(--accent-gold)] group-hover:translate-x-1 transition-transform">
-                <span>So sánh cặp mã</span>
+                <span>Mở So sánh ngân hàng</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.75} />
               </div>
             </div>
@@ -463,19 +463,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-[var(--text-primary)] font-mono-tabular">
-                      BCTC &amp; Thuyết minh Kiểm toán
+                      BCTC &amp; thuyết minh kiểm toán
                     </h3>
                     <p className="text-[10px] font-mono-tabular text-[var(--text-secondary)]">
-                      Tài liệu PDF &amp; Chuẩn Thông tư 49/NHNN
+                      Tài liệu PDF &amp; chuẩn Thông tư 49/NHNN
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-4">
-                  Phân tích bảng cân đối kế toán, kết quả kinh doanh dạng thác nước và đối chiếu ý kiến kiểm toán từ báo cáo tài chính đã công bố.
+                  Tra cứu bảng cân đối kế toán, báo cáo kết quả kinh doanh và đối chiếu ý kiến kiểm toán từ các kỳ báo cáo đã công bố.
                 </p>
               </div>
               <div className="mt-auto flex items-center text-xs font-mono-tabular text-[var(--accent-tangerine)] group-hover:translate-x-1 transition-transform">
-                <span>Tra cứu Báo cáo</span>
+                <span>Tra cứu báo cáo</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.75} />
               </div>
             </div>
@@ -492,19 +492,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-[var(--text-primary)] font-mono-tabular">
-                      Tin Tức &amp; Dòng Sự Kiện Ngành
+                      Tin tức &amp; dòng sự kiện ngành
                     </h3>
                     <p className="text-[10px] font-mono-tabular text-[var(--text-secondary)]">
-                      17,000+ Bài viết lọc sạch • Phân loại chủ đề
+                      17,000+ bài viết lọc sạch · Phân loại chủ đề
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-4">
-                  Tổng hợp tin tức kinh tế tài chính theo từng mã ngân hàng, phân loại theo nhóm chủ đề và theo dõi diễn biến thị trường liên ngân hàng.
+                  Tổng hợp tin kinh tế tài chính theo từng mã ngân hàng, phân nhóm chủ đề và theo dõi lãi suất liên ngân hàng.
                 </p>
               </div>
               <div className="mt-auto flex items-center text-xs font-mono-tabular text-[var(--bull-mint)] group-hover:translate-x-1 transition-transform">
-                <span>Xem Dòng Tin</span>
+                <span>Xem dòng tin</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.75} />
               </div>
             </div>
@@ -517,10 +517,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-2xl">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
-              Truy Cập Trực Tiếp Hệ Thống Dữ Liệu Ngân Hàng
+              Mở bảng điều khiển dữ liệu
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-2 font-normal">
-              Khai thác toàn bộ bảng số liệu, đồ thị và kết quả kiểm định của 27 ngân hàng thương mại Việt Nam từ kho dữ liệu DuckDB.
+              Xem trực tiếp số liệu thị trường, báo cáo tài chính và kết quả kiểm định của 27 ngân hàng niêm yết.
             </p>
           </div>
           <button
@@ -528,7 +528,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             onClick={onLaunchTerminal}
             className="px-7 py-3.5 rounded-[3px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.98] text-white dark:text-[#090d11] font-mono-tabular font-bold text-sm transition-all inline-flex items-center space-x-2.5 cursor-pointer shrink-0 w-fit"
           >
-            <span>Khởi chạy VietBank Terminal Ngay</span>
+            <span>Mở VietBank Terminal</span>
             <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
@@ -540,12 +540,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex items-center space-x-2">
             <Compass className="w-4 h-4 text-[var(--accent-tangerine)]" strokeWidth={1.75} />
             <span className="font-semibold text-[var(--text-primary)]">VietBank Financial Lakehouse</span>
-            <span>•</span>
-            <span>Terminal Dữ liệu Ngân hàng</span>
+            <span>·</span>
+            <span>Kho dữ liệu ngân hàng Việt Nam</span>
           </div>
 
           <div className="text-[11px] text-center sm:text-right">
-            Hệ thống dữ liệu DuckDB, MinIO S3, PySpark và React 19.
+            Xây dựng trên DuckDB, MinIO S3, PySpark và React 19.
           </div>
         </div>
       </footer>
