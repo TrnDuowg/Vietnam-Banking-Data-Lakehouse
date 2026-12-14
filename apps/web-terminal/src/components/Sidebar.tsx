@@ -417,7 +417,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5 text-[var(--text-muted)]">
                         <span className="text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
-                          4
+                          {dashboardSubItems.length}
                         </span>
                         {isDashboardOpen ? (
                           <ChevronDown className="w-3.5 h-3.5 transition-transform" aria-hidden="true" />
@@ -558,6 +558,55 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
             </ul>
           </nav>
+
+          {isExpanded && (
+            <div className="mt-4 pt-3 border-t border-[var(--border-hairline)] space-y-2.5 px-1">
+              <div className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]/70 p-2.5 space-y-1.5 font-mono-tabular">
+                <div className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Phạm vi dữ liệu
+                </div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-[var(--text-secondary)]">Ngân hàng</span>
+                  <span className="font-bold text-[var(--text-primary)]">27 mã niêm yết</span>
+                </div>
+                <div className="text-[10px] text-[var(--text-muted)]">
+                  18 HOSE · 2 HNX · 7 UPCoM
+                </div>
+                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[var(--border-hairline)]">
+                  <span className="text-[var(--text-secondary)]">Thống kê</span>
+                  <span className="font-bold text-[var(--accent-tangerine)]">65 mô hình</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-[var(--text-secondary)]">Nối dữ liệu</span>
+                  <span className="font-semibold text-[var(--bull-mint)]">As-Of Join</span>
+                </div>
+              </div>
+
+              <div className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]/50 p-2.5 space-y-1.5 font-mono-tabular">
+                <div className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Phím tắt nhanh
+                </div>
+                <div className="flex items-center justify-between text-[10.5px]">
+                  <span className="text-[var(--text-secondary)]">Tìm mã nhanh</span>
+                  <kbd className="px-1.5 py-0.5 text-[9.5px] rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
+                    Ctrl+K
+                  </kbd>
+                </div>
+                <div className="flex items-center justify-between text-[10.5px]">
+                  <span className="text-[var(--text-secondary)]">Chuyển phân hệ</span>
+                  <kbd className="px-1.5 py-0.5 text-[9.5px] rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
+                    Alt+1..6
+                  </kbd>
+                </div>
+                <div className="flex items-center justify-between text-[10.5px]">
+                  <span className="text-[var(--text-secondary)]">Đổi giao diện</span>
+                  <kbd className="px-1.5 py-0.5 text-[9.5px] rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
+                    Ctrl+⇧+L
+                  </kbd>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Bottom: OLAP Engine Status Footer */}
