@@ -64,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
   }, [])
 
   return (
-    <header className="h-12 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] px-2 sm:px-3.5 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 select-none transition-colors duration-200">
+    <header className="relative z-40 h-12 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] px-2 sm:px-3.5 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 select-none transition-colors duration-200">
       {/* Left: Date / Back Button & Active Route Crumb */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
         {drillThroughContext ? (
