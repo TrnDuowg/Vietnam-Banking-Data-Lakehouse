@@ -80,12 +80,29 @@ def get_latest_news_timestamp() -> str:
 
 def discover_cafef_sitemap_urls(start_date_compact: str = "20261029") -> List[str]:
     """Phát hiện danh sách URL bài báo ngân hàng từ sitemap CafeF phân vùng theo ngày."""
-    sitemaps = [
-        "https://cafef.vn/sitemaps/sitemaps-2026-10-26-31.xml",
-        "https://cafef.vn/sitemaps/sitemaps-2026-11-1-5.xml",
-        "https://cafef.vn/sitemaps/sitemaps-2026-11-6-10.xml",
-        "https://cafef.vn/latest-news-sitemap.xml",
-    ]
+    import calendar
+
+    try:
+        start_dt = datetime.strptime(start_date_compact[:8], "%Y%m%d")
+    except ValueError:
+        start_dt = datetime.now() - timedelta(days=14)
+    end_dt = datetime.now()
+
+    sitemaps: List[str] = []
+    cur_y, cur_m = start_dt.year, start_dt.month
+    while (cur_y, cur_m) <= (end_dt.year, end_dt.month):
+        last_day = calendar.monthrange(cur_y, cur_m)[1]
+        buckets = [(1, 5), (6, 10), (11, 15), (16, 20), (21, 25), (26, last_day)]
+        for b_start, b_end in buckets:
+            bucket_end_dt = datetime(cur_y, cur_m, b_end)
+            bucket_start_dt = datetime(cur_y, cur_m, b_start)
+            if bucket_end_dt >= start_dt.replace(hour=0, minute=0, second=0, microsecond=0) and bucket_start_dt <= end_dt:
+                sitemaps.append(f"https://cafef.vn/sitemaps/sitemaps-{cur_y}-{cur_m}-{b_start}-{b_end}.xml")
+        cur_m += 1
+        if cur_m > 12:
+            cur_m = 1
+            cur_y += 1
+    sitemaps.append("https://cafef.vn/latest-news-sitemap.xml")
     discovered = []
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 
