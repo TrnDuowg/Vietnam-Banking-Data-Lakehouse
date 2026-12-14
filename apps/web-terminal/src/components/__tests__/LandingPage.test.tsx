@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { LandingPage } from '../LandingPage'
+import { resolveRouteFromLocation } from '../../App'
 
 describe('LandingPage Component', () => {
   it('renders landing page hero titles and live metric counters', () => {
@@ -62,5 +63,23 @@ describe('LandingPage Component', () => {
     const finButton = screen.getByText('Khám phá BCTC & Kiểm toán')
     fireEvent.click(finButton)
     expect(handleExploreFinancials).toHaveBeenCalledTimes(1)
+  })
+
+  it('resolves root path "/" and "/landing" to LandingPage while "/dashboard/overview" opens terminal', () => {
+    expect(resolveRouteFromLocation('/', '')).toEqual({
+      isLanding: true,
+      activeTab: 'overview',
+      selectedSymbol: undefined,
+    })
+    expect(resolveRouteFromLocation('/landing', '')).toEqual({
+      isLanding: true,
+      activeTab: 'overview',
+      selectedSymbol: undefined,
+    })
+    expect(resolveRouteFromLocation('/dashboard/overview', '')).toEqual({
+      isLanding: false,
+      activeTab: 'overview',
+      selectedSymbol: undefined,
+    })
   })
 })

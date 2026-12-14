@@ -31,7 +31,7 @@ export function resolveRouteFromLocation(path: string, search: string): Resolved
   let activeTab: TabId = 'overview'
   let selectedSymbol: string | undefined
 
-  if (path === '/landing') {
+  if (path === '/' || path === '' || path === '/landing') {
     isLanding = true
   } else if (path.startsWith('/news')) {
     activeTab = 'news'
@@ -158,8 +158,8 @@ export function App() {
 
   const handleOpenLanding = useCallback(() => {
     setIsLanding(true)
-    if (window.location.pathname !== '/landing') {
-      window.history.pushState(null, '', '/landing')
+    if (window.location.pathname !== '/') {
+      window.history.pushState(null, '', '/')
     }
   }, [])
 
