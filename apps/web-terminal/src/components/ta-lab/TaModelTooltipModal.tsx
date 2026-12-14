@@ -110,7 +110,7 @@ export const TaModelTooltipModal: React.FC<TaModelTooltipModalProps> = ({
           {scoreRow && (
             <div className="p-3 rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
-                Kết quả kiểm chứng thực nghiệm ({scoreRow.symbol} • {scoreRow.timeframe} • H={scoreRow.horizon} • {scoreRow.regime})
+                Kết quả kiểm định thực nghiệm ({scoreRow.symbol} • {scoreRow.timeframe} • H={scoreRow.horizon} • {scoreRow.regime})
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 font-mono-tabular text-right">
                 <div className="text-left">

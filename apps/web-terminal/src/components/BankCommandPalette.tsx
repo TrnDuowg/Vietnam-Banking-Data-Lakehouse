@@ -209,7 +209,7 @@ export const BankCommandPalette: React.FC<BankCommandPaletteProps> = ({
       {
         id: 'cmd-ta-lab',
         g: 'Lệnh điều hướng nhanh',
-        n: 'Chuyển sang Máy Kiểm Chứng 65 Mô Hình TA',
+        n: 'Chuyển sang Kiểm định 65 Mô hình TA',
         sub: 'Hansen SPA, Model Confidence Set, FDR, PBO & AST Formula Studio',
         k: '5',
         icon: <FlaskConical className="w-3.5 h-3.5" />,
@@ -911,7 +911,7 @@ export const BankCommandPalette: React.FC<BankCommandPaletteProps> = ({
                   currentTab === 'technical' ? 'Kỹ thuật' :
                   currentTab === 'financials' ? 'BCTC & Kiểm toán' :
                   currentTab === 'news' ? 'Tin tức' :
-                  currentTab === 'ta-lab' ? 'Kiểm chứng TA' :
+                  currentTab === 'ta-lab' ? 'Kiểm định TA' :
                   currentTab === 'comparison' ? 'So sánh' : 'Tổng quan'
                 }
               </span>

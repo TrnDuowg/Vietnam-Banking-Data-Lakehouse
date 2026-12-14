@@ -207,7 +207,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSort('spa_vs_bh_pvalue', true)}
-                    title="Hansen SPA p-value: xác suất chiến lược thắng Mua & Giữ chỉ do ăn may (< 0.10 là tốt)"
+                    title="Hansen SPA p-value: xác suất mô hình thắng Mua & Giữ chỉ do ăn may (< 0.10 là tốt)"
                     className="cursor-pointer hover:text-[var(--text-primary)]"
                   >
                     SPA p
@@ -215,7 +215,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                 </th>
                 <th
                   className="py-2 px-2 text-right font-bold"
-                  title="Model Confidence Set 90%: nằm trong nhóm chiến lược tốt nhất không bị loại"
+                  title="Model Confidence Set 90%: nằm trong nhóm mô hình tốt nhất không bị loại"
                 >
                   MCS 90%
                 </th>

@@ -112,9 +112,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'ta-lab',
-      label: 'Kiểm chứng TA',
+      label: 'Kiểm định TA',
       shortcut: 'Alt+6',
-      desc: 'Chạy thử 65 chiến lược kỹ thuật trên dữ liệu lịch sử, lọc tín hiệu ăn may',
+      desc: 'Chạy thử 65 mô hình kỹ thuật trên dữ liệu lịch sử, lọc tín hiệu ăn may',
       icon: FlaskConical,
       badge: '65',
     },

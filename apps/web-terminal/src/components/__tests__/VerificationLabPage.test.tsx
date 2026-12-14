@@ -467,7 +467,7 @@ describe('SPEC_19 VerificationLabPage & Deep-Link Routing', () => {
 
     // Scorecard rows displayed & Multi-Model comparison visualization rendered
     expect(screen.getByTestId('ta-multi-model-compare-chart')).toBeInTheDocument()
-    expect(screen.getByText(/So Sánh Nhanh 65 Chiến Lược/i)).toBeInTheDocument()
+    expect(screen.getByText(/So Sánh Nhanh 65 Mô Hình/i)).toBeInTheDocument()
     fireEvent.click(screen.getByText('Theo Trường Phái (10)'))
     fireEvent.click(screen.getByText('Scatter Risk–Return'))
     expect(screen.getAllByText('Giao cắt Vàng SMA 20/50').length).toBeGreaterThan(0)
@@ -483,7 +483,7 @@ describe('SPEC_19 VerificationLabPage & Deep-Link Routing', () => {
     fireEvent.click(screen.getByLabelText('Đóng chi tiết mô hình'))
 
     // Switch to Diebold-Mariano Compare sub-tab
-    fireEvent.click(screen.getByText('So Sánh 2 Chiến Lược'))
+    fireEvent.click(screen.getByText('So Sánh 2 Mô Hình'))
     await waitFor(() => {
       expect(screen.getByText(/Mô hình A vượt trội B có ý nghĩa thống kê/i)).toBeInTheDocument()
     })

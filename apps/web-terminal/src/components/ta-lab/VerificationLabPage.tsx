@@ -113,7 +113,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
             </div>
             <div>
               <h1 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                Kiểm Chứng 65 Chiến Lược Kỹ Thuật
+                Kiểm Định 65 Mô Hình Kỹ Thuật
               </h1>
               <p
                 className="text-[11px] text-[var(--text-muted)]"
@@ -127,7 +127,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
           {/* Bank, Timeframe, Horizon & Regime Slicers */}
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="Chọn mã ngân hàng kiểm chứng"
+              aria-label="Chọn mã ngân hàng kiểm định"
               value={safeSymbol}
               onChange={(e) => onSelectSymbol(e.target.value)}
               className="px-2.5 py-1.5 text-xs font-mono font-bold rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
@@ -155,7 +155,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
                 </button>
               ))}
               <span
-                title="Khung 1m hiện chỉ có 5 nến cho mỗi mã nên chưa đủ dữ liệu kiểm chứng"
+                title="Khung 1m hiện chỉ có 5 nến cho mỗi mã nên chưa đủ dữ liệu kiểm định"
                 className="px-2 py-1 text-[10px] text-[var(--text-muted)] opacity-50 line-through cursor-not-allowed"
               >
                 1m
@@ -206,7 +206,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
             }`}
           >
             <TableProperties className="w-3.5 h-3.5" />
-            Bảng Xếp Hạng 65 Chiến Lược
+            Bảng Xếp Hạng 65 Mô Hình
           </button>
 
           <button
@@ -220,7 +220,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
             }`}
           >
             <GitCompare className="w-3.5 h-3.5" />
-            So Sánh 2 Chiến Lược
+            So Sánh 2 Mô Hình
           </button>
 
           <button
@@ -274,7 +274,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>
-                Dữ liệu kiểm chứng:{' '}
+                Dữ liệu kiểm định:{' '}
                 <strong className="font-mono-tabular text-[var(--text-primary)]">
                   {dataAsOf.nBars.toLocaleString('vi-VN')} nến ({timeframe})
                 </strong>{' '}
@@ -311,7 +311,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
           {isScorecardLoading ? (
             <ChartSkeleton
               heightClass="h-[480px]"
-              label={`Đang nạp kết quả kiểm chứng 65 mô hình cho ${safeSymbol} (${timeframe})...`}
+              label={`Đang nạp kết quả kiểm định 65 mô hình cho ${safeSymbol} (${timeframe})...`}
             />
           ) : isScorecardError || !scorecard ? (
             <div className="workstation-pane rounded-[2px] p-6 text-center space-y-2">

@@ -78,7 +78,7 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
         {/* 4-Tier Numeric KPI Cards (Right-aligned/Tabular, 1-4-5 Palette Law) */}
         <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="workstation-pane rounded-[2px] p-3 flex flex-col justify-between">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Tổng Chiến Lược</div>
+            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Tổng Mô Hình</div>
             <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)] my-1">
               {data.total_rows}
             </div>
@@ -172,7 +172,7 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
               </div>
               {consensus.top_bullish_drivers.length === 0 ? (
                 <div className="text-[11px] text-[var(--text-muted)] py-2">
-                  Chưa có chiến lược Mua nào đủ tin cậy ở phiên hiện tại.
+                  Chưa có mô hình Mua nào đủ tin cậy ở phiên hiện tại.
                 </div>
               ) : (
                 <ul className="space-y-1">

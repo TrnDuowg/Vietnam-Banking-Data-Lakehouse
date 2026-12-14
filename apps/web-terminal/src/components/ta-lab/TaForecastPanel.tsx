@@ -265,7 +265,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
               className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]"
               title="So sánh sai số ngoài mẫu với Bước đi ngẫu nhiên (Meese & Rogoff, 1983) bằng kiểm định Diebold-Mariano"
             >
-              Kiểm Chứng Thực Tế vs Ngẫu Nhiên · {symbol} ({effectiveTf}, H={horizon})
+              Kiểm Định Thực Tế vs Ngẫu Nhiên · {symbol} ({effectiveTf}, H={horizon})
             </div>
             <div className="mt-1 flex items-center gap-2">
               {selectedModel.beats_random_walk ? (

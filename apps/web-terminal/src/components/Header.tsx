@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
               : currentTab === 'financials'
               ? 'BCTC & Kiểm toán'
               : currentTab === 'ta-lab'
-              ? 'Kiểm chứng TA'
+              ? 'Kiểm định TA'
               : currentTab === 'graph'
               ? 'Đồ thị sở hữu'
               : 'Tin tức & Tra cứu'}

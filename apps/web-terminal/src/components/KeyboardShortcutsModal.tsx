@@ -30,7 +30,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: ShortcutRow[] }> = [
       { keys: ['Alt+3'], description: 'So sánh ngân hàng (Peer Comparison)' },
       { keys: ['Alt+4'], description: 'BCTC & Kiểm toán (Financials)' },
       { keys: ['Alt+5'], description: 'Tin tức & Tra cứu (News)' },
-      { keys: ['Alt+6'], description: 'Kiểm chứng 65 mô hình TA (TA Lab)' },
+      { keys: ['Alt+6'], description: 'Kiểm định 65 mô hình TA' },
       ...(ENABLE_GRAPH_EXPLORER
         ? [{ keys: ['Alt+7'], description: 'Đồ thị sở hữu & quản trị (Knowledge Graph)' }]
         : []),

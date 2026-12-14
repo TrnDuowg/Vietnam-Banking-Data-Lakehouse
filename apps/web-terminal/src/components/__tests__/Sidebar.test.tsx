@@ -22,7 +22,7 @@ describe('Sidebar Component - Hierarchical 2-Pillar Navigation', () => {
     expect(screen.getByText('Phân tích mã')).toBeInTheDocument()
     expect(screen.getByText('So sánh ngân hàng')).toBeInTheDocument()
     expect(screen.getByText('BCTC & Kiểm toán')).toBeInTheDocument()
-    expect(screen.getByText('Kiểm chứng TA')).toBeInTheDocument()
+    expect(screen.getByText('Kiểm định TA')).toBeInTheDocument()
 
     // Check presence of top-level News sibling
     expect(screen.getByText('Tin tức & Tra cứu')).toBeInTheDocument()
@@ -44,8 +44,8 @@ describe('Sidebar Component - Hierarchical 2-Pillar Navigation', () => {
     fireEvent.click(compareBtn)
     expect(handleTabChange).toHaveBeenCalledWith('comparison')
 
-    // Click 'Kiểm chứng TA'
-    const taLabBtn = screen.getByText('Kiểm chứng TA')
+    // Click 'Kiểm định TA'
+    const taLabBtn = screen.getByText('Kiểm định TA')
     fireEvent.click(taLabBtn)
     expect(handleTabChange).toHaveBeenCalledWith('ta-lab')
 

@@ -258,10 +258,10 @@ export default function TaMultiModelCompareChart({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-foreground">
-            So Sánh Nhanh 65 Chiến Lược
+            So Sánh Nhanh 65 Mô Hình
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5 font-mono-tabular">
-            {symbol} · {timeframe} · giữ {horizon} phiên · {summaryCounts.total} chiến lược ·{' '}
+            {symbol} · {timeframe} · giữ {horizon} phiên · {summaryCounts.total} mô hình ·{' '}
             {summaryCounts.positiveExp} có lãi trung bình · {summaryCounts.survivors} đáng tin cậy ·{' '}
             {summaryCounts.marginal} hiệu quả thấp
           </p>
