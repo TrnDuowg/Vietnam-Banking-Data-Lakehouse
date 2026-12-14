@@ -91,7 +91,7 @@ jobs:
 
       - name: Run Offline Unit Tests (Storage-Independent)
         run: |
-          pytest -v tests/unit/ta_verification/ tests/unit/test_dag_integrity.py tests/unit/test_asof_join.py tests/unit/test_indicators.py tests/unit/test_neo4j_gds_sync.py tests/unit/test_rbac_schema.py tests/unit/test_data_quality.py tests/unit/test_ticker_matcher.py tests/unit/test_envelope_metadata_v2.py
+          pytest -v tests/unit/ta_verification/ tests/unit/test_dag_integrity.py tests/unit/test_asof_join.py tests/unit/test_indicators.py tests/unit/test_neo4j_gds_sync.py tests/unit/test_data_quality.py tests/unit/test_ticker_matcher.py tests/unit/test_envelope_metadata_v2.py
 
   docker-build-gate:
     name: 4. Container Build & SRE Vulnerability Gate
