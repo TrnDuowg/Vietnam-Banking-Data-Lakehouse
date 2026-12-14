@@ -32,6 +32,7 @@ ENV PYTHONUNBUFFERED=1 \
 RUN useradd -m -u 10001 -s /bin/bash lakehouseuser && \
     apt-get update && apt-get install -y --no-install-recommends \
     curl \
+    libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
