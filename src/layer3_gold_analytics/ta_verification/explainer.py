@@ -141,15 +141,15 @@ def build_whitebox_consensus(
 
     score = (100.0 * weighted_sum / total_weight) if total_weight > 0 else 0.0
     if score >= 25.0 and v_bull >= 1:
-        label_vi = "Đồng Thuận Mua Có Kiểm Chứng"
+        label_vi = "Đồng Thuận Tăng Đạt Kiểm Định"
     elif score <= -25.0 and v_bear >= 1:
-        label_vi = "Cảnh Báo Giảm / Xác Nhận Rủi Ro"
+        label_vi = "Xu Hướng Giảm Đạt Kiểm Định"
     elif bull_cnt > bear_cnt + 5 and v_bull == 0:
-        label_vi = "Bẫy Số Đông (Nhiều Tín Hiệu Nhưng Thiếu Survivor)"
+        label_vi = "Nhiễu Số Đông (Chưa Có Mô Hình Đạt Kiểm Định)"
     elif bear_cnt > bull_cnt + 5 and v_bear == 0:
-        label_vi = "Cảnh Báo Nhiễu Bán (Thiếu Survivor Xác Nhận)"
+        label_vi = "Nhiễu Giảm (Chưa Có Mô Hình Đạt Kiểm Định)"
     else:
-        label_vi = "Trung Tính / Giằng Co"
+        label_vi = "Trung Tính / Cân Bằng"
 
     bull_drivers.sort(key=lambda d: (d["verdict_badge"] == "VERIFIED_SURVIVOR", d["sharpe"]), reverse=True)
     bear_drivers.sort(key=lambda d: (d["verdict_badge"] == "VERIFIED_SURVIVOR", d["sharpe"]), reverse=True)
@@ -157,10 +157,10 @@ def build_whitebox_consensus(
     total_m = len(scorecard_rows)
     total_surv = int((scorecard_rows["verdict_badge"] == "VERIFIED_SURVIVOR").sum())
     summary_vi = (
-        f"Phiên gần nhất của {symbol} ({timeframe}, giữ {horizon} phiên, chế độ {regime_label}): "
-        f"có {bull_cnt}/{total_m} chiến lược báo Mua, {bear_cnt} báo Giảm và {neut_cnt} đứng ngoài. "
-        f"Toàn bảng có {total_surv} chiến lược vượt qua kiểm định độ tin cậy "
-        f"(trong đó {v_bull} đang báo Mua, {v_bear} báo Giảm)."
+        f"Quan sát gần nhất của {symbol} ({timeframe}, bước dự báo H={horizon}, chế độ {regime_label}): "
+        f"có {bull_cnt}/{total_m} mô hình cho đầu ra Tăng (+1), {bear_cnt} Giảm (-1) và {neut_cnt} Trung tính (0). "
+        f"Toàn bảng có {total_surv} mô hình vượt qua kiểm định độ tin cậy "
+        f"(trong đó {v_bull} dự báo Tăng, {v_bear} dự báo Giảm)."
     )
 
     return ConsensusBanner(

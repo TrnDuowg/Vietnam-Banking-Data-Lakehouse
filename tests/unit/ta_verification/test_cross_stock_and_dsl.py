@@ -151,4 +151,4 @@ def test_whitebox_consensus_banner_weighting() -> None:
     banner = build_whitebox_consensus("VCB", "1D", 5, "TRENDING", rows)
     assert banner.bullish_count == 15
     assert banner.verified_bullish_count == 0
-    assert "Bẫy Số Đông" in banner.consensus_label_vi
+    assert "Nhiễu Số Đông" in banner.consensus_label_vi

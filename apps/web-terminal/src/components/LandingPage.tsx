@@ -384,7 +384,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-4">
-                  Kiểm định giả thuyết trên chuỗi thời gian với độ trễ t+1, ma sát 0.35%, đối chứng Walk-Forward và thử công thức tự viết.
+                  Kiểm định giả thuyết trên chuỗi thời gian với độ trễ t+1, ma sát 0.35% và đối chứng dự báo Walk-Forward.
                 </p>
               </div>
               <div className="mt-auto flex items-center text-xs font-mono-tabular text-[var(--bull-mint)] group-hover:translate-x-1 transition-transform">
