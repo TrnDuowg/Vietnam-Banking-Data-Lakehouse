@@ -664,18 +664,15 @@ describe('News Subsystem Components (SPEC-13)', () => {
     expect(screen.getByAltText('Stream With Image Article')).toBeInTheDocument()
   })
 
-  it('NewsPage renders ML calibration card with per-topic FDR metrics', () => {
+  it('NewsPage hides Event Study banner and ML calibration card while keeping article ML badges', () => {
     render(
       <QueryClientProvider client={queryClient}>
         <NewsPage />
       </QueryClientProvider>
     )
 
-    expect(screen.getByText(/Phân loại Tin tức ML/i)).toBeInTheDocument()
-    expect(screen.getByText('0.6171')).toBeInTheDocument()
-    expect(screen.getByText('Nợ xấu & Chất lượng tài sản')).toBeInTheDocument()
-    expect(screen.getByText('+193.9')).toBeInTheDocument()
+    expect(screen.queryByText(/Tác động truyền thông & Biến động giá/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Phân loại Tin tức ML/i)).not.toBeInTheDocument()
     expect(screen.getByText('ML: Tích cực')).toBeInTheDocument()
-    expect(screen.getByText(/Riêng mã VCB:/i)).toBeInTheDocument()
   })
 })

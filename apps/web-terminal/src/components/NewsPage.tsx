@@ -10,7 +10,7 @@ import {
   LineChart,
 } from 'lucide-react'
 import { type NewsArticleItem, type TrendingNewsItem, type BreakingNewsItem } from '../api'
-import { useNewsFeed, useArticleEventStudy, useNewsEventStudySummary, useNewsTaxonomySummary, useNewsMlCalibrationSummary } from '../queries/useNews'
+import { useNewsFeed, useArticleEventStudy, useNewsEventStudySummary, useNewsTaxonomySummary } from '../queries/useNews'
 import { formatPublishDate, formatFullDateTime } from '../utils/dateUtils'
 import { useDebounce } from '../hooks/useDebounce'
 import { highlightMatches } from '../utils/textUtils'
@@ -20,8 +20,6 @@ import { NewsAdvancedSearchBox, type SearchModeType } from './news/NewsAdvancedS
 import { NewsCmisGaugeBadge } from './news/NewsCmisGaugeBadge'
 import { NewsMlBadge } from './news/NewsMlBadge'
 import { NewsEventStudyDrawerChart } from './news/NewsEventStudyDrawerChart'
-import { NewsEventStudySummaryBanner } from './news/NewsEventStudySummaryBanner'
-import { NewsMlCalibrationCard } from './news/NewsMlCalibrationCard'
 import { NewsSeoStructuredData } from './news/NewsSeoStructuredData'
 import { NewsTaxonomyBar } from './news/NewsTaxonomyBar'
 import { NewsLeadStoryCard } from './news/NewsLeadStoryCard'
@@ -193,19 +191,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
 
   // Taxonomy & Econometric Event Study Summary (shared cache with NewsTaxonomyBar)
   const { data: taxonomySummary } = useNewsTaxonomySummary(selectedSymbol)
-  const {
-    data: eventStudySummary,
-    isLoading: summaryLoading,
-    isError: summaryError,
-    refetch: refetchSummary,
-  } = useNewsEventStudySummary(selectedSymbol)
-
-  const {
-    data: mlCalibrationSummary,
-    isLoading: mlLoading,
-    isError: mlError,
-    refetch: refetchMl,
-  } = useNewsMlCalibrationSummary(selectedSymbol)
+  const { data: eventStudySummary } = useNewsEventStudySummary(selectedSymbol)
 
   // Econometric Event Study Detail for selected article
   const {
@@ -339,24 +325,6 @@ export const NewsPage: React.FC<NewsPageProps> = ({
           setHasInteractedWithFilter(true)
           setSelectedCategory(code)
         }}
-        selectedSymbol={selectedSymbol}
-      />
-
-      {/* 4. ECONOMETRIC EVENT STUDY SUMMARY BANNER */}
-      <NewsEventStudySummaryBanner
-        summary={eventStudySummary}
-        isLoading={summaryLoading}
-        isError={summaryError}
-        onRetry={() => refetchSummary()}
-        selectedSymbol={selectedSymbol}
-      />
-
-      {/* 4B. ML SOFT-FUNNEL CALIBRATION & PER-TOPIC FDR BREAKDOWN (SPEC_21) */}
-      <NewsMlCalibrationCard
-        data={mlCalibrationSummary}
-        isLoading={mlLoading}
-        isError={mlError}
-        onRetry={() => refetchMl()}
         selectedSymbol={selectedSymbol}
       />
 
