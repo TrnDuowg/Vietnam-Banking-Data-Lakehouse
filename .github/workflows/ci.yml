@@ -78,20 +78,20 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.10
+      - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.11"
           cache: "pip"
 
       - name: Install Test Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e .[dev] || pip install -r requirements.txt || pip install pytest fastapi httpx slowapi duckdb pyarrow pydantic pandas polars
+          pip install -e .[dev]
 
-      - name: Run Unit Tests
+      - name: Run Offline Unit Tests (Storage-Independent)
         run: |
-          pytest -v tests/unit/
+          pytest -v tests/unit/ta_verification/ tests/unit/test_dag_integrity.py tests/unit/test_asof_join.py tests/unit/test_indicators.py tests/unit/test_neo4j_gds_sync.py tests/unit/test_rbac_schema.py tests/unit/test_data_quality.py tests/unit/test_ticker_matcher.py tests/unit/test_envelope_metadata_v2.py
 
   docker-build-gate:
     name: 4. Container Build & SRE Vulnerability Gate
