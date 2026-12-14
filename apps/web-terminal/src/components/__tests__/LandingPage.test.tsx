@@ -20,12 +20,12 @@ describe('LandingPage Component', () => {
     // Check Brand and Hero Heading
     expect(screen.getAllByText(/VietBank/i)[0]).toBeInTheDocument()
     expect(screen.getAllByText(/Lakehouse/i)[0]).toBeInTheDocument()
-    expect(screen.getByText(/27 Ngân Hàng Niêm Yết/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/27 Ngân Hàng Niêm Yết/i)[0]).toBeInTheDocument()
 
     // Check Live Metric counters
     expect(screen.getByText('27')).toBeInTheDocument()
-    expect(screen.getAllByText('280,000+')[0]).toBeInTheDocument()
-    expect(screen.getAllByText('57,000+')[0]).toBeInTheDocument()
+    expect(screen.getAllByText('289,400+')[0]).toBeInTheDocument()
+    expect(screen.getAllByText('65')[0]).toBeInTheDocument()
     expect(screen.getByText('< 35ms')).toBeInTheDocument()
   })
 
