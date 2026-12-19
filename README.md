@@ -1,6 +1,32 @@
+<div align="center">
+
 # Vietnam Banking Data Lakehouse
 
-Hệ thống thu thập, làm sạch và phục vụ dữ liệu ngành ngân hàng Việt Nam cho phân tích định lượng và hiển thị trên web. Dự án theo dõi 27 ngân hàng niêm yết trên ba sàn:
+**Hệ thống Data Lakehouse dữ liệu ngành ngân hàng Việt Nam phục vụ phân tích định lượng**
+
+Theo dõi 27 ngân hàng niêm yết trên HOSE, HNX và UPCoM từ thu thập, làm sạch đến phục vụ trên web.
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vietnam-banking-data-lakehouse.vercel.app/)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![DuckDB](https://img.shields.io/badge/DuckDB-OLAP-FFF000?style=for-the-badge&logo=duckdb&logoColor=black)](https://duckdb.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Serving-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+
+[![Apache Spark](https://img.shields.io/badge/Spark-3.5-E25A1C?style=flat-square&logo=apachespark&logoColor=white)](https://spark.apache.org/)
+[![Apache Iceberg](https://img.shields.io/badge/Iceberg-REST%20Catalog-2A6F97?style=flat-square)](https://iceberg.apache.org/)
+[![Apache Airflow](https://img.shields.io/badge/Airflow-Orchestration-017CEE?style=flat-square&logo=apacheairflow&logoColor=white)](https://airflow.apache.org/)
+[![MinIO](https://img.shields.io/badge/MinIO-S3%20Storage-C72E49?style=flat-square&logo=minio&logoColor=white)](https://min.io/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Azure](https://img.shields.io/badge/Azure-VM%20Backend-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/)
+[![Telegram](https://img.shields.io/badge/Telegram-Ops%20Bot-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
+
+[Live Demo](https://vietnam-banking-data-lakehouse.vercel.app/) · [Dữ liệu](#dữ-liệu-gồm-những-gì) · [Công nghệ](#công-nghệ-sử-dụng) · [Kiến trúc](#kiến-trúc) · [Khởi chạy](#khởi-chạy-local)
+
+</div>
+
+---
+
+Dự án theo dõi 27 ngân hàng niêm yết trên ba sàn:
 
 - HOSE: `VCB`, `BID`, `CTG`, `TCB`, `MBB`, `VPB`, `ACB`, `STB`, `HDB`, `SHB`, `LPB`, `TPB`, `VIB`, `MSB`, `OCB`, `SSB`, `EIB`.
 - HNX: `BAB`, `NVB`.
