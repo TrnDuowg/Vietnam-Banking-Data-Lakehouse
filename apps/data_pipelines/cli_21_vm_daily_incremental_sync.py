@@ -25,7 +25,7 @@ import types
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import duckdb
 import pandas as pd
@@ -52,6 +52,7 @@ NOISE_KEYWORDS = (
     "vietlott",
     "trúng số",
     "công an bắt",
+    "tín dụng đen",
     "án mạng",
     "tai nạn giao thông",
     "bóng đá",
@@ -59,7 +60,89 @@ NOISE_KEYWORDS = (
     "khuyến mại",
     "giảm giá sốc",
     "mở thẻ nhận quà",
+    "nghệ sĩ",
+    "casino",
+    "phòng không",
+    "ukraine",
+    "crimea",
+    "máy bay",
+    "boeing",
+    "sân bay",
+    "quả dại",
 )
+BANKING_RELEVANCE_PATTERNS = [
+    re.compile(r"\b(ngân hàng|nhnn|sbv|tctd|lãi suất|tín dụng|tiền gửi|huy động vốn|nợ xấu|npl|trích lập dự phòng|tỷ giá|ngoại hối|thanh khoản|casa|nim|cir|ldr|car|tái cấp vốn|tín phiếu|omo|room tín dụng|basel|lạm phát|chính sách tiền tệ|trái phiếu chính phủ|chứng khoán hóa|tiền tệ|cổ phiếu ngân hàng|ngân hàng số|mobile banking|e-banking|vietqr|napas|thẻ tín dụng|vay mua nhà|cho vay)\b", re.IGNORECASE),
+    re.compile(r"\b(fed|fomc|ecb|boj|cpi)\b", re.IGNORECASE),
+]
+BANK_BRAND_ALIASES = {
+    "vietcombank": "VCB",
+    "bidv": "BID",
+    "vietinbank": "CTG",
+    "techcombank": "TCB",
+    "mbbank": "MBB",
+    "ngân hàng quân đội": "MBB",
+    "vpbank": "VPB",
+    "acb": "ACB",
+    "sacombank": "STB",
+    "hdbank": "HDB",
+    "shb": "SHB",
+    "lpbank": "LPB",
+    "lienvietpostbank": "LPB",
+    "tpbank": "TPB",
+    "vib": "VIB",
+    "msb": "MSB",
+    "ocb": "OCB",
+    "seabank": "SSB",
+    "eximbank": "EIB",
+    "bac a bank": "BAB",
+    "bắc á bank": "BAB",
+    "ncb": "NVB",
+    "bvbank": "BVB",
+    "abbank": "ABB",
+    "nam a bank": "NAB",
+    "vietbank": "VBB",
+    "kienlongbank": "KLB",
+    "pgbank": "PGB",
+    "saigonbank": "SGB",
+    "vietabank": "VAB",
+}
+
+
+def _normalize_news_url(url: str) -> str:
+    raw = str(url or "").strip()
+    if raw.startswith("https://vneconomy.vn") and not raw.startswith("https://vneconomy.vn/"):
+        raw = "https://vneconomy.vn/" + raw[len("https://vneconomy.vn"):].lstrip("/")
+    elif raw.startswith("http://vneconomy.vn") and not raw.startswith("http://vneconomy.vn/"):
+        raw = "https://vneconomy.vn/" + raw[len("http://vneconomy.vn"):].lstrip("/")
+    elif raw.startswith("/"):
+        raw = urljoin("https://vneconomy.vn/", raw)
+    return raw
+
+
+def _detect_bank_tickers_strict(title: str, text: str, bank_set: set[str]) -> List[str]:
+    low = f"{title} {text}".lower()
+    found: List[str] = []
+    for alias, sym in BANK_BRAND_ALIASES.items():
+        if sym in bank_set and re.search(rf"\b{re.escape(alias)}\b", low):
+            if sym not in found:
+                found.append(sym)
+    # Match standalone uppercase ticker codes in original title (including 'MB' -> 'MBB')
+    if "MBB" in bank_set and re.search(r"(?<![A-Za-zÀ-ỹ])MB(?![A-Za-zÀ-ỹ])", title):
+        if "MBB" not in found:
+            found.append("MBB")
+    for tok in re.findall(r"(?<![A-Za-zÀ-ỹ])[A-Z]{3}(?![A-Za-zÀ-ỹ])", title):
+        if tok in bank_set and tok not in found:
+            found.append(tok)
+    return found
+
+
+def _is_banking_relevant(title: str, summary: str, detected_tickers: List[str]) -> bool:
+    low = f"{title} {summary}".lower()
+    if any(nk in low for nk in NOISE_KEYWORDS):
+        return False
+    if detected_tickers:
+        return True
+    return any(p.search(f"{title} {summary}") for p in BANKING_RELEVANCE_PATTERNS)
 EXCHANGE_LIMIT_MAP = {
     "HOSE": 0.07,
     "HNX": 0.10,
@@ -97,15 +180,15 @@ def _domain_from_url(url: str) -> str:
 
 def _infer_topic_code(title: str, summary: str) -> str:
     text = f"{title} {summary}".lower()
-    if any(k in text for k in ("nợ xấu", "trích lập", "dự phòng", "npl", "xử lý nợ", "tài sản đảm bảo")):
+    if re.search(r"\b(nợ xấu|trích lập|dự phòng|npl|xử lý nợ|tài sản đảm bảo)\b", text):
         return "ASSET_QUALITY_NPL"
-    if any(k in text for k in ("ngân hàng nhà nước", "nhnn", "lãi suất điều hành", "tỷ giá", "tín phiếu", "omo", "sbv", "fed", "lạm phát", "cpi")):
+    if re.search(r"\b(ngân hàng nhà nước|nhnn|lãi suất điều hành|tỷ giá|tín phiếu|omo|sbv|fed|fomc|lạm phát|cpi|chính sách tiền tệ)\b", text):
         return "SBV_MONETARY_POLICY"
-    if any(k in text for k in ("cổ tức", "tăng vốn", "lợi nhuận", "bctc", "kết quả kinh doanh", "phát hành thêm", "esop")):
+    if re.search(r"\b(cổ tức|tăng vốn|lợi nhuận|bctc|kết quả kinh doanh|phát hành thêm|esop)\b", text):
         return "EARNINGS_CAPITAL_DIVIDEND"
-    if any(k in text for k in ("chủ tịch", "tổng giám đốc", "hđqt", "nhân sự", "bổ nhiệm", "miễn nhiệm", "đhcđ", "khởi tố", "pháp lý")):
+    if re.search(r"\b(chủ tịch|tổng giám đốc|hđqt|nhân sự|bổ nhiệm|miễn nhiệm|đhcđ|khởi tố|pháp lý)\b", text):
         return "GOVERNANCE_EXECUTIVE_LEGAL"
-    if any(k in text for k in ("ngân hàng số", "e-banking", "mobile banking", "thanh toán số", "ai", "chuyển đổi số", "qr")):
+    if re.search(r"\b(ngân hàng số|e-banking|mobile banking|thanh toán số|trí tuệ nhân tạo|chuyển đổi số|vietqr|qr code)\b", text):
         return "DIGITAL_RETAIL_ECOSYSTEM"
     return "CREDIT_DEPOSIT_RATES"
 
@@ -458,7 +541,7 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
     now_str = _now_iso()
 
     for it in raw_items:
-        url = str(it.get("url") or it.get("link") or "").strip()
+        url = _normalize_news_url(it.get("url") or it.get("link") or "")
         title = str(it.get("title") or "").strip()
         if not url or not title:
             continue
@@ -479,9 +562,9 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
         src_domain = _domain_from_url(url)
         src_name = src_domain.split(".")[0]
         img = str(it.get("image_url") or "")
-        low_text = f"{title} {summary}".lower()
+        detected = _detect_bank_tickers_strict(title, f"{summary} {content}", bank_set)
 
-        if any(nk in low_text for nk in NOISE_KEYWORDS):
+        if not _is_banking_relevant(title, summary, detected):
             quar_new.append(
                 {
                     "article_id": aid,
@@ -493,13 +576,12 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
                     "source": src_domain,
                     "image_url": img,
                     "salience_score": 0.1,
-                    "quarantine_reason": "NOISE_FILTER_CLI21",
+                    "quarantine_reason": "NOT_BANKING_RELATED_CLI21",
                     "quarantined_at": now_str,
                 }
             )
             continue
 
-        detected = [t.upper() for t in crawler.detect_bank_tickers(title, f"{summary} {content}") if t.upper() in bank_set]
         primary = detected[0] if detected else "SECTOR"
         inferred = ",".join(detected) if detected else "SECTOR"
         topic = _infer_topic_code(title, summary)
