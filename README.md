@@ -18,6 +18,19 @@ Dữ liệu trong kho được lấy từ các nguồn công khai thực tế, k
 - Văn bản công bố thông tin và dữ liệu quản trị: tệp PDF gốc, trang OCR, thông tin cổ đông lớn, công ty con, ban lãnh đạo và giao dịch nội bộ.
 - Kết quả phân tích định lượng: bảng đặc trưng `gold.fact_bank_features`, kết quả kiểm định mô hình kỹ thuật, dự báo chuỗi thời gian walk-forward và dữ liệu đồ thị quan hệ quản trị.
 
+## Công nghệ sử dụng
+
+| Nhóm | Công nghệ |
+| :--- | :--- |
+| Lưu trữ và Lakehouse | Apache Parquet (nén ZSTD), PyArrow, Apache Iceberg (REST Catalog), MinIO (S3) |
+| Xử lý và phân tích dữ liệu | DuckDB, PySpark, Pandas, NumPy, SciPy, Statsmodels, Scikit-learn, LightGBM |
+| Đồ thị và tri thức quản trị | NetworkX, Neo4j |
+| Thu thập dữ liệu và OCR | Python (`requests`, BeautifulSoup4, `pyahocorasick`), Crawl4AI, PyMuPDF, `pypdf`, RapidOCR (ONNX Runtime), Gemini Vision (`google-genai`) |
+| Backend API | FastAPI, Uvicorn, Pydantic v2, SlowAPI (phân tầng rate limit) |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, Zustand, Lightweight Charts, ECharts, Cytoscape, React Flow (`@xyflow/react`) |
+| Điều phối và vận hành | Apache Airflow, Docker & Docker Compose, systemd timers, Vercel (frontend), Azure VM Ubuntu, Caddy (HTTPS), Fail2Ban, Telegram Bot API |
+| Giám sát và kiểm thử | Prometheus, Grafana, Loguru, pytest, Vitest, Ruff, Mypy, oxlint |
+
 ## Kiến trúc
 
 Kho dữ liệu tách riêng khỏi mã nguồn để repo gọn nhẹ và dễ quản lý. Toàn bộ file Parquet và cơ sở dữ liệu DuckDB nằm trong thư mục `storage/data/` với các lớp Medallion (`00_landing_zone`, `01_reference_mdm`, `02_bronze_raw`, `03_silver_curated`, `04_gold_analytical`, `_catalog_and_state`).
@@ -51,7 +64,7 @@ Khi chạy production, frontend `apps/web-terminal` đặt trên Vercel, còn ba
 
 ## Khởi chạy local
 
-Cần Python 3.10+, Node.js, Docker và Docker Compose v2. Sao chép `.env.example` sang `.env` rồi điền biến môi trường trước khi chạy.
+Cần Python 3.11+, Node.js, Docker và Docker Compose v2. Sao chép `.env.example` sang `.env` rồi điền biến môi trường trước khi chạy.
 
 ```powershell
 cd da2-banking-lakehouse
