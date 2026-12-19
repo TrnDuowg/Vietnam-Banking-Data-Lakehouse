@@ -570,7 +570,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="font-bold text-[var(--text-primary)]">27 mã niêm yết</span>
                 </div>
                 <div className="text-[10px] text-[var(--text-muted)]">
-                  18 HOSE · 2 HNX · 7 UPCoM
+                  17 HOSE · 2 HNX · 8 UPCoM
                 </div>
                 <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[var(--border-hairline)]">
                   <span className="text-[var(--text-secondary)]">Thống kê</span>

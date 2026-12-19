@@ -83,7 +83,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
   const [selectedSymbol, setSelectedSymbol] = useState<string>(initialParams.symbol)
   const [selectedCategory, setSelectedCategory] = useState<string>(initialParams.topic)
   const [selectedSentiment, setSelectedSentiment] = useState<string>(initialParams.sentiment)
-  const [includeMacro] = useState<boolean>(true)
+  const [includeMacro, setIncludeMacro] = useState<boolean>(false)
   const PAGE_SIZE = 24
   const [page, setPage] = useState(1)
   const feedTopRef = useRef<HTMLDivElement | null>(null)
@@ -161,7 +161,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
   // Reset back to page 1 when any filter changes
   useEffect(() => {
     setPage(1)
-  }, [debouncedSearch, searchMode, selectedSymbol, selectedCategory, selectedSentiment, dateRange])
+  }, [debouncedSearch, searchMode, selectedSymbol, selectedCategory, selectedSentiment, dateRange, includeMacro])
 
   // Fetch Main News Feed (server-side offset pagination; keeps DOM capped at PAGE_SIZE cards)
   const { data: newsData, isLoading: loading } = useNewsFeed({
@@ -414,6 +414,21 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 <option value="NEGATIVE">Tiêu cực (-)</option>
                 <option value="NEUTRAL">Trung tính (=)</option>
               </select>
+
+              {selectedSymbol !== 'ALL' && selectedSymbol !== 'SECTOR' && (
+                <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs text-slate-700 dark:text-[var(--text-secondary)] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeMacro}
+                    onChange={(e) => {
+                      setHasInteractedWithFilter(true)
+                      setIncludeMacro(e.target.checked)
+                    }}
+                    className="accent-[var(--accent-tangerine)] cursor-pointer"
+                  />
+                  <span>Kèm tin vĩ mô</span>
+                </label>
+              )}
 
               {hasActiveFilters && (
                 <button
