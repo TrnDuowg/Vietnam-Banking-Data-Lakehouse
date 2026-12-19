@@ -1,175 +1,107 @@
-# VIETNAM BANKING DATA LAKEHOUSE FOR QUANTITATIVE FINANCE
-## ĐỒ ÁN 2: HỆ THỐNG DATA LAKEHOUSE DỮ LIỆU CHỨNG KHOÁN NGÀNH NGÂN HÀNG VIỆT NAM PHỤC VỤ PHÂN TÍCH ĐỊNH LƯỢNG
+# Vietnam Banking Data Lakehouse
 
-[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5-orange.svg)](https://spark.apache.org/)
-[![Apache Iceberg](https://img.shields.io/badge/Apache%20Iceberg-1.5-blue.svg)](https://iceberg.apache.org/)
-[![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-2.9-017CEE.svg)](https://airflow.apache.org/)
-[![Storage](https://img.shields.io/badge/MinIO-S3%20Compatible-red.svg)](https://min.io/)
-[![DuckDB](https://img.shields.io/badge/DuckDB-In--Memory%20OLAP-yellow.svg)](https://duckdb.org/)
-[![React 19](https://img.shields.io/badge/React-19%20SPA-61DAFB.svg)](https://react.dev/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Serving%20Engine-009688.svg)](https://fastapi.tiangolo.com/)
+Hệ thống thu thập, làm sạch và phục vụ dữ liệu ngành ngân hàng Việt Nam cho phân tích định lượng và hiển thị trên web. Dự án theo dõi 27 ngân hàng niêm yết trên ba sàn:
 
----
+- HOSE: `VCB`, `BID`, `CTG`, `TCB`, `MBB`, `VPB`, `ACB`, `STB`, `HDB`, `SHB`, `LPB`, `TPB`, `VIB`, `MSB`, `OCB`, `SSB`, `EIB`.
+- HNX: `BAB`, `NVB`.
+- UPCoM: `BVB`, `ABB`, `NAB`, `VBB`, `KLB`, `PGB`, `SGB`, `VAB`.
 
-## I. TỔNG QUAN ĐỀ TÀI
+## Dữ liệu gồm những gì
 
-Hệ thống **Data Lakehouse & Cơ sở dữ liệu chứng khoán ngành ngân hàng tại Việt Nam phục vụ phân tích định lượng** bao phủ toàn diện **27 ngân hàng thương mại** trên cả 3 sàn giao dịch (HOSE, HNX, UPCoM):
-* **Sàn HOSE (17 ngân hàng):** `VCB`, `BID`, `CTG`, `TCB`, `MBB`, `VPB`, `ACB`, `STB`, `HDB`, `SHB`, `LPB`, `TPB`, `VIB`, `MSB`, `OCB`, `SSB`, `EIB`.
-* **Sàn HNX (2 ngân hàng):** `BAB`, `NVB`.
-* **Sàn UPCoM (8 ngân hàng):** `BVB`, `ABB`, `NAB`, `VBB`, `KLB`, `PGB`, `SGB`, `VAB`.
+Dữ liệu trong kho được lấy từ các nguồn công khai thực tế, không sinh dữ liệu giả:
 
-Dự án vận hành theo **MỆNH LỆNH TỐI CAO - CHÍNH SÁCH ZERO-SYNTHETIC DATA POLICY (100% DỮ LIỆU THỰC)**:
-1. **Nến giá thị trường Real Broker API (379.311 bản ghi nến THẬT 100%):** Thu thập toàn bộ nến Ngày (**1D - 130.600 nến thật** từ ngày chào sàn 2006–2026), nến Giờ (**1H - 105.364 nến thật**), nến 5 Phút (**5m - 96.024 nến thật**), cùng các khung 15m (25.014 nến), 30m (14.297 nến), 1W (7.877 nến) từ Broker API (DNSE/Entrade). Cờ kiểm toán `data_tier = 'REAL_API'`, triệt tiêu vĩnh viễn nến sinh ảo.
-2. **Báo cáo tài chính số hóa THẬT 19 năm (122.611 chỉ tiêu BCTC THẬT 100%):** Đầy đủ 3 bảng CĐTS, KQKD, LTTT thu thập trực tiếp từ API CafeF V2 qua 19 năm trọn vẹn (2008–2026) gồm 93.546 chỉ tiêu Quý (phủ kín 4 quý Q1–Q4) và 29.065 chỉ tiêu Năm.
-3. **Kho Tin tức Báo chí Toàn văn 100% THẬT (87.687 bài độc bản):** Thu thập từ mạng lưới 6 cơ quan báo chí tài chính uy tín (CafeF, VnEconomy, Vietstock, VietnamBiz, Báo Đầu Tư, Thoibaonganhang); tích hợp **Mô hình Phễu Lai (Cascade Hybrid: Heuristic + SVO Parsing)** tính `Entity Salience Score` $\ge 0.45$ và lọc trùng SimHash 64-bit ($\ge 85\%$).
-4. **Kho Tệp Văn bản Gốc Pháp lý THẬT 100% (12.176 Tệp PDF Gốc, 21,39 GB):** Tải 100% tệp PDF công bố thông tin gốc từ cổng CafeF Event và SGDCK; mã băm SHA-256 kèm sidecar JSON. Bóc tách toàn văn tầng Silver đạt **8.874 tệp** (**79.697 trang**) với 0% lỗi qua RapidOCR CPU Engine và Gemini Vision Deep Curator.
-5. **Kiến trúc Tách biệt Lưu trữ & Tính toán (Decoupled Storage & Compute):** Toàn bộ kho lưu trữ Lakehouse 29.0 GB được đặt tại `F:\DA2\storage/data` với 5 phân vùng chuẩn (`00_landing_zone`, `01_reference_mdm`, `02_bronze_raw`, `03_silver_curated`, `04_gold_analytical`). Repo mã nguồn siêu nhẹ (< 50 MB).
-6. **Điều phối Tự động hóa Apache Airflow (LocalExecutor):** Cụm điều phối tinh gọn (~1.0 GB RAM) quản lý 3 DAGs chuỗi Medallion theo chu kỳ thị trường tài chính với cơ chế bật/tắt on-demand không làm mất lịch sử chạy.
+- Giá cổ phiếu và chỉ số thị trường: nến OHLCV của 27 ngân hàng theo nhiều khung thời gian (ngày, tuần, giờ và các khung trong phiên như 15m, 30m, 5m) cùng ba chỉ số `VNINDEX`, `VN30`, `VNFINLEAD`. Giao diện web hiển thị bốn khung `15m`, `1H`, `1D` và `1W`, trong đó nến tuần được gộp từ nến ngày.
+- Dòng tiền giao dịch: mua bán ròng của khối ngoại và tự doanh theo phiên cho từng mã ngân hàng.
+- Báo cáo tài chính và tỷ số CAMELS: bảng cân đối kế toán, kết quả kinh doanh, lưu chuyển tiền tệ theo quý và năm, kèm các chỉ số như ROE, ROA, NIM, LDR.
+- Tin tức tài chính và vĩ mô: bài báo từ CafeF, VnExpress và VnEconomy, đã lọc trùng, gắn mã ngân hàng và chủ đề nghiệp vụ. Tin rác hoặc không liên quan được tách sang bảng cách ly `quarantine.news_articles`.
+- Chỉ báo vĩ mô: tỷ giá USD/VND bán ra của Vietcombank (dự phòng bằng Yahoo Finance `VND=X`), lãi suất liên ngân hàng, lợi suất trái phiếu chính phủ Việt Nam, lãi suất điều hành NHNN và CPI.
+- Văn bản công bố thông tin và dữ liệu quản trị: tệp PDF gốc, trang OCR, thông tin cổ đông lớn, công ty con, ban lãnh đạo và giao dịch nội bộ.
+- Kết quả phân tích định lượng: bảng đặc trưng `gold.fact_bank_features`, kết quả kiểm định mô hình kỹ thuật, dự báo chuỗi thời gian walk-forward và dữ liệu đồ thị quan hệ quản trị.
 
----
+## Kiến trúc
 
-## II. SƠ ĐỒ KIẾN TRÚC MEDALLION LAKEHOUSE & SERVING
+Kho dữ liệu tách riêng khỏi mã nguồn để repo gọn nhẹ và dễ quản lý. Toàn bộ file Parquet và cơ sở dữ liệu DuckDB nằm trong thư mục `storage/data/` với các lớp Medallion (`00_landing_zone`, `01_reference_mdm`, `02_bronze_raw`, `03_silver_curated`, `04_gold_analytical`, `_catalog_and_state`).
 
 ```mermaid
 flowchart TB
-    subgraph Sources["0. NGUỒN NGOẠI SINH (27 NGÂN HÀNG, 2006 ĐẾN 2026)"]
-        direction LR
-        S1["DNSE/Entrade API (379.311 Nến Thật 1D/1H/5m)"]
-        S2["CafeF V2 API (122.611 BCTC Thật 19 Năm)"]
-        S3["6 Tòa Soạn Báo Chí (87.687 Bài Toàn Văn Thật)"]
-        S4["CafeF Event & SGDCK (12.176 PDF Thật Gốc 21,39 GB)"]
-    end
-
-    subgraph Orchestration["1. TẦNG ĐIỀU PHỐI (APACHE AIRFLOW LOCALEXECUTOR :8080)"]
-        DAG1["dag_01_market_daily_eod (15:30 Mon-Fri)"]
-        DAG2["dag_02_news_hourly_nlp (Every 2 Hours)"]
-        DAG3["dag_03_financials_quarterly (On-Demand Filings)"]
-    end
-
-    Sources --> Orchestration
-
-    subgraph Lakehouse["2. HỒ DỮ LIỆU DATA LAKEHOUSE (F:\\DA2\\storage\\data - 29.0 GB)"]
-        direction TB
-        B["02_bronze_raw: Dữ liệu thô nguyên bản kèm Two-Tier Metadata"]
-        SV["03_silver_curated: Bộ 5 Cổng PySpark DQ Gates + Hệ Thống 13 Bẫy"]
-        G["04_gold_analytical: Star Schema (5 Dims, 5 Facts, 2 Marts)"]
-        B --> SV --> G
-    end
-
-    Orchestration --> Lakehouse
-
-    subgraph ServingEngine["3. TẦNG TRUY VẤN & PHỤC VỤ (IN-MEMORY OLAP)"]
-        direction LR
-        DUCK["DuckDB In-Memory C++ Engine (1GB Buffer, 4 Threads)<br/>5 Schemas: mdm, bronze, silver, quarantine, gold<br/>Độ trễ < 15ms"]
-        API["FastAPI Serving Engine (:8000)<br/>REST Endpoints + RBAC JWT"]
-        DUCK --> API
-    end
-
-    G -.-> DUCK
-
-    subgraph Apps["4. HỆ SINH THÁI GIAO DIỆN PHÂN TÁCH (DECOUPLED FRONTENDS)"]
-        direction LR
-        UI1["apps/web-terminal (:5173)<br/>Quant BI Terminal (Vite React 19)"]
-        UI2["apps/web-ops (:5174)<br/>DataOps, Governance & Security Console"]
-    end
-
-    API --> UI1
-    API --> UI2
+    Sources["Nguồn công khai: Entrade, VNDirect, SSI, CafeF, VnExpress, VnEconomy, Vietcombank JSON, Wichart, Yahoo Finance"]
+    Sources --> Batch["Pipeline local & Airflow DAGs"]
+    Sources --> Daily["VM daily sync (cli_21 + systemd timer)"]
+    Batch --> Lakehouse["Parquet ZSTD & DuckDB (mdm, bronze, silver, quarantine, gold)"]
+    Daily --> ServingDB["DuckDB serving đã materialize"]
+    Lakehouse --> ServingDB
+    ServingDB --> API["FastAPI (:8000) sau Caddy + Fail2Ban"]
+    API --> Web["web-terminal (Vercel / :5173)"]
+    API --> Ops["web-ops (:5174)"]
 ```
 
----
+Khi chạy production, frontend `apps/web-terminal` đặt trên Vercel, còn backend FastAPI chạy đọc-only trên một máy ảo Azure Ubuntu cùng Caddy (HTTPS) và Fail2Ban. Mỗi ngày vào 02:00 sáng giờ Việt Nam, `da2-daily-sync.timer` gọi `apps/data_pipelines/cli_21_vm_daily_incremental_sync.py` trên bản sao staging để cập nhật lịch giao dịch, giá `1D`/`1H`/`15m` (gộp lại `1W`), chỉ số thị trường, dòng tiền khối ngoại và tự doanh, tin tức, tỷ giá Vietcombank, lãi suất liên ngân hàng và bảng `gold.fact_bank_features`. Bản mới chỉ được hoán đổi vào thư mục serving khi vượt qua kiểm tra toàn vẹn, và tự quay lại bản cũ nếu healthcheck thất bại. Các sự kiện đồng bộ, cảnh báo tài nguyên và chặn IP được gửi về nhóm Telegram theo từng chủ đề.
 
-## III. BẢNG CHỈ MỤC CỔNG DỊCH VỤ (SERVICE PORT MATRIX)
+## Các cổng dịch vụ local
 
-| Dịch vụ | URL Truy cập | Tài khoản / Quyền | Mục đích sử dụng |
-| :--- | :--- | :--- | :--- |
-| **Quant BI Terminal** | `http://localhost:5173` | Public (READ-ONLY) | Giao diện phân tích kỹ thuật TradingView Canvas, Leaderboard, BCTC 19 năm |
-| **DataOps & Security Console** | `http://localhost:5174` | Operator / Admin | Giám sát Data Quality, Lineage, Audit Logs, Quarantine Manager |
-| **FastAPI Backend Serving** | `http://localhost:8000` | OpenAPI / JWT Auth | Cổng API phục vụ dữ liệu cho cả 2 Frontend (`/api/v1/*`, `/api/ops/*`) |
-| **Apache Airflow Web UI** | `http://localhost:8080` | `admin` / `admin` | Trung tâm điều phối DAGs, theo dõi tiến trình chạy batch Medallion |
-| **MinIO Object Storage Console**| `http://localhost:9001` | `admin` / `password123` | Quản trị lưu trữ S3, kiểm tra các bucket Bronze, Silver, Gold |
-| **MinIO S3 API** | `http://localhost:9000` | Access Key / Secret Key | Endpoint kết nối S3 cho PySpark, DuckDB và Boto3 |
-| **Iceberg REST Catalog** | `http://localhost:8181` | Không yêu cầu | Catalog quản lý metadata bảng Apache Iceberg v2 và ACID transactions |
-| **Grafana Dashboard** | `http://localhost:3000` | `admin` / `lakehousegrafana` | Giám sát phần cứng, dung lượng MinIO và tiến trình Spark |
-| **Prometheus Server** | `http://localhost:9090` | Không yêu cầu | Thu thập và lưu trữ số liệu telemetry SRE nền tảng |
+| Dịch vụ | Địa chỉ | Chức năng |
+| :--- | :--- | :--- |
+| `web-terminal` | `http://localhost:5173` | Giao diện phân tích ngành, mã cổ phiếu, BCTC, kiểm định mô hình và tin tức |
+| `web-ops` | `http://localhost:5174` | Giao diện theo dõi chất lượng dữ liệu, cách ly và nhật ký vận hành |
+| FastAPI | `http://localhost:8000` | API phục vụ dữ liệu cho cả hai giao diện |
+| Apache Airflow | `http://localhost:8080` | Điều phối các DAG batch |
+| MinIO Console / S3 API | `http://localhost:9001` / `:9000` | Lưu trữ đối tượng tương thích S3 |
+| Iceberg REST Catalog | `http://localhost:8181` | Quản lý metadata bảng Apache Iceberg |
+| Grafana / Prometheus | `http://localhost:3000` / `:9090` | Theo dõi tài nguyên và số liệu vận hành |
 
----
+## Khởi chạy local
 
-## IV. HƯỚNG DẪN KHỞI CHẠY NHANH (QUICKSTART)
-
-### 1. Yêu cầu Phần cứng & Môi trường
-* Máy trạm: **16 GB RAM**, CPU đa luồng (khuyến nghị $\ge 4$ cores).
-* Hệ điều hành: Windows 11 với **WSL2** (cấu hình trần `memory=3GB`, `processors=4`, `swap=1GB` trong `~/.wslconfig`).
-* Docker & Docker Compose v2.20+.
-* Python 3.10+ (quản lý qua Virtualenv chuẩn PEP 621).
-
-### 2. Các bước Khởi chạy Hệ thống
+Cần Python 3.10+, Node.js, Docker và Docker Compose v2. Sao chép `.env.example` sang `.env` rồi điền biến môi trường trước khi chạy.
 
 ```powershell
-# Bước 1: Di chuyển vào thư mục mã nguồn
-cd "f:\DA2\da2-banking-lakehouse"
-
-# Bước 2: Kích hoạt môi trường ảo Python
+cd da2-banking-lakehouse
 .\.venv\Scripts\Activate.ps1
 
-# Bước 3: Khởi động Hạ tầng Docker Core (MinIO S3 + Iceberg REST)
+# Khởi động hạ tầng Docker (MinIO + Iceberg)
 make up
 
-# Bước 4: Khởi chạy FastAPI Backend Serving Engine (:8000)
+# Chạy API serving
 make serve-api
 
-# Bước 5: Khởi chạy Quant BI Terminal (:5173) trong terminal mới
+# Chạy giao diện phân tích ở terminal khác
 make serve-frontend
 
-# Bước 6: Khởi chạy DataOps & Security Console (:5174) trong terminal mới
+# Chạy giao diện vận hành (tùy chọn)
 make serve-ops-frontend
 
-# Bước 7 (Tùy chọn): Khởi chạy cụm điều phối Apache Airflow (:8080)
+# Chạy cụm Airflow (tùy chọn)
 make airflow-up
 ```
 
----
+Chạy kiểm thử đơn vị:
 
-## V. CẤU TRÚC THƯ MỤC MONOREPO
-
+```powershell
+python -m pytest tests/unit/test_vm_daily_incremental_sync.py -v
 ```
-f:\DA2\
-├── da2-banking-lakehouse\             <-- MONOREPO MÃ NGUỒN (< 50 MB)
-│   ├── .editorconfig
-│   ├── .env / .env.example            <-- CẤU HÌNH MÔI TRƯỜNG & RAM ENVELOPE
-│   ├── CONSTRAINTS.md                 <-- HỢP ĐỒNG CHẤT LƯỢNG KỸ THUẬT & TOÁN HỌC
-│   ├── CONTRIBUTING.md                <-- QUY CHUẨN ĐÓNG GÓP & GIT FLOW ĐỘC LẬP
-│   ├── Makefile                       <-- ĐIỀU HÀNH TOÀN BỘ HỆ THỐNG
-│   ├── pyproject.toml                 <-- SINGLE SOURCE OF TRUTH CHO DEPENDENCIES
-│   ├── README.md                      <-- TÀI LIỆU HƯỚNG DẪN NÀY
-│   ├── requirements.txt               <-- CON TRỎ PEP 621 TRỎ VÀO ".[dev]"
-│   │
-│   ├── apps/                          <-- 5 ỨNG DỤNG ĐIỀU HÀNH ĐỘC LẬP
-│   │   ├── analytics_notebooks/       <-- Jupyter Notebooks (EDA & Benchmarking)
-│   │   ├── api_serving/               <-- FastAPI Application Runner (server.py)
-│   │   ├── data_pipelines/            <-- 7 Batch Medallion ETL CLI Runners
-│   │   ├── web-ops/                   <-- DataOps Console (Vite React 19 :5174)
-│   │   └── web-terminal/              <-- Quant BI Terminal (Vite React 19 :5173)
-│   ├── config/                        <-- Cấu hình đường dẫn hệ thống (paths.py)
-│   ├── dags/                          <-- 3 Apache Airflow Medallion DAGs
-│   ├── docker/                        <-- Cấu hình Docker Compose (Core + Airflow)
-│   ├── src/                           <-- 6 THƯ VIỆN NGHIỆP VỤ CỐT LÕI
-│   │   ├── foundation/                <-- Catalog, Spark, Storage, Telemetry
-│   │   ├── domain_banking_mdm/        <-- Entities, COA, Taxonomy, Calendar, CAMELS
-│   │   ├── layer1_bronze_ingestion/   <-- Collectors (Market, Fin, News, Filings)
-│   │   ├── layer2_silver_curation/    <-- 5 DQ Gates, SimHash, NER, OCR Worker
-│   │   ├── layer3_gold_analytics/     <-- Technical Indicators, As-Of Join, Feature Store
-│   │   └── serving/                   <-- DuckDB Client, Schemas, Routers, Components
-│   └── tests/                         <-- 291 KIỂM THỬ TỰ ĐỘNG (100% XANH)
-│
-├── storage/data/                      <-- LƯU TRỮ LAKEHOUSE TÁCH BIỆT (29.0 GB)
-│   ├── 00_landing_zone/
-│   ├── 01_reference_mdm/
-│   ├── 02_bronze_raw/
-│   ├── 03_silver_curated/
-│   ├── 04_gold_analytical/
-│   └── _catalog_and_state/
-│
-└── [bao-cao, dac-ta-ky-thuat, kien-truc, slide-thuyet-trinh, tai-lieu-tham-khao, thao-luan]
+
+## Cấu trúc thư mục
+
+```text
+da2-banking-lakehouse/
+├── apps/
+│   ├── analytics_notebooks/   Notebook khảo sát và thử nghiệm
+│   ├── api_serving/           Dockerfile và runner của FastAPI
+│   ├── data_pipelines/        Các script CLI chạy pipeline Bronze/Silver/Gold và sync hàng ngày
+│   ├── web-ops/               Giao diện vận hành (React + Vite)
+│   └── web-terminal/          Giao diện phân tích (React + Vite)
+├── config/                    Cấu hình đường dẫn kho dữ liệu (paths.py)
+├── dags/                      Các DAG Apache Airflow
+├── docker/                    Docker Compose và unit/script systemd cho VM
+├── src/
+│   ├── foundation/            Catalog, storage, logging và thông báo Telegram
+│   ├── domain_banking_mdm/    Danh mục ngân hàng, tài khoản NHNN, lịch và chủ đề tin
+│   ├── layer1_bronze_ingestion/ Bộ thu thập dữ liệu giá, BCTC, tin tức, vĩ mô, PDF
+│   ├── layer2_silver_curation/  Kiểm tra chất lượng, lọc trùng, OCR và chuẩn hóa
+│   ├── layer3_gold_analytics/   Feature store, kiểm định kỹ thuật và dự báo
+│   └── serving/               DuckDB client, schema, middleware rate-limit và router API
+├── tests/                     Bộ kiểm thử đơn vị và kiểm tra kiến trúc
+├── CONSTRAINTS.md
+├── CONTRIBUTING.md
+├── Makefile
+└── pyproject.toml
 ```
