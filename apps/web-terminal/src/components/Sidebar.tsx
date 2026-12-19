@@ -7,7 +7,6 @@ import {
   Newspaper,
   Landmark,
   GitCompare,
-  Compass,
   Cpu,
   FlaskConical,
   Network,
@@ -15,6 +14,7 @@ import {
   ChevronDown
 } from 'lucide-react'
 import { isBankSymbol } from '../api'
+import { BrandLogo } from './BrandLogo'
 import { ENABLE_GRAPH_EXPLORER } from '../config/features'
 import './Sidebar.css'
 
@@ -352,21 +352,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onOpenLanding}
               onMouseEnter={(e) =>
                 handleMouseEnter(e, {
-                  label: 'VietBank Lakehouse',
+                  label: 'VN Bank Lakehouse',
                   shortcut: 'Trang chủ',
                   desc: 'Cổng thông tin & Kiến trúc Medallion',
                 })
               }
               onMouseLeave={handleMouseLeave}
               className="u040-logo-btn group"
-              title="VietBank Financial Lakehouse"
-              aria-label="VietBank Financial Lakehouse"
+              title="VN Bank Lakehouse"
+              aria-label="VN Bank Lakehouse"
             >
-              <Compass className="w-5 h-5 group-hover:rotate-45 transition-transform duration-300" aria-hidden="true" />
+              <BrandLogo className="w-5 h-5 text-[var(--text-primary)] transition-transform duration-200 group-hover:scale-105" />
             </button>
 
             <div className="u040-brand-info">
-              <span className="u040-brand-title">VietBank Lakehouse</span>
+              <span className="u040-brand-title">VN Bank Lakehouse</span>
               <span className="u040-brand-sub">Medallion OLAP</span>
             </div>
 
