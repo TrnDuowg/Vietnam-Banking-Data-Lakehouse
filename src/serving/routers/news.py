@@ -51,7 +51,7 @@ def get_news(
     topic: Optional[str] = Query(None, description="Lọc theo mã chủ đề MDM"),
     date_range: Optional[str] = Query(None, description="Khoảng thời gian: 7D, 30D, 90D, 1Y, ALL"),
     limit: int = Query(24, ge=1, le=100),
-    offset: int = Query(0, ge=0, le=10000),
+    offset: int = Query(0, ge=0, le=50000),
 ):
     """Lấy danh sách tin tức tài chính thuần túy từ Tầng Gold Lakehouse."""
     rows, total_count = load_news_feed(

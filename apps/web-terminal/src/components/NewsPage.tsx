@@ -84,7 +84,9 @@ export const NewsPage: React.FC<NewsPageProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>(initialParams.topic)
   const [selectedSentiment, setSelectedSentiment] = useState<string>(initialParams.sentiment)
   const [includeMacro] = useState<boolean>(true)
-  const [limit, setLimit] = useState(24)
+  const PAGE_SIZE = 24
+  const [page, setPage] = useState(1)
+  const feedTopRef = useRef<HTMLDivElement | null>(null)
   const [selectedArticle, setSelectedArticle] = useState<NewsArticleItem | TrendingNewsItem | BreakingNewsItem | null>(null)
   const [hasInteractedWithFilter, setHasInteractedWithFilter] = useState(false)
   const initialArticleResolvedRef = useRef<boolean>(false)
@@ -156,7 +158,12 @@ export const NewsPage: React.FC<NewsPageProps> = ({
     }
   }, [propSymbol, selectedSymbol])
 
-  // Fetch Main News Feed
+  // Reset back to page 1 when any filter changes
+  useEffect(() => {
+    setPage(1)
+  }, [debouncedSearch, searchMode, selectedSymbol, selectedCategory, selectedSentiment, dateRange])
+
+  // Fetch Main News Feed (server-side offset pagination; keeps DOM capped at PAGE_SIZE cards)
   const { data: newsData, isLoading: loading } = useNewsFeed({
     symbol: selectedSymbol,
     sentiment: selectedSentiment,
@@ -165,12 +172,19 @@ export const NewsPage: React.FC<NewsPageProps> = ({
     topic: selectedCategory,
     dateRange: dateRange,
     includeMacro,
-    limit,
-    offset: 0,
+    limit: PAGE_SIZE,
+    offset: (page - 1) * PAGE_SIZE,
   })
 
   const articles: NewsArticleItem[] = useMemo(() => newsData?.articles || [], [newsData])
   const totalCount = newsData?.total_count || 0
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
+
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.min(Math.max(1, nextPage), totalPages)
+    setPage(clamped)
+    feedTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   // 60/40 Lead Story + 3-Subleads partitioning
   const leadArticle = articles.length > 0 ? articles[0] : null
@@ -500,7 +514,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
       {/* 7. TWO-COLUMN MAIN BODY (70% STREAM FEED + 30% FINANCIAL SIDEBAR WIDGETS) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* 70% LEFT COLUMN: EDITORIAL STREAM FEED */}
-        <div className="lg:col-span-8 space-y-3">
+        <div ref={feedTopRef} className="lg:col-span-8 space-y-3 scroll-mt-4">
           <div className="flex items-center justify-between border-b border-slate-200 dark:border-[var(--border-hairline)] pb-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-[var(--text-primary)] uppercase tracking-wider font-mono flex items-center gap-2">
               <Layers className="w-4 h-4 text-[var(--accent-tangerine)]" />
@@ -649,17 +663,32 @@ export const NewsPage: React.FC<NewsPageProps> = ({
             </div>
           )}
 
-          {/* Load More Button */}
-          {articles.length < totalCount && (
-            <div className="text-center pt-4">
+          {/* Server-side Pagination */}
+          {totalPages > 1 && (
+            <nav
+              aria-label="Phân trang tin tức"
+              className="flex flex-wrap items-center justify-center gap-3 pt-4"
+            >
               <button
                 type="button"
-                onClick={() => setLimit((prev) => prev + 24)}
-                className="px-6 py-2 rounded-[3px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-[var(--text-primary)] font-mono-tabular text-xs font-semibold transition cursor-pointer"
+                disabled={page <= 1}
+                onClick={() => goToPage(page - 1)}
+                className="px-4 py-2 rounded-[3px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-[var(--text-primary)] font-mono-tabular text-xs font-semibold transition cursor-pointer"
               >
-                Tải thêm bài viết ({articles.length}/{totalCount})
+                Trang trước
               </button>
-            </div>
+              <span className="px-2 font-mono-tabular text-xs text-slate-600 dark:text-[var(--text-secondary)]">
+                Trang {page} / {totalPages.toLocaleString('vi-VN')} ({totalCount.toLocaleString('vi-VN')} bài)
+              </span>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => goToPage(page + 1)}
+                className="px-4 py-2 rounded-[3px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-[var(--text-primary)] font-mono-tabular text-xs font-semibold transition cursor-pointer"
+              >
+                Trang sau
+              </button>
+            </nav>
           )}
         </div>
 
