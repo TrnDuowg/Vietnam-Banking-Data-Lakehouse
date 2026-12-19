@@ -1,0 +1,11 @@
+[Unit]
+Description=Run DA2 Daily Incremental Sync at 02:00 ICT (19:00 UTC)
+
+[Timer]
+OnCalendar=*-*-* 19:00:00 UTC
+RandomizedDelaySec=120
+Persistent=true
+Unit=da2-daily-sync.service
+
+[Install]
+WantedBy=timers.target

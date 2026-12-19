@@ -1,0 +1,6 @@
+[Unit]
+Description=DA2 VM Resource & API Health Alert Check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/da2_vm_health_alert.sh

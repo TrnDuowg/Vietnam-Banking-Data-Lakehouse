@@ -32,7 +32,7 @@ from src.serving.components.data_loader import (
     load_bank_dividend_history,
     ALL_BANK_SYMBOLS,
 )
-from src.serving.routers.dependencies import VALID_TICKER_REGEX
+from src.serving.routers.dependencies import RATE_LIMIT_EXPORT, VALID_TICKER_REGEX, limiter
 
 router = APIRouter(tags=["Financials"])
 
@@ -243,6 +243,7 @@ def get_bank_dividend_history(
 
 
 @router.get("/api/financials/{symbol}/export.xlsx")
+@limiter.limit(RATE_LIMIT_EXPORT)
 def export_financials_xlsx(
     request: Request,
     symbol: str = Path(..., description="Mã ngân hàng (VD: VCB)"),

@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Request, Query, HTTPException, Path
+from src.serving.routers.dependencies import RATE_LIMIT_HEAVY_QUERY, limiter
 
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -215,7 +216,7 @@ def get_sector_pulse(request: Request):
 
 
 @router.get("/api/market/leaderboard", response_model=List[BankLeaderboardItem], tags=["Market"])
-
+@limiter.limit(RATE_LIMIT_HEAVY_QUERY)
 def get_leaderboard(
 
     request: Request,

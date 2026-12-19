@@ -38,8 +38,11 @@ ALL_BANKING_SYMBOLS = [
 MARKET_INDICES = ["VNINDEX", "VN30", "VNFINLEAD"]
 
 RESOLUTION_MAP = {
+    "1W": "1W",
     "1D": "1D",
     "1H": "1H",
+    "30m": "30",
+    "15m": "15",
     "5m": "5",
     "1m": "1"
 }

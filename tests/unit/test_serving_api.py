@@ -767,3 +767,47 @@ def test_api_news_taxonomy_summary_and_deduplication():
     for art in feed_data["articles"]:
         assert "related_symbols" in art
         assert isinstance(art["related_symbols"], list)
+
+
+def test_tiered_rate_limits_enforced_on_heavy_endpoints():
+    """Verify heavy DuckDB/compute/export endpoints enforce tighter limits than default 120/minute."""
+    # 1. Compute sandbox (/api/ta-lab/studio/evaluate): 10/minute
+    studio_headers = {"X-Forwarded-For": "198.51.100.10"}
+    studio_payload = {
+        "symbol": "VCB",
+        "timeframe": "1D",
+        "horizon": 5,
+        "formula_expr": "CLOSE > SMA(CLOSE, 20)",
+    }
+    for idx in range(10):
+        res = client.post("/api/ta-lab/studio/evaluate", json=studio_payload, headers=studio_headers)
+        assert res.status_code in (200, 400, 408), f"Unexpected status at call {idx + 1}: {res.text}"
+    res_429_studio = client.post("/api/ta-lab/studio/evaluate", json=studio_payload, headers=studio_headers)
+    assert res_429_studio.status_code == 429
+    assert res_429_studio.json().get("code") == "RATE_LIMIT_EXCEEDED"
+
+    # 2. Export endpoint (/api/financials/VCB/export.xlsx): 15/minute
+    export_headers = {"X-Forwarded-For": "198.51.100.11"}
+    for idx in range(15):
+        res = client.get("/api/financials/VCB/export.xlsx", headers=export_headers)
+        assert res.status_code == 200, f"Unexpected status at call {idx + 1}: {res.text}"
+    res_429_export = client.get("/api/financials/VCB/export.xlsx", headers=export_headers)
+    assert res_429_export.status_code == 429
+    assert res_429_export.json().get("code") == "RATE_LIMIT_EXCEEDED"
+
+    # 3. Heavy query endpoints (/api/market/leaderboard & /api/news): 30/minute
+    lb_headers = {"X-Forwarded-For": "198.51.100.12"}
+    for idx in range(30):
+        res = client.get("/api/market/leaderboard", headers=lb_headers)
+        assert res.status_code == 200, f"Unexpected status at call {idx + 1}: {res.text}"
+    res_429_lb = client.get("/api/market/leaderboard", headers=lb_headers)
+    assert res_429_lb.status_code == 429
+    assert res_429_lb.json().get("code") == "RATE_LIMIT_EXCEEDED"
+
+    news_headers = {"X-Forwarded-For": "198.51.100.13"}
+    for idx in range(30):
+        res = client.get("/api/news?limit=5", headers=news_headers)
+        assert res.status_code == 200, f"Unexpected status at call {idx + 1}: {res.text}"
+    res_429_news = client.get("/api/news?limit=5", headers=news_headers)
+    assert res_429_news.status_code == 429
+    assert res_429_news.json().get("code") == "RATE_LIMIT_EXCEEDED"

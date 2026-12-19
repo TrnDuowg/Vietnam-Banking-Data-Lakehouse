@@ -1,0 +1,16 @@
+[Unit]
+Description=DA2 Banking Lakehouse Daily Incremental Data Sync (SPEC_26)
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/da2_daily_sync.sh
+TimeoutStartSec=900
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+
+[Install]
+WantedBy=multi-user.target

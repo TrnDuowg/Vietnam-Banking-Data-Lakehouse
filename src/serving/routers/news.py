@@ -6,6 +6,7 @@
 import sys
 from typing import List, Optional
 from fastapi import APIRouter, Request, Query, Path, HTTPException
+from src.serving.routers.dependencies import RATE_LIMIT_HEAVY_QUERY, limiter
 
 from src.serving.schemas import (
     NewsFeedResponse,
@@ -39,6 +40,7 @@ router = APIRouter(tags=["News"])
 
 @router.get("/api/news", response_model=NewsFeedResponse)
 @router.get("/api/v1/news", response_model=NewsFeedResponse)
+@limiter.limit(RATE_LIMIT_HEAVY_QUERY)
 def get_news(
     request: Request,
     symbol: Optional[str] = Query(None, description="Lọc theo mã CK hoặc ALL"),

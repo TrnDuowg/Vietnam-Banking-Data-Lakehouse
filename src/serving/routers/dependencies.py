@@ -65,7 +65,12 @@ def get_client_ip(request: Request) -> str:
     return get_remote_address(request)
 
 
-limiter = Limiter(key_func=get_client_ip, default_limits=["120/minute"])
+RATE_LIMIT_DEFAULT = os.getenv("RATE_LIMIT_DEFAULT", "120/minute")
+RATE_LIMIT_HEAVY_QUERY = os.getenv("RATE_LIMIT_HEAVY_QUERY", "30/minute")
+RATE_LIMIT_EXPORT = os.getenv("RATE_LIMIT_EXPORT", "15/minute")
+RATE_LIMIT_COMPUTE = os.getenv("RATE_LIMIT_COMPUTE", "10/minute")
+
+limiter = Limiter(key_func=get_client_ip, default_limits=[RATE_LIMIT_DEFAULT])
 
 VALID_TICKER_REGEX = re.compile(r"^[A-Z0-9]{3,10}$")
 

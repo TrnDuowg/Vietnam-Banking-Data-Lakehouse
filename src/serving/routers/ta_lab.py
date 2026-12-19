@@ -6,7 +6,7 @@ import json
 import math
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 import numpy as np
 import pandas as pd
 
@@ -29,6 +29,11 @@ from src.layer3_gold_analytics.ta_verification.formula_dsl import (
 from src.layer3_gold_analytics.ta_verification.regime import REGIME_ALL, REGIME_SIDEWAY, REGIME_TRENDING
 from src.layer3_gold_analytics.ta_verification.statistics import compute_diebold_mariano_hac
 from src.serving.components.data_loader import get_duckdb_client
+from src.serving.routers.dependencies import (
+    RATE_LIMIT_COMPUTE,
+    RATE_LIMIT_HEAVY_QUERY,
+    limiter,
+)
 from src.serving.schemas import (
     TaCompareCurvePoint,
     TaCompareModelStats,
@@ -163,7 +168,9 @@ def get_ta_model_registry() -> TaRegistryResponse:
 
 @router.get("/api/ta-lab/scorecard/{symbol}", response_model=TaScorecardResponse)
 @router.get("/api/v1/ta-lab/scorecard/{symbol}", response_model=TaScorecardResponse)
+@limiter.limit(RATE_LIMIT_HEAVY_QUERY)
 def get_ta_scorecard(
+    request: Request,
     symbol: str,
     timeframe: str = Query(default="1D"),
     horizon: int = Query(default=5, ge=1, le=60),
@@ -289,7 +296,9 @@ def get_ta_scorecard(
 
 @router.get("/api/ta-lab/compare", response_model=TaCompareResponse)
 @router.get("/api/v1/ta-lab/compare", response_model=TaCompareResponse)
+@limiter.limit(RATE_LIMIT_HEAVY_QUERY)
 def compare_ta_models_diebold_mariano(
+    request: Request,
     symbol: str = Query(default="VCB"),
     timeframe: str = Query(default="1D"),
     horizon: int = Query(default=5, ge=1, le=60),
@@ -383,7 +392,9 @@ def compare_ta_models_diebold_mariano(
 
 @router.get("/api/ta-lab/cross-stock", response_model=TaCrossStockResponse)
 @router.get("/api/v1/ta-lab/cross-stock", response_model=TaCrossStockResponse)
+@limiter.limit(RATE_LIMIT_HEAVY_QUERY)
 def get_cross_stock_analytics(
+    request: Request,
     timeframe: str = Query(default="1D"),
     leader: Optional[str] = Query(default=None),
 ) -> TaCrossStockResponse:
@@ -459,7 +470,8 @@ _STUDIO_SEMAPHORE = threading.Semaphore(2)
 
 @router.post("/api/ta-lab/studio/evaluate", response_model=TaStudioEvaluateResponse)
 @router.post("/api/v1/ta-lab/studio/evaluate", response_model=TaStudioEvaluateResponse)
-def evaluate_custom_ta_formula(payload: TaStudioEvaluateRequest) -> TaStudioEvaluateResponse:
+@limiter.limit(RATE_LIMIT_COMPUTE)
+def evaluate_custom_ta_formula(request: Request, payload: TaStudioEvaluateRequest) -> TaStudioEvaluateResponse:
     """Thực thi công thức AST tùy biến trong sandbox an toàn kèm SPA & PBO (Scenario 3)."""
     if not _STUDIO_SEMAPHORE.acquire(blocking=False):
         raise HTTPException(
@@ -508,7 +520,9 @@ def evaluate_custom_ta_formula(payload: TaStudioEvaluateRequest) -> TaStudioEval
 
 @router.get("/api/ta-lab/forecast/{symbol}", response_model=TaForecastResponse)
 @router.get("/api/v1/ta-lab/forecast/{symbol}", response_model=TaForecastResponse)
+@limiter.limit(RATE_LIMIT_HEAVY_QUERY)
 def get_ta_walk_forward_forecast(
+    request: Request,
     symbol: str,
     timeframe: str = Query(default="1D"),
     horizon: int = Query(default=5, ge=1, le=60),
