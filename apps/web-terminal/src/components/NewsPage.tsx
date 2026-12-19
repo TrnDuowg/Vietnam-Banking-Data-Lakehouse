@@ -332,17 +332,156 @@ export const NewsPage: React.FC<NewsPageProps> = ({
         </div>
       </header>
 
-      {/* 3. METADATA SUB-NAVIGATION TAXONOMY BAR */}
-      <NewsTaxonomyBar
-        selectedTopic={selectedCategory}
-        onSelectTopic={(code) => {
-          setHasInteractedWithFilter(true)
-          setSelectedCategory(code)
-        }}
-        selectedSymbol={selectedSymbol}
-      />
+      {/* 3. UNIFIED TOP FILTER & SEARCH PANEL */}
+      <section aria-label="Bộ lọc và tìm kiếm tin tức" className="space-y-2.5">
+        <NewsTaxonomyBar
+          selectedTopic={selectedCategory}
+          onSelectTopic={(code) => {
+            setHasInteractedWithFilter(true)
+            setSelectedCategory(code)
+          }}
+          selectedSymbol={selectedSymbol}
+        />
 
-      {/* 5. EDITORIAL SHOWCASE (60/40 LEAD STORY + 3-COLUMN SUB-LEADS) */}
+        <nav
+          aria-label="Bộ lọc ngân hàng, thời gian và sắc thái tin tức"
+          className="workstation-pane rounded-[2px] p-4 space-y-3 font-mono"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Bank Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mr-1">
+                Ngân hàng:
+              </span>
+              {displayBankPills.map((sym) => {
+                const active = selectedSymbol === sym
+                return (
+                  <button
+                    key={sym}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setHasInteractedWithFilter(true)
+                      setSelectedSymbol(sym)
+                      if (sym !== 'ALL' && sym !== 'SECTOR') {
+                        onSelectSymbol?.(sym)
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-[3px] text-xs font-semibold transition border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
+                      active
+                        ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold border-transparent'
+                        : 'bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] border-slate-200 dark:border-[var(--border-hairline)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)]'
+                    }`}
+                  >
+                    {sym === 'ALL' ? 'Tất cả' : sym}
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Secondary Controls: Date Range, Sentiment, Reset */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2 py-1 rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs text-slate-600 dark:text-[var(--text-secondary)]">
+                <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                <select
+                  aria-label="Lọc theo khoảng thời gian"
+                  value={dateRange}
+                  onChange={(e) => {
+                    setHasInteractedWithFilter(true)
+                    setDateRange(e.target.value)
+                  }}
+                  className="bg-transparent text-slate-800 dark:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] rounded-[2px] cursor-pointer font-mono text-xs"
+                >
+                  <option value="ALL">Toàn thời gian</option>
+                  <option value="7D">7 ngày qua</option>
+                  <option value="30D">30 ngày qua</option>
+                  <option value="90D">90 ngày qua</option>
+                  <option value="1Y">1 năm qua</option>
+                </select>
+              </div>
+
+              <select
+                aria-label="Lọc theo tâm lý tin tức"
+                value={selectedSentiment}
+                onChange={(e) => {
+                  setHasInteractedWithFilter(true)
+                  setSelectedSentiment(e.target.value)
+                }}
+                className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-800 dark:text-[var(--text-primary)] px-2.5 py-1 rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] cursor-pointer font-mono text-xs"
+              >
+                <option value="ALL">Tất cả tâm lý</option>
+                <option value="POSITIVE">Tích cực (+)</option>
+                <option value="NEGATIVE">Tiêu cực (-)</option>
+                <option value="NEUTRAL">Trung tính (=)</option>
+              </select>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="px-2.5 py-1 rounded-[3px] bg-rose-500/10 text-rose-700 dark:text-[var(--bear-coral)] border border-rose-500/30 hover:bg-rose-500/20 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                  title="Đặt lại bộ lọc"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Đặt lại</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <NewsAdvancedSearchBox
+            searchQuery={search}
+            onSearchChange={(q) => {
+              setHasInteractedWithFilter(true)
+              setSearch(q)
+            }}
+            searchMode={searchMode}
+            onSearchModeChange={(m) => {
+              setHasInteractedWithFilter(true)
+              setSearchMode(m)
+            }}
+            onClear={() => {
+              setHasInteractedWithFilter(true)
+              setSearch('')
+            }}
+          />
+
+          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)]">
+            <span>
+              Kết quả tra cứu:{' '}
+              <strong className="text-slate-900 dark:text-[var(--text-primary)] font-bold font-mono-tabular">
+                {totalCount.toLocaleString()}
+              </strong>{' '}
+              bài viết
+            </span>
+
+            <div role="status" aria-live="polite" className="sr-only">
+              {hasInteractedWithFilter
+                ? `Bộ lọc tin tức (${selectedSymbol === 'ALL' ? 'Toàn ngành' : selectedSymbol}, chủ đề ${
+                    selectedCategory === 'ALL' ? 'Tất cả' : TOPIC_LABEL_MAP[selectedCategory] || selectedCategory
+                  }): Hiển thị ${totalCount.toLocaleString('vi-VN')} bài viết`
+                : ''}
+            </div>
+
+            {selectedCategory !== 'ALL' && (
+              <span className="flex items-center gap-1">
+                <span>Đang lọc theo chủ đề:</span>
+                <strong className="text-emerald-700 dark:text-[var(--bull-mint)]">{TOPIC_LABEL_MAP[selectedCategory] || selectedCategory}</strong>
+                <button
+                  type="button"
+                  aria-label="Xóa bộ lọc chủ đề"
+                  onClick={() => setSelectedCategory('ALL')}
+                  className="hover:text-[var(--bear-coral)] ml-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] rounded-[2px]"
+                >
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              </span>
+            )}
+          </div>
+        </nav>
+      </section>
+
+      {/* 4. EDITORIAL SHOWCASE (60/40 LEAD STORY + 3-COLUMN SUB-LEADS) */}
       {loading && articles.length === 0 ? (
         <NewsEditorialSkeleton />
       ) : leadArticle ? (
@@ -367,149 +506,6 @@ export const NewsPage: React.FC<NewsPageProps> = ({
           )}
         </div>
       ) : null}
-
-      {/* 6. SECONDARY FILTERS & ADVANCED SEARCH BAR */}
-      <nav
-        aria-label="Bộ lọc ngân hàng, thời gian và sắc thái tin tức"
-        className="workstation-pane rounded-[2px] p-4 space-y-3 font-mono"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Bank Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mr-1">
-              Ngân hàng:
-            </span>
-            {displayBankPills.map((sym) => {
-              const active = selectedSymbol === sym
-              return (
-                <button
-                  key={sym}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setHasInteractedWithFilter(true)
-                    setSelectedSymbol(sym)
-                    if (sym !== 'ALL' && sym !== 'SECTOR') {
-                      onSelectSymbol?.(sym)
-                    }
-                  }}
-                  className={`px-2.5 py-1 rounded-[3px] text-xs font-semibold transition border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
-                    active
-                      ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold border-transparent'
-                      : 'bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] border-slate-200 dark:border-[var(--border-hairline)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)]'
-                  }`}
-                >
-                  {sym === 'ALL' ? 'Tất cả' : sym}
-                </button>
-              )
-            })}
-          </div>
-
-          {/* Secondary Controls: Date Range, Sentiment, Reset */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Date Range */}
-            <div className="flex items-center gap-1 bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2 py-1 rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs text-slate-600 dark:text-[var(--text-secondary)]">
-              <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-              <select
-                aria-label="Lọc theo khoảng thời gian"
-                value={dateRange}
-                onChange={(e) => {
-                  setHasInteractedWithFilter(true)
-                  setDateRange(e.target.value)
-                }}
-                className="bg-transparent text-slate-800 dark:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] rounded-[2px] cursor-pointer font-mono text-xs"
-              >
-                <option value="ALL">Toàn thời gian</option>
-                <option value="7D">7 ngày qua</option>
-                <option value="30D">30 ngày qua</option>
-                <option value="90D">90 ngày qua</option>
-                <option value="1Y">1 năm qua</option>
-              </select>
-            </div>
-
-            {/* Sentiment Filter */}
-            <select
-              aria-label="Lọc theo tâm lý tin tức"
-              value={selectedSentiment}
-              onChange={(e) => {
-                setHasInteractedWithFilter(true)
-                setSelectedSentiment(e.target.value)
-              }}
-              className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-800 dark:text-[var(--text-primary)] px-2.5 py-1 rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] cursor-pointer font-mono text-xs"
-            >
-              <option value="ALL">Tất cả tâm lý</option>
-              <option value="POSITIVE">Tích cực (+)</option>
-              <option value="NEGATIVE">Tiêu cực (-)</option>
-              <option value="NEUTRAL">Trung tính (=)</option>
-            </select>
-
-            {/* Reset Button */}
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="px-2.5 py-1 rounded-[3px] bg-rose-500/10 text-rose-700 dark:text-[var(--bear-coral)] border border-rose-500/30 hover:bg-rose-500/20 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
-                title="Đặt lại bộ lọc"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Đặt lại</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Embedded Advanced Search Input */}
-        <NewsAdvancedSearchBox
-          searchQuery={search}
-          onSearchChange={(q) => {
-            setHasInteractedWithFilter(true)
-            setSearch(q)
-          }}
-          searchMode={searchMode}
-          onSearchModeChange={(m) => {
-            setHasInteractedWithFilter(true)
-            setSearchMode(m)
-          }}
-          onClear={() => {
-            setHasInteractedWithFilter(true)
-            setSearch('')
-          }}
-        />
-
-        {/* Status indicator count */}
-        <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)]">
-          <span>
-            Kết quả tra cứu:{' '}
-            <strong className="text-slate-900 dark:text-[var(--text-primary)] font-bold font-mono-tabular">
-              {totalCount.toLocaleString()}
-            </strong>{' '}
-            bài viết
-          </span>
-
-          <div role="status" aria-live="polite" className="sr-only">
-            {hasInteractedWithFilter
-              ? `Bộ lọc tin tức (${selectedSymbol === 'ALL' ? 'Toàn ngành' : selectedSymbol}, chủ đề ${
-                  selectedCategory === 'ALL' ? 'Tất cả' : TOPIC_LABEL_MAP[selectedCategory] || selectedCategory
-                }): Hiển thị ${totalCount.toLocaleString('vi-VN')} bài viết`
-              : ''}
-          </div>
-
-          {selectedCategory !== 'ALL' && (
-            <span className="flex items-center gap-1">
-              <span>Đang lọc theo chủ đề:</span>
-              <strong className="text-emerald-700 dark:text-[var(--bull-mint)]">{TOPIC_LABEL_MAP[selectedCategory] || selectedCategory}</strong>
-              <button
-                type="button"
-                aria-label="Xóa bộ lọc chủ đề"
-                onClick={() => setSelectedCategory('ALL')}
-                className="hover:text-[var(--bear-coral)] ml-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] rounded-[2px]"
-              >
-                <X className="w-3 h-3" aria-hidden="true" />
-              </button>
-            </span>
-          )}
-        </div>
-      </nav>
 
       {/* 7. TWO-COLUMN MAIN BODY (70% STREAM FEED + 30% FINANCIAL SIDEBAR WIDGETS) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
