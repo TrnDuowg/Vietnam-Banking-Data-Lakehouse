@@ -430,7 +430,7 @@ def _evaluate_formula_worker(
     timeout_sec: float,
 ) -> FormulaEvaluationOutput:
     t0 = time.perf_counter()
-    deadline = t0 + max(0.2, float(timeout_sec))
+    deadline = t0 + max(0.0, float(timeout_sec))
     tree, grid_combos = validate_formula_and_grid(formula_expr, param_grid_spec)
 
     dense_cols: list[np.ndarray] = []
