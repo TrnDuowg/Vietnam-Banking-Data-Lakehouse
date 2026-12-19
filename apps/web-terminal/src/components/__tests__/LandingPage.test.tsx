@@ -18,15 +18,15 @@ describe('LandingPage Component', () => {
     )
 
     // Check Brand and Hero Heading
-    expect(screen.getAllByText(/VietBank/i)[0]).toBeInTheDocument()
+    expect(screen.getAllByText(/VN Bank/i)[0]).toBeInTheDocument()
     expect(screen.getAllByText(/Lakehouse/i)[0]).toBeInTheDocument()
-    expect(screen.getAllByText(/27 Ngân Hàng Niêm Yết/i)[0]).toBeInTheDocument()
+    expect(screen.getAllByText(/27 ngân hàng Việt Nam/i)[0]).toBeInTheDocument()
 
-    // Check Live Metric counters
+    // Check summary strip
     expect(screen.getByText('27')).toBeInTheDocument()
-    expect(screen.getAllByText('289,400+')[0]).toBeInTheDocument()
+    expect(screen.getByText('4 khung')).toBeInTheDocument()
     expect(screen.getAllByText('65')[0]).toBeInTheDocument()
-    expect(screen.getByText('< 35ms')).toBeInTheDocument()
+    expect(screen.getAllByText('DuckDB')[0]).toBeInTheDocument()
   })
 
   it('triggers onLaunchTerminal when clicking CTA buttons', () => {
@@ -42,7 +42,7 @@ describe('LandingPage Component', () => {
       />
     )
 
-    const ctaButton = screen.getByText('Vào Terminal')
+    const ctaButton = screen.getByText('Mở hệ thống')
     fireEvent.click(ctaButton)
     expect(handleLaunchTerminal).toHaveBeenCalledTimes(1)
   })
@@ -60,7 +60,7 @@ describe('LandingPage Component', () => {
       />
     )
 
-    const finButton = screen.getByText('Khám phá BCTC & Kiểm toán')
+    const finButton = screen.getByText('Xem dữ liệu báo cáo')
     fireEvent.click(finButton)
     expect(handleExploreFinancials).toHaveBeenCalledTimes(1)
   })
