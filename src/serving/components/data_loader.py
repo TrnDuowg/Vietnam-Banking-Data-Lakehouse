@@ -2460,10 +2460,10 @@ def load_yield_curve(as_of_date: Optional[str] = None) -> Dict[str, Any]:
         query = (
             "SELECT * FROM gold.fact_macro_daily "
             "WHERE vn10y IS NOT NULL "
-            "AND date <= (SELECT MAX(date) FROM gold.fact_macro_daily WHERE COALESCE(vn02y_locf_lag_days, 0) = 0) "
+            "AND date <= ? "
             "ORDER BY date DESC LIMIT 1"
         )
-        params = []
+        params = [client.today_ict_str()]
 
     df = client.query(query, params)
     if df.empty:
@@ -2510,16 +2510,12 @@ def load_yield_curve(as_of_date: Optional[str] = None) -> Dict[str, Any]:
 def load_macro_kpis() -> Dict[str, Any]:
     """Tính toán 4 thẻ KPI Vĩ mô cốt lõi từ gold.fact_macro_daily."""
     client = get_duckdb_client()
-    df = client.query(
-        "SELECT * FROM gold.fact_macro_daily "
-        "WHERE date <= (SELECT MAX(date) FROM gold.fact_macro_daily WHERE COALESCE(vn02y_locf_lag_days, 0) = 0) "
-        "ORDER BY date DESC LIMIT 2"
-    )
+    df = client.query_macro_daily(limit=2)
     if df.empty:
         return {"as_of_date": "", "kpis": []}
 
-    curr = df.iloc[0]
-    prev = df.iloc[1] if len(df) > 1 else curr
+    curr = df.iloc[-1]
+    prev = df.iloc[-2] if len(df) > 1 else curr
     as_of = str(curr["date"])[:10]
 
     def _calc_delta(curr_v, prev_v):

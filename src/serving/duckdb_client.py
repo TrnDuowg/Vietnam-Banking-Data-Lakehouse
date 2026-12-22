@@ -7,6 +7,7 @@ Phục vụ truy vấn độ trễ thấp (< 150ms) cho FastAPI Serving Layer qu
 """
 
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 import re
 import os
 import sys
@@ -386,6 +387,11 @@ class DuckDBServingClient:
             "sla_passed": elapsed_ms < 150.0
         }
 
+    @staticmethod
+    def today_ict_str() -> str:
+        """Trả về ngày hiện tại theo múi giờ Việt Nam (UTC+7) định dạng YYYY-MM-DD."""
+        return datetime.now(timezone(timedelta(hours=7))).date().isoformat()
+
     def query_macro_daily(
         self,
         start_date: Optional[str] = None,
@@ -406,9 +412,11 @@ class DuckDBServingClient:
             where_clauses.append("date <= ?")
             filter_params.append(clean_end)
         else:
+            today_ict = self.today_ict_str()
             where_clauses.append(
-                "date <= (SELECT MAX(date) FROM gold.fact_macro_daily WHERE COALESCE(vn02y_locf_lag_days, 0) = 0)"
+                "date <= ? AND (usd_vnd_central IS NOT NULL OR usd_vnd_vcb_sell IS NOT NULL OR interbank_on IS NOT NULL OR COALESCE(vn02y_locf_lag_days, 0) = 0)"
             )
+            filter_params.append(today_ict)
 
         where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
         query = f"""

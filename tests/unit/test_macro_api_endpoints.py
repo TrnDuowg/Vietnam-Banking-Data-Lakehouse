@@ -8,7 +8,7 @@ Contracts:
 - SPEC_10: Macro Factors & Monetary Policy Spec (SSOT)
 - View 10: fact_macro_daily
 """
-from datetime import date
+from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
@@ -202,12 +202,13 @@ def test_cross_process_cache_sync_epoch():
 
 
 def test_api_macro_endpoints_exclude_future_locf_calendar_tail():
-    """Verify macro endpoints cap default queries at the latest actual observation date (vn02y_locf_lag_days == 0)
-    instead of leaking 63 future calendar LOCF rows up to 2026-12-31 that flatten the 30-day sparkline."""
+    """Verify macro endpoints cap default queries at today (ICT) instead of leaking
+    future calendar LOCF rows up to 2027-05-31 that flatten the 30-day sparkline."""
     from src.serving.components.data_loader import invalidate_macro_cache
     invalidate_macro_cache()
+    today_ict = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
 
-    # 1. /api/macro/indicators?limit=30 must not return 2026-12-31 LOCF tail
+    # 1. /api/macro/indicators?limit=30 must not return future 2027 LOCF tail
     res_ind = client.get("/api/macro/indicators?limit=30")
     assert res_ind.status_code == 200
     ind_data = res_ind.json()
@@ -215,8 +216,13 @@ def test_api_macro_endpoints_exclude_future_locf_calendar_tail():
     assert len(records) == 30
 
     latest = ind_data["latest"]
-    assert latest["date"] <= date.today().isoformat(), f"Future LOCF calendar date leaked into latest: {latest['date']}"
-    assert (latest.get("vn02y_locf_lag_days") or 0) == 0
+    assert latest["date"] <= today_ict, f"Future LOCF calendar date leaked into latest: {latest['date']}"
+    assert (
+        latest.get("usd_vnd_central") is not None
+        or latest.get("usd_vnd_vcb_sell") is not None
+        or latest.get("interbank_on") is not None
+        or (latest.get("vn02y_locf_lag_days") or 0) == 0
+    )
 
     interbank_vals = [r["interbank_on"] for r in records if r.get("interbank_on") is not None]
     assert len(interbank_vals) == 30
@@ -225,18 +231,18 @@ def test_api_macro_endpoints_exclude_future_locf_calendar_tail():
     )
     assert len(set(interbank_vals)) >= 10
 
-    # 2. /api/macro/kpis must report as_of_date at actual observation boundary, with non-zero delta on active series
+    # 2. /api/macro/kpis must report as_of_date at latest observed/current ICT boundary
     res_kpis = client.get("/api/macro/kpis")
     assert res_kpis.status_code == 200
     kpis_data = res_kpis.json()
     assert kpis_data["as_of_date"] == latest["date"]
-    assert kpis_data["as_of_date"] <= date.today().isoformat()
+    assert kpis_data["as_of_date"] <= today_ict
 
-    # 3. /api/macro/yield-curve default (no date param) must also cap at actual observation boundary
+    # 3. /api/macro/yield-curve default (no date param) must also cap at the same boundary
     res_yc = client.get("/api/macro/yield-curve")
     assert res_yc.status_code == 200
     yc_data = res_yc.json()
     assert yc_data["date"] == latest["date"]
-    assert yc_data["date"] <= date.today().isoformat()
+    assert yc_data["date"] <= today_ict
 
 
