@@ -653,6 +653,26 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
     return {"news_added": len(gold_new), "news_quarantined": len(quar_new)}
 
 
+def _fetch_yahoo_vnd_series(timeout: int = 10) -> List[Tuple[str, float]]:
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+    series: List[Tuple[str, float]] = []
+    try:
+        resp = requests.get(YAHOO_FX_URL, headers=headers, timeout=timeout)
+        if resp.status_code == 200:
+            res = resp.json()["chart"]["result"][0]
+            ts_list = res.get("timestamp", [])
+            closes = res["indicators"]["quote"][0].get("close", [])
+            by_date: Dict[str, float] = {}
+            for ts, val in zip(ts_list, closes):
+                if val is not None and float(val) > 10000:
+                    dt_str = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
+                    by_date[dt_str] = round(float(val), 1)
+            series = sorted(by_date.items(), key=lambda x: x[0])
+    except Exception as exc:
+        print(f"    [WARN] Yahoo VND=X failed: {exc}")
+    return series
+
+
 def _fetch_vcb_json_usd_sell(timeout: int = 10) -> Tuple[Optional[str], Optional[float], str]:
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     try:
@@ -669,18 +689,10 @@ def _fetch_vcb_json_usd_sell(timeout: int = 10) -> Tuple[Optional[str], Optional
         print(f"    [WARN] VCB JSON API failed: {exc}")
 
     # Fallback: Yahoo Finance VND=X
-    try:
-        resp = requests.get(YAHOO_FX_URL, headers=headers, timeout=timeout)
-        if resp.status_code == 200:
-            res = resp.json()["chart"]["result"][0]
-            ts_list = res.get("timestamp", [])
-            closes = res["indicators"]["quote"][0].get("close", [])
-            for ts, val in reversed(list(zip(ts_list, closes))):
-                if val is not None and float(val) > 10000:
-                    dt_str = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
-                    return dt_str, round(float(val), 2), "YAHOO_VND_X"
-    except Exception as exc:
-        print(f"    [WARN] Yahoo VND=X fallback failed: {exc}")
+    yahoo_series = _fetch_yahoo_vnd_series(timeout=timeout)
+    if yahoo_series:
+        dt_str, val = yahoo_series[-1]
+        return dt_str, round(val, 2), "YAHOO_VND_X"
     return None, None, "NONE"
 
 
@@ -705,11 +717,16 @@ def sync_macro(paths: Dict[str, Path], target_end: date = CALENDAR_TARGET_END, s
     old_gold_len = len(gold_df)
 
     fx_date, fx_sell, fx_source = (None, None, "SKIPPED")
+    yahoo_series: List[Tuple[str, float]] = []
+    fx_central = None
     ib_on = None
     if not skip_fetch:
         fx_date, fx_sell, fx_source = _fetch_vcb_json_usd_sell()
+        yahoo_series = _fetch_yahoo_vnd_series()
+        if yahoo_series:
+            fx_central = yahoo_series[-1][1]
         ib_on = _fetch_wichart_interbank_on()
-        print(f"  [MACRO] FX={fx_sell} ({fx_source} @ {fx_date}) | Interbank O/N={ib_on}")
+        print(f"  [MACRO] FX_SELL={fx_sell} ({fx_source} @ {fx_date}) | FX_CENTRAL={fx_central} (Yahoo) | Interbank O/N={ib_on}")
 
     # Extend rows through target_end (2027-05-31) by forward-filling last known values
     silver_df["date"] = pd.to_datetime(silver_df["date"]).dt.strftime("%Y-%m-%d")
@@ -748,17 +765,39 @@ def sync_macro(paths: Dict[str, Path], target_end: date = CALENDAR_TARGET_END, s
         gold_df = pd.concat([gold_df, pd.DataFrame(ext_g)[list(gold_df.columns)]], ignore_index=True)
         added_rows = len(ext_g)
 
-    # Update fetched FX / interbank values on fx_date onward (so forward-filled future rows stay consistent)
+    # Update fetched FX / interbank values and recompute spread consistently
+    min_fx_touch = None
+    if yahoo_series:
+        recent_yahoo = [(d, v) for d, v in yahoo_series if d >= "2026-12-14"]
+        if recent_yahoo:
+            min_fx_touch = recent_yahoo[0][0]
+            for d_str, val in recent_yahoo:
+                for df in (silver_df, gold_df):
+                    m = df["date"] == d_str
+                    if m.any():
+                        df.loc[m, "usd_vnd_central"] = val
+            last_y_date, last_y_val = recent_yahoo[-1]
+            for df in (silver_df, gold_df):
+                m_fut = df["date"] >= last_y_date
+                if m_fut.any():
+                    df.loc[m_fut, "usd_vnd_central"] = last_y_val
+
     if fx_date and fx_sell is not None:
-        mask_s = silver_df["date"] >= fx_date
-        mask_g = gold_df["date"] >= fx_date
-        if mask_s.any():
-            silver_df.loc[mask_s, "usd_vnd_vcb_sell"] = fx_sell
-            silver_df.loc[mask_s, "usd_vnd_spread"] = silver_df.loc[mask_s, "usd_vnd_vcb_sell"] - silver_df.loc[mask_s, "usd_vnd_central"]
-            silver_df.loc[mask_s, "_aligned_at"] = _now_iso()
-        if mask_g.any():
-            gold_df.loc[mask_g, "usd_vnd_vcb_sell"] = fx_sell
-            gold_df.loc[mask_g, "usd_vnd_spread"] = gold_df.loc[mask_g, "usd_vnd_vcb_sell"] - gold_df.loc[mask_g, "usd_vnd_central"]
+        min_fx_touch = fx_date if (min_fx_touch is None or fx_date < min_fx_touch) else min_fx_touch
+        for df in (silver_df, gold_df):
+            m = df["date"] >= fx_date
+            if m.any():
+                df.loc[m, "usd_vnd_vcb_sell"] = fx_sell
+
+    if min_fx_touch is not None:
+        now_str = _now_iso()
+        silver_m = silver_df["date"] >= min_fx_touch
+        if silver_m.any():
+            silver_df.loc[silver_m, "usd_vnd_spread"] = silver_df.loc[silver_m, "usd_vnd_vcb_sell"] - silver_df.loc[silver_m, "usd_vnd_central"]
+            silver_df.loc[silver_m, "_aligned_at"] = now_str
+        gold_m = gold_df["date"] >= min_fx_touch
+        if gold_m.any():
+            gold_df.loc[gold_m, "usd_vnd_spread"] = gold_df.loc[gold_m, "usd_vnd_vcb_sell"] - gold_df.loc[gold_m, "usd_vnd_central"]
 
     today_str = date.today().strftime("%Y-%m-%d")
     if ib_on is not None:
@@ -772,7 +811,7 @@ def sync_macro(paths: Dict[str, Path], target_end: date = CALENDAR_TARGET_END, s
     _write_parquet_atomic(silver_df, paths["silver_macro"])
     _write_parquet_atomic(gold_df, paths["gold_macro"])
     print(f"  [MACRO] Updated: {old_gold_len:,} -> {len(gold_df):,} ({added_rows:+,} calendar extension rows)")
-    return {"macro_rows_added": added_rows, "fx_source": fx_source, "fx_date": fx_date, "fx_sell": fx_sell, "interbank_on": ib_on}
+    return {"macro_rows_added": added_rows, "fx_source": fx_source, "fx_date": fx_date, "fx_sell": fx_sell, "fx_central": fx_central, "interbank_on": ib_on}
 
 
 def sync_bank_features(paths: Dict[str, Path]) -> Dict[str, int]:
