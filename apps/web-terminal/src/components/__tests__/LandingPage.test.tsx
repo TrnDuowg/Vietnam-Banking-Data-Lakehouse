@@ -82,4 +82,33 @@ describe('LandingPage Component', () => {
       selectedSymbol: undefined,
     })
   })
+
+  it('uses Data Lakehouse terminology instead of "Kho dữ liệu" and renders author, contact, disclaimer, and feedback form link', () => {
+    const handleOpenAboutFeedback = vi.fn()
+    render(
+      <LandingPage
+        onLaunchTerminal={vi.fn()}
+        onExploreFinancials={vi.fn()}
+        onExploreNews={vi.fn()}
+        onOpenAboutFeedback={handleOpenAboutFeedback}
+      />
+    )
+
+    expect(screen.queryAllByText(/kho dữ liệu/i)).toHaveLength(0)
+    expect(screen.getByText(/Data Lakehouse ngành ngân hàng Việt Nam/i)).toBeInTheDocument()
+    expect(screen.getByText(/Trần Dương/i)).toBeInTheDocument()
+    expect(screen.getByText(/không phải khuyến nghị đầu tư/i)).toBeInTheDocument()
+
+    const emailLink = screen.getByRole('link', { name: /duongoce2005@gmail\.com/i })
+    expect(emailLink).toHaveAttribute('href', 'mailto:duongoce2005@gmail.com')
+
+    const formLink = screen.getByRole('link', { name: /Góp ý qua Google Form/i })
+    expect(formLink).toHaveAttribute('href', expect.stringContaining('docs.google.com/forms/'))
+    expect(formLink).toHaveAttribute('target', '_blank')
+    expect(formLink).toHaveAttribute('rel', expect.stringContaining('noopener'))
+
+    const modalBtn = screen.getByRole('button', { name: /Xem thông tin & liên hệ/i })
+    fireEvent.click(modalBtn)
+    expect(handleOpenAboutFeedback).toHaveBeenCalledTimes(1)
+  })
 })

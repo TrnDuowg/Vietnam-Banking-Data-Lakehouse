@@ -34,7 +34,7 @@ Dự án theo dõi 27 ngân hàng niêm yết trên ba sàn:
 
 ## Dữ liệu gồm những gì
 
-Dữ liệu trong kho được lấy từ các nguồn công khai thực tế, không sinh dữ liệu giả:
+Dữ liệu trong Lakehouse được lấy từ các nguồn công khai thực tế, không sinh dữ liệu giả:
 
 - Giá cổ phiếu và chỉ số thị trường: nến OHLCV của 27 ngân hàng theo nhiều khung thời gian (ngày, tuần, giờ và các khung trong phiên như 15m, 30m, 5m) cùng ba chỉ số `VNINDEX`, `VN30`, `VNFINLEAD`. Giao diện web hiển thị bốn khung `15m`, `1H`, `1D` và `1W`, trong đó nến tuần được gộp từ nến ngày.
 - Dòng tiền giao dịch: mua bán ròng của khối ngoại và tự doanh theo phiên cho từng mã ngân hàng.
@@ -59,7 +59,7 @@ Dữ liệu trong kho được lấy từ các nguồn công khai thực tế, k
 
 ## Kiến trúc
 
-Kho dữ liệu tách riêng khỏi mã nguồn để repo gọn nhẹ và dễ quản lý. Toàn bộ file Parquet và cơ sở dữ liệu DuckDB nằm trong thư mục `storage/data/` với các lớp Medallion (`00_landing_zone`, `01_reference_mdm`, `02_bronze_raw`, `03_silver_curated`, `04_gold_analytical`, `_catalog_and_state`).
+Tầng lưu trữ Lakehouse tách riêng khỏi mã nguồn để repo gọn nhẹ và dễ quản lý. Toàn bộ file Parquet và cơ sở dữ liệu DuckDB nằm trong thư mục `storage/data/` với các lớp Medallion (`00_landing_zone`, `01_reference_mdm`, `02_bronze_raw`, `03_silver_curated`, `04_gold_analytical`, `_catalog_and_state`).
 
 ```mermaid
 flowchart TB
@@ -128,7 +128,7 @@ da2-banking-lakehouse/
 │   ├── data_pipelines/        Các script CLI chạy pipeline Bronze/Silver/Gold và sync hàng ngày
 │   ├── web-ops/               Giao diện vận hành (React + Vite)
 │   └── web-terminal/          Giao diện phân tích (React + Vite)
-├── config/                    Cấu hình đường dẫn kho dữ liệu (paths.py)
+├── config/                    Cấu hình đường dẫn Lakehouse (paths.py)
 ├── dags/                      Các DAG Apache Airflow
 ├── docker/                    Docker Compose và unit/script systemd cho VM
 ├── src/

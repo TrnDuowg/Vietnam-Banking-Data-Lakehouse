@@ -9,6 +9,7 @@ import { ThemeProvider } from './context/ThemeContext'
 import { useCockpitFilterStore } from './context/useCockpitFilterStore'
 import { CockpitErrorBoundary } from './components/CockpitErrorBoundary'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal'
+import { AboutFeedbackModal } from './components/AboutFeedbackModal'
 import { ENABLE_GRAPH_EXPLORER } from './config/features'
 
 const LandingPage = lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })))
@@ -267,6 +268,7 @@ export function App() {
   }, [])
 
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
+  const [isAboutOpen, setIsAboutOpen] = useState(false)
 
   useEffect(() => {
     const handleGlobalShortcuts = (e: KeyboardEvent) => {
@@ -315,8 +317,13 @@ export function App() {
             onLaunchTerminal={() => handleTabChange('overview')}
             onExploreFinancials={() => handleTabChange('financials')}
             onExploreNews={() => handleTabChange('news')}
+            onOpenAboutFeedback={() => setIsAboutOpen(true)}
           />
         </Suspense>
+        <AboutFeedbackModal
+          isOpen={isAboutOpen}
+          onClose={() => setIsAboutOpen(false)}
+        />
       </ThemeProvider>
     )
   }
@@ -349,12 +356,18 @@ export function App() {
               onNavigateToSymbol={handleContextAwareSelectSymbol}
               onNavigateToTab={(tab) => handleTabChange(tab as TabId)}
               onOpenShortcuts={() => setIsShortcutsOpen(true)}
+              onOpenAboutFeedback={() => setIsAboutOpen(true)}
             />
           </CockpitErrorBoundary>
 
           <KeyboardShortcutsModal
             isOpen={isShortcutsOpen}
             onClose={() => setIsShortcutsOpen(false)}
+          />
+
+          <AboutFeedbackModal
+            isOpen={isAboutOpen}
+            onClose={() => setIsAboutOpen(false)}
           />
 
           {/* Scrollable Page Body - Cockpit Density 8-10 */}

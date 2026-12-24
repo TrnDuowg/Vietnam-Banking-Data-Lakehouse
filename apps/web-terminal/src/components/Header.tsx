@@ -4,7 +4,8 @@ import {
   Bell,
   Clock,
   ArrowLeft,
-  HelpCircle
+  HelpCircle,
+  MessageSquareText
 } from 'lucide-react'
 import { useCockpitFilterStore } from '../context/useCockpitFilterStore'
 import { useSectorPulse } from '../queries/useMarketData'
@@ -21,6 +22,7 @@ interface HeaderProps {
   onNavigateToSymbol?: (symbol: string) => void
   onNavigateToTab?: (tab: string) => void
   onOpenShortcuts?: () => void
+  onOpenAboutFeedback?: () => void
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -29,7 +31,8 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigateBack,
   onNavigateToSymbol,
   onNavigateToTab,
-  onOpenShortcuts
+  onOpenShortcuts,
+  onOpenAboutFeedback
 }) => {
   const drillThroughContext = useCockpitFilterStore((state) => state.drillThroughContext)
   const clearDrillThrough = useCockpitFilterStore((state) => state.clearDrillThrough)
@@ -181,6 +184,18 @@ export const Header: React.FC<HeaderProps> = ({
             />
           ) : null}
         </button>
+
+        {onOpenAboutFeedback && (
+          <button
+            type="button"
+            onClick={onOpenAboutFeedback}
+            aria-label="Mở thông tin tác giả, liên hệ và góp ý"
+            className="p-1.5 rounded-[3px] bg-[var(--bg-surface-subtle)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border-hairline)] cursor-pointer shrink-0"
+            title="Tác giả, liên hệ & góp ý"
+          >
+            <MessageSquareText className="w-3.5 h-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+          </button>
+        )}
 
         {onOpenShortcuts && (
           <button

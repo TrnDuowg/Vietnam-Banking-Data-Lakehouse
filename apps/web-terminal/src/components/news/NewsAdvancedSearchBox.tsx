@@ -108,7 +108,7 @@ export const NewsAdvancedSearchBox: React.FC<NewsAdvancedSearchBoxProps> = ({
           <span>Lọc tự động chuyên đề HĐQT, Tổng giám đốc, bổ nhiệm và ĐHĐCĐ thường niên.</span>
         )}
         {searchMode === 'all' && (
-          <span>Quét toàn bộ kho dữ liệu tin tức ngành ngân hàng.</span>
+          <span>Quét toàn bộ dữ liệu tin tức ngành ngân hàng trong Lakehouse.</span>
         )}
       </div>
     </div>

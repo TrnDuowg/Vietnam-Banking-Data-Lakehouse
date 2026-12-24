@@ -13,14 +13,27 @@ import {
   FlaskConical,
   Terminal,
   CheckCircle2,
+  ExternalLink,
+  GitBranch,
+  Mail,
+  MessageSquareText,
 } from 'lucide-react'
 
 import { BrandLogo } from './BrandLogo'
+import {
+  AUTHOR_CONTEXT,
+  AUTHOR_EMAIL,
+  AUTHOR_HANDLE,
+  AUTHOR_NAME,
+  FEEDBACK_FORM_URL,
+  PROJECT_GITHUB_URL,
+} from '../config/features'
 
 interface LandingPageProps {
   onLaunchTerminal: () => void
   onExploreFinancials: () => void
   onExploreNews: () => void
+  onOpenAboutFeedback?: () => void
 }
 
 const MEDALLION_STAGES = [
@@ -57,6 +70,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onLaunchTerminal,
   onExploreFinancials,
   onExploreNews,
+  onOpenAboutFeedback,
 }) => {
   return (
     <div className="min-h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans selection:bg-[var(--accent-tangerine)]/25 selection:text-[var(--accent-tangerine)]">
@@ -123,14 +137,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
 
               <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.1] text-balance">
-                Kho dữ liệu &amp; kiểm định thống kê{' '}
+                Data Lakehouse &amp; kiểm định thống kê{' '}
                 <span className="text-[var(--accent-tangerine)] block sm:inline">
                   27 ngân hàng Việt Nam
                 </span>
               </h1>
 
               <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-[60ch] leading-relaxed font-normal">
-                Dự án gom chuỗi thời gian giá theo nhiều khung, báo cáo dạng bảng, tin tức đã gắn nhãn và chỉ báo vĩ mô vào cùng một kho Parquet + DuckDB. Trên nền dữ liệu đó, hệ thống chạy kiểm định giả thuyết thống kê cho{' '}
+                Dự án gom chuỗi thời gian giá theo nhiều khung, báo cáo dạng bảng, tin tức đã gắn nhãn và chỉ báo vĩ mô trên một nền tảng Data Lakehouse (Parquet + DuckDB). Trên nền dữ liệu đó, hệ thống chạy kiểm định giả thuyết thống kê cho{' '}
                 <strong className="text-[var(--text-primary)] font-mono-tabular">65 mô hình</strong> và phục vụ truy vấn trực tiếp qua API.
               </p>
 
@@ -328,7 +342,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               6 trang chức năng
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
-              Mỗi trang đọc cùng một kho dữ liệu chung: tổng quan toàn bộ 27 mã, biểu đồ chuỗi thời gian, so sánh tương quan giữa các mã, bảng số liệu theo kỳ, kiểm định 65 mô hình và dòng tin đã phân loại.
+              Mỗi trang đọc cùng một hệ thống Data Lakehouse: tổng quan toàn bộ 27 mã, biểu đồ chuỗi thời gian, so sánh tương quan giữa các mã, bảng số liệu theo kỳ, kiểm định 65 mô hình và dòng tin đã phân loại.
             </p>
           </div>
 
@@ -533,17 +547,85 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </section>
 
       {/* 7. FOOTER */}
-      <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-7 text-xs font-mono-tabular text-[var(--text-secondary)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-2">
-            <BrandLogo className="w-4 h-4 text-[var(--text-primary)]" />
-            <span className="font-semibold text-[var(--text-primary)]">VN Bank Lakehouse</span>
-            <span>·</span>
-            <span>Kho dữ liệu ngân hàng Việt Nam</span>
+      <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] py-9 text-xs text-[var(--text-secondary)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-6">
+          {/* Column 1: Brand & Academic Disclaimer */}
+          <div className="md:col-span-5 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2 font-mono-tabular">
+              <BrandLogo className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
+              <span className="font-semibold text-[var(--text-primary)]">VN Bank Lakehouse</span>
+              <span>·</span>
+              <span>Data Lakehouse ngành ngân hàng Việt Nam</span>
+            </div>
+            <p className="text-[11px] leading-relaxed text-[var(--text-muted)] max-w-md">
+              Dữ liệu và kết quả kiểm định phục vụ mục đích nghiên cứu học thuật và phân tích kỹ thuật, không phải khuyến nghị đầu tư tài chính.
+            </p>
           </div>
 
-          <div className="text-[11px] text-center sm:text-right">
-            Xây dựng trên DuckDB, MinIO S3, PySpark và React 19.
+          {/* Column 2: Author & Stack */}
+          <div className="md:col-span-4 space-y-2">
+            <div className="text-[10px] font-mono-tabular uppercase tracking-wider font-bold text-[var(--text-muted)]">
+              Tác giả &amp; Mã nguồn
+            </div>
+            <div className="text-xs text-[var(--text-primary)] font-semibold">
+              {AUTHOR_NAME}{' '}
+              <span className="font-mono-tabular font-normal text-[var(--text-secondary)]">
+                ({AUTHOR_HANDLE}) · {AUTHOR_CONTEXT}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono-tabular">
+              <a
+                href={PROJECT_GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-tangerine)] transition-colors"
+              >
+                <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>GitHub Repository</span>
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </a>
+              <span className="text-[var(--text-muted)]">·</span>
+              <span className="text-[var(--text-muted)]">DuckDB · MinIO S3 · PySpark · React 19</span>
+            </div>
+          </div>
+
+          {/* Column 3: Contact & Feedback */}
+          <div className="md:col-span-3 space-y-2">
+            <div className="text-[10px] font-mono-tabular uppercase tracking-wider font-bold text-[var(--text-muted)]">
+              Liên hệ &amp; Góp ý
+            </div>
+            <div className="space-y-1.5 font-mono-tabular text-[11px]">
+              <div>
+                <a
+                  href={`mailto:${AUTHOR_EMAIL}`}
+                  className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-tangerine)] transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{AUTHOR_EMAIL}</span>
+                </a>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <a
+                  href={FEEDBACK_FORM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] bg-[var(--accent-tangerine)]/12 border border-[var(--accent-tangerine)]/35 text-[var(--accent-tangerine)] hover:bg-[var(--accent-tangerine)] hover:text-white dark:hover:text-[#090d11] font-semibold transition-colors"
+                >
+                  <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Góp ý qua Google Form</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </a>
+                {onOpenAboutFeedback && (
+                  <button
+                    type="button"
+                    onClick={onOpenAboutFeedback}
+                    className="inline-flex items-center px-2.5 py-1 rounded-[3px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                  >
+                    Xem thông tin &amp; liên hệ
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </footer>
