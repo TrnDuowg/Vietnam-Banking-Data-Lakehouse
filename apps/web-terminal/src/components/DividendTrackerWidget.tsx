@@ -24,8 +24,18 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
   onSelectSymbol,
 }) => {
   const [searchQuery, setSearchQuery] = useState('')
-  const { data: rankingData, isLoading: rankingLoading, refetch: refetchRanking } = useDividendRanking()
-  const { data: historyData, isLoading: historyLoading } = useBankDividends(selectedSymbol)
+  const {
+    data: rankingData,
+    isLoading: rankingLoading,
+    isError: rankingError,
+    refetch: refetchRanking,
+  } = useDividendRanking()
+  const {
+    data: historyData,
+    isLoading: historyLoading,
+    isError: historyError,
+    refetch: refetchHistory,
+  } = useBankDividends(selectedSymbol)
 
   const rankings = rankingData?.ranking || []
   const history = historyData?.history || []
@@ -169,6 +179,19 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                 <div className="py-20 text-center text-xs text-slate-500">
                   Đang tải bảng xếp hạng cổ tức...
                 </div>
+              ) : rankingError ? (
+                <div className="py-16 text-center text-xs space-y-2">
+                  <div className="font-bold text-rose-700 dark:text-rose-400">
+                    Không thể tải bảng xếp hạng cổ tức.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void refetchRanking()}
+                    className="px-3 py-1 rounded-[2px] border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
+                  >
+                    Thử lại
+                  </button>
+                </div>
               ) : filteredRankings.length === 0 ? (
                 <div className="py-16 text-center text-xs text-slate-500">
                   Không tìm thấy ngân hàng phù hợp với từ khóa "{searchQuery}".
@@ -282,6 +305,19 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
               {historyLoading ? (
                 <div className="py-20 text-center text-xs text-slate-500">
                   Đang tải lịch sử chi trả {selectedSymbol}...
+                </div>
+              ) : historyError ? (
+                <div className="py-16 text-center text-xs space-y-2">
+                  <div className="font-bold text-rose-700 dark:text-rose-400">
+                    Không thể tải lịch sử cổ tức {selectedSymbol}.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void refetchHistory()}
+                    className="px-3 py-1 rounded-[2px] border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
+                  >
+                    Thử lại
+                  </button>
                 </div>
               ) : history.length === 0 ? (
                 <div className="py-14 text-center text-xs space-y-3 px-4">

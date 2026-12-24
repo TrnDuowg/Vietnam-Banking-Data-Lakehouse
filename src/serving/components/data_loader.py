@@ -1036,20 +1036,53 @@ def load_financial_statements_pivot(
     return pivot
 
 
+def _table_exists(client: DuckDBServingClient, schema_name: str, table_name: str) -> bool:
+    """Kiểm tra bảng DuckDB có tồn tại không; trả về True với mock client thuần trong unit test."""
+    try:
+        with client.open_readonly_session() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM information_schema.tables WHERE table_schema = ? AND table_name = ? LIMIT 1",
+                [schema_name, table_name],
+            ).fetchone()
+            if row is None:
+                return False
+            if isinstance(row, tuple):
+                return True
+            return True
+    except Exception:
+        return True
+
+
 @cache_data(ttl=300)
 def load_filings_and_audit(symbol: str) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """Nạp danh mục hồ sơ công bố PDF và ý kiến kiểm toán độc lập VSA."""
     client = get_duckdb_client()
-    query_filings = """
-    SELECT dedup_key AS file_id, fiscal_year, report_period,
-           ir_category_raw AS report_type, original_filename AS file_name,
-           file_size_bytes, sha256_checksum, source_name AS source_portal, source_url,
-           page_count AS total_pages, filing_year, published_date AS filing_date
-    FROM bronze.ir_filings_metadata
-    WHERE ticker = ?
-    ORDER BY fiscal_year DESC, published_date DESC
-    LIMIT 50
-    """
+    if _table_exists(client, "bronze", "ir_filings_metadata"):
+        query_filings = """
+        SELECT dedup_key AS file_id, fiscal_year, report_period,
+               ir_category_raw AS report_type, original_filename AS file_name,
+               file_size_bytes, sha256_checksum, source_name AS source_portal, source_url,
+               page_count AS total_pages, filing_year, published_date AS filing_date
+        FROM bronze.ir_filings_metadata
+        WHERE ticker = ?
+        ORDER BY fiscal_year DESC, published_date DESC
+        LIMIT 50
+        """
+    else:
+        query_filings = """
+        SELECT file_id, fiscal_year, report_period,
+               doc_type AS report_type, file_name,
+               CAST(NULL AS BIGINT) AS file_size_bytes,
+               REPLACE(file_id, 'sha256:', '') AS sha256_checksum,
+               CAST(NULL AS VARCHAR) AS source_portal,
+               CAST(NULL AS VARCHAR) AS source_url,
+               total_pages, fiscal_year AS filing_year,
+               CAST(updated_at AS VARCHAR) AS filing_date
+        FROM silver.filing_governance_summary
+        WHERE symbol = ?
+        ORDER BY fiscal_year DESC
+        LIMIT 50
+        """
     df_filings = client.query(query_filings, params=[symbol])
 
     query_audit = """
@@ -1071,19 +1104,46 @@ def load_filings_and_audit(symbol: str) -> Tuple[pd.DataFrame, pd.DataFrame]:
 @cache_data(ttl=300)
 def load_bank_filings(symbol: str, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
     """Truy vấn danh mục hồ sơ tệp PDF BCTC và ý kiến kiểm toán thực tế từ DuckDB Lakehouse."""
-    query = """
-    SELECT m.dedup_key AS file_id, m.fiscal_year as year, m.report_period, m.original_filename AS file_name,
-           m.file_size_bytes, m.sha256_checksum, m.published_date AS filing_date, m.source_url,
-           g.auditor_name AS auditor_name,
-           g.audit_opinion_type AS audit_opinion_type,
-           g.audit_opinion_snippet, g.total_pages AS ocr_pages_count
-    FROM bronze.ir_filings_metadata m
-    LEFT JOIN silver.filing_governance_summary g ON m.dedup_key = g.file_id
-    WHERE m.ticker = ?
-    ORDER BY m.fiscal_year DESC, m.published_date DESC
-    LIMIT ? OFFSET ?
-    """
     client = get_duckdb_client()
+    if _table_exists(client, "bronze", "ir_filings_metadata"):
+        query = """
+        SELECT g.file_id AS file_id,
+               COALESCE(m.fiscal_year, g.fiscal_year) AS year,
+               COALESCE(m.report_period, g.report_period) AS report_period,
+               COALESCE(m.original_filename, g.file_name) AS file_name,
+               m.file_size_bytes,
+               COALESCE(m.sha256_checksum, REPLACE(g.file_id, 'sha256:', '')) AS sha256_checksum,
+               m.published_date AS filing_date,
+               m.source_url,
+               g.auditor_name AS auditor_name,
+               g.audit_opinion_type AS audit_opinion_type,
+               g.audit_opinion_snippet,
+               g.total_pages AS ocr_pages_count
+        FROM silver.filing_governance_summary g
+        LEFT JOIN bronze.ir_filings_metadata m ON g.file_id = m.ingestion_id
+        WHERE g.symbol = ?
+        ORDER BY COALESCE(m.fiscal_year, g.fiscal_year) DESC, m.published_date DESC NULLS LAST
+        LIMIT ? OFFSET ?
+        """
+    else:
+        query = """
+        SELECT g.file_id AS file_id,
+               g.fiscal_year AS year,
+               g.report_period AS report_period,
+               g.file_name AS file_name,
+               CAST(NULL AS BIGINT) AS file_size_bytes,
+               REPLACE(g.file_id, 'sha256:', '') AS sha256_checksum,
+               CAST(g.updated_at AS VARCHAR) AS filing_date,
+               CAST(NULL AS VARCHAR) AS source_url,
+               g.auditor_name AS auditor_name,
+               g.audit_opinion_type AS audit_opinion_type,
+               g.audit_opinion_snippet,
+               g.total_pages AS ocr_pages_count
+        FROM silver.filing_governance_summary g
+        WHERE g.symbol = ?
+        ORDER BY g.fiscal_year DESC, g.updated_at DESC NULLS LAST
+        LIMIT ? OFFSET ?
+        """
     df = client.query(query, params=[symbol, limit, offset])
     rows = df.replace({np.nan: None}).to_dict(orient="records") if not df.empty else []
 
@@ -1944,26 +2004,42 @@ def _load_related_ir_filings(client: DuckDBServingClient, symbol: str, ref_date_
     if not clean_sym or clean_sym not in ALL_BANK_SYMBOLS:
         return []
 
-    sql = """
-    SELECT
-        g.file_id AS filing_id,
-        g.symbol AS symbol,
-        COALESCE(NULLIF(TRIM(b.announcement_title), ''), b.original_filename, g.file_name) AS title,
-        COALESCE(CAST(b.published_date AS VARCHAR), CAST(g.fiscal_year AS VARCHAR) || '-' || g.report_period) AS publish_date,
-        COALESCE(g.filing_category, g.doc_type, 'IR_FILING') AS category_code,
-        b.source_url AS source_url
-    FROM gold.fact_ir_filings g
-    LEFT JOIN bronze.ir_filings_metadata b
-      ON g.file_id = b.ingestion_id OR REPLACE(g.file_id, 'sha256:', '') = b.dedup_key
-    WHERE g.symbol = ?
-    ORDER BY
-        CASE WHEN b.published_date IS NOT NULL AND TRY_CAST(? AS DATE) IS NOT NULL
-             THEN ABS(DATE_DIFF('day', CAST(b.published_date AS DATE), TRY_CAST(? AS DATE)))
-             ELSE 999999 END ASC,
-        g.fiscal_year DESC
-    LIMIT 3
-    """
-    df = client.query(sql, params=[clean_sym, ref_date_str, ref_date_str])
+    if _table_exists(client, "bronze", "ir_filings_metadata"):
+        sql = """
+        SELECT
+            g.file_id AS filing_id,
+            g.symbol AS symbol,
+            COALESCE(NULLIF(TRIM(b.announcement_title), ''), b.original_filename, g.file_name) AS title,
+            COALESCE(CAST(b.published_date AS VARCHAR), CAST(g.fiscal_year AS VARCHAR) || '-' || g.report_period) AS publish_date,
+            COALESCE(g.filing_category, g.doc_type, 'IR_FILING') AS category_code,
+            b.source_url AS source_url
+        FROM gold.fact_ir_filings g
+        LEFT JOIN bronze.ir_filings_metadata b
+          ON g.file_id = b.ingestion_id OR REPLACE(g.file_id, 'sha256:', '') = b.dedup_key
+        WHERE g.symbol = ?
+        ORDER BY
+            CASE WHEN b.published_date IS NOT NULL AND TRY_CAST(? AS DATE) IS NOT NULL
+                 THEN ABS(DATE_DIFF('day', CAST(b.published_date AS DATE), TRY_CAST(? AS DATE)))
+                 ELSE 999999 END ASC,
+            g.fiscal_year DESC
+        LIMIT 3
+        """
+        df = client.query(sql, params=[clean_sym, ref_date_str, ref_date_str])
+    else:
+        sql = """
+        SELECT
+            g.file_id AS filing_id,
+            g.symbol AS symbol,
+            g.file_name AS title,
+            CAST(g.fiscal_year AS VARCHAR) || '-' || COALESCE(g.report_period, 'ANNUAL') AS publish_date,
+            COALESCE(g.filing_category, g.doc_type, 'IR_FILING') AS category_code,
+            CAST(NULL AS VARCHAR) AS source_url
+        FROM gold.fact_ir_filings g
+        WHERE g.symbol = ?
+        ORDER BY g.fiscal_year DESC
+        LIMIT 3
+        """
+        df = client.query(sql, params=[clean_sym])
     if df.empty:
         return []
 

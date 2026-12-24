@@ -264,6 +264,49 @@ describe('feat-016: Sub-Pages UX & Micro-Interactions TDD Suite', () => {
       fireEvent.click(screen.getByRole('button', { name: /Common-Size/i }))
       expect(screen.getByText(/Chuẩn hóa theo tỷ trọng % trên Tổng Tài Sản/i)).toBeInTheDocument()
     })
+
+    it('cô lập lỗi tải Hồ sơ PDF & Kiểm toán trong tabpanel thay vì đánh sập tab Lịch sử Cổ tức', async () => {
+      vi.spyOn(api, 'getLeaderboard').mockResolvedValue([])
+      vi.spyOn(api, 'getFinancialRatiosHistory').mockResolvedValue({ symbol: 'VCB', count: 0, ratios: [] })
+      vi.spyOn(api, 'getFinancialStatementsPivot').mockResolvedValue({
+        symbol: 'VCB',
+        report_type: 'BS',
+        period_type: 'QUARTERLY',
+        periods: [],
+        rows: [],
+      })
+      vi.spyOn(api, 'getBankAuditLineage').mockResolvedValue({
+        symbol: 'VCB',
+        total_ocr_pages: 100,
+        latest_auditor: 'PwC',
+        latest_opinion: 'UNQUALIFIED',
+        latest_fiscal_year: 2025,
+        camels_traces: [],
+        filing_traces: [],
+      })
+      vi.spyOn(api, 'getBankFilings').mockRejectedValue(new Error('500 Internal Server Error'))
+      vi.spyOn(api, 'getDividendRanking').mockResolvedValue({ count: 1, ranking: [{ symbol: 'VCB', bank_name: 'Vietcombank', latest_year: 2025, latest_cash_rate: 0, latest_stock_rate: 18.1, total_rate: 18.1, history_count: 5 }] })
+      vi.spyOn(api, 'getBankDividends').mockResolvedValue({ symbol: 'VCB', count: 1, history: [{ year: 2025, cash_rate: null, stock_rate: 18.1, total_rate: 18.1, filing_name: 'VCB_2025.pdf', filing_category: 'AGM_RESOLUTION' }] })
+
+      const strictClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, throwOnError: true } },
+      })
+
+      render(
+        <QueryClientProvider client={strictClient}>
+          <FinancialStatementsPage initialSymbol="VCB" />
+        </QueryClientProvider>
+      )
+
+      fireEvent.click(screen.getByRole('tab', { name: /Hồ sơ PDF & Kiểm toán/i }))
+      expect(await screen.findByText(/Không thể tải danh mục hồ sơ PDF/i)).toBeInTheDocument()
+
+      // Thanh tab phải còn nguyên và chuyển sang Lịch sử Cổ tức hoạt động bình thường
+      const dividendsTab = screen.getByRole('tab', { name: /Lịch sử Cổ tức/i })
+      expect(dividendsTab).toBeInTheDocument()
+      fireEvent.click(dividendsTab)
+      expect(await screen.findByText(/Lịch Sử Cổ Tức VCB/i)).toBeInTheDocument()
+    })
   })
 
   describe('3. NewsTaxonomyBar Reduced-Motion Safe Scroll & Roving Tabindex', () => {

@@ -37,6 +37,7 @@ export function useBankFilings(symbol: string, limit = 20, enabled = true) {
     queryFn: () => api.getBankFilings(symbol, limit),
     enabled: isBankSymbol(symbol) && enabled,
     placeholderData: keepPreviousData,
+    throwOnError: false,
   })
 }
 
@@ -46,6 +47,7 @@ export function useDividendRanking(enabled = true) {
     queryFn: () => api.getDividendRanking(),
     staleTime: 10 * 60 * 1000,
     enabled,
+    throwOnError: false,
   })
 }
 
@@ -56,6 +58,7 @@ export function useBankDividends(symbol: string) {
     staleTime: 10 * 60 * 1000,
     enabled: isBankSymbol(symbol),
     placeholderData: keepPreviousData,
+    throwOnError: false,
   })
 }
 

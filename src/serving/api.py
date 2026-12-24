@@ -9,6 +9,7 @@ Hợp đồng kỹ thuật:
 
 import os
 import sys
+import re
 import hmac
 import asyncio
 import logging
@@ -115,6 +116,17 @@ app.state.limiter = limiter
 logger = logging.getLogger(__name__)
 
 
+def _resolve_allowed_cors_origin(request: Request) -> Optional[str]:
+    origin = (request.headers.get("origin") or "").strip()
+    if not origin:
+        return None
+    if origin in ALLOWED_ORIGINS:
+        return origin
+    if _CORS_ORIGIN_REGEX and re.match(_CORS_ORIGIN_REGEX, origin):
+        return origin
+    return None
+
+
 def _problem_response(
     request: Request,
     status_code: int,
@@ -133,11 +145,17 @@ def _problem_response(
         timestamp=datetime.now(timezone.utc).isoformat(),
         fieldErrors=field_errors,
     )
-    return JSONResponse(
+    resp = JSONResponse(
         status_code=status_code,
         content=problem.model_dump(exclude_none=True),
         media_type="application/problem+json",
     )
+    allowed_origin = _resolve_allowed_cors_origin(request)
+    if allowed_origin:
+        resp.headers["Access-Control-Allow-Origin"] = allowed_origin
+        resp.headers["Access-Control-Allow-Credentials"] = "true"
+        resp.headers["Vary"] = "Origin"
+    return resp
 
 
 @app.exception_handler(RateLimitExceeded)

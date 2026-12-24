@@ -811,3 +811,20 @@ def test_tiered_rate_limits_enforced_on_heavy_endpoints():
     res_429_news = client.get("/api/news?limit=5", headers=news_headers)
     assert res_429_news.status_code == 429
     assert res_429_news.json().get("code") == "RATE_LIMIT_EXCEEDED"
+
+
+def test_unhandled_500_response_includes_cors_headers():
+    """Verify unexpected 500 errors preserve Access-Control-Allow-Origin for allowed origins."""
+    from unittest.mock import patch
+    from fastapi.testclient import TestClient
+    from src.serving.api import app
+
+    no_raise_client = TestClient(app, raise_server_exceptions=False)
+    with patch("src.serving.routers.financials.load_bank_filings", side_effect=RuntimeError("boom")):
+        res = no_raise_client.get(
+            "/api/financials/filings/TCB?limit=5",
+            headers={"Origin": "http://localhost:5173"},
+        )
+    assert res.status_code == 500
+    assert res.json().get("code") == "INTERNAL_SERVER_ERROR"
+    assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"

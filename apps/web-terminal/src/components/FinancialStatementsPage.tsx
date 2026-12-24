@@ -12,6 +12,7 @@ import {
 import {
   ALL_BANK_SYMBOLS,
   getFinancialsExportXlsxUrl,
+  isBankSymbol,
 } from '../api'
 import type { FinancialStatementRowItem } from '../api'
 import {
@@ -95,17 +96,22 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
   )
 
   // 4. Nạp hồ sơ PDF kiểm toán thực tế từ Lakehouse - Lazy fetch theo tab Hồ sơ PDF
-  const { data: filingsData, isLoading: filingsLoading } = useBankFilings(
+  const {
+    data: filingsData,
+    isLoading: filingsLoading,
+    isError: filingsError,
+    refetch: refetchFilings,
+  } = useBankFilings(
     selectedSymbol,
     20,
     activeTab === 'PDF_VAULT'
   )
   const filings = filingsData?.filings || []
 
-  // 5. Nạp hồ sơ truy xuất kiểm toán OCR và danh mục cổ tức động từ DB (lazy fetch theo drawer/tab)
+  // 5. Nạp hồ sơ truy xuất kiểm toán OCR và danh mục cổ tức động từ DB
   const { data: lineageData } = useBankAuditLineage(
     selectedSymbol,
-    showLineageDrawer || activeTab === 'PDF_VAULT'
+    isBankSymbol(selectedSymbol)
   )
   const { data: leaderboardData } = useLeaderboard()
   const { data: dividendRankingData } = useDividendRanking(activeTab === 'DIVIDENDS')
@@ -766,6 +772,22 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
           {filingsLoading ? (
             <div className="py-12 text-center text-slate-500 dark:text-[var(--text-secondary)] text-xs font-mono">
               Đang tải danh sách hồ sơ...
+            </div>
+          ) : filingsError ? (
+            <div className="py-10 px-4 text-center space-y-2.5 font-mono">
+              <div className="text-xs font-bold text-rose-700 dark:text-rose-400">
+                Không thể tải danh mục hồ sơ PDF &amp; kiểm toán cho mã {selectedSymbol}.
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Kết nối tới dịch vụ dữ liệu hồ sơ tạm thời gặp sự cố. Các phân hệ khác vẫn hoạt động bình thường.
+              </p>
+              <button
+                type="button"
+                onClick={() => void refetchFilings()}
+                className="inline-flex items-center px-3 py-1.5 rounded-[3px] bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer"
+              >
+                Thử lại
+              </button>
             </div>
           ) : filings.length === 0 ? (
             <div className="py-12 text-center text-slate-500 dark:text-[var(--text-secondary)] text-xs font-mono">

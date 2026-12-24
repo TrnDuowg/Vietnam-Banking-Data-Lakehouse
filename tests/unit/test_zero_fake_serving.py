@@ -207,3 +207,99 @@ def test_invalid_dates_and_rfc7807_error_envelopes():
         assert body_401["status"] == 401
         assert "title" in body_401 and "detail" in body_401 and "instance" in body_401
 
+
+def test_load_bank_filings_joins_silver_and_falls_back_without_bronze():
+    """Verify load_bank_filings works when bronze schema is absent and joins on ingestion_id when bronze exists."""
+    import duckdb
+    from unittest.mock import MagicMock
+    from src.serving.components.data_loader import load_bank_filings, _load_related_ir_filings
+
+    # Case 1: Only silver.filing_governance_summary + gold.fact_ir_filings (mirrors Azure VM)
+    vm_conn = duckdb.connect(":memory:")
+    vm_conn.execute("CREATE SCHEMA silver; CREATE SCHEMA gold;")
+    vm_conn.execute("""
+        CREATE TABLE silver.filing_governance_summary (
+            file_id VARCHAR, symbol VARCHAR, fiscal_year INTEGER, report_period VARCHAR,
+            doc_type VARCHAR, file_name VARCHAR, auditor_name VARCHAR, audit_opinion_type VARCHAR,
+            audit_opinion_snippet VARCHAR, total_pages INTEGER, updated_at TIMESTAMP
+        )
+    """)
+    vm_conn.execute("""
+        INSERT INTO silver.filing_governance_summary VALUES (
+            'sha256:abcdef1234567890abcdef1234567890', 'VCB', 2025, 'ANNUAL',
+            'AUDITED_FS', 'VCB_2025_BCTC.pdf', 'PwC', 'UNQUALIFIED',
+            'BCTC phan anh trung thuc va hop ly', 112, TIMESTAMP '2026-04-15 10:00:00'
+        )
+    """)
+    vm_conn.execute("""
+        CREATE TABLE gold.fact_ir_filings (
+            file_id VARCHAR, symbol VARCHAR, fiscal_year INTEGER, report_period VARCHAR,
+            doc_type VARCHAR, filing_category VARCHAR, file_name VARCHAR
+        )
+    """)
+    vm_conn.execute("""
+        INSERT INTO gold.fact_ir_filings VALUES (
+            'sha256:abcdef1234567890abcdef1234567890', 'VCB', 2025, 'ANNUAL',
+            'AUDITED_FS', 'FINANCIAL_STATEMENTS', 'VCB_2025_BCTC.pdf'
+        )
+    """)
+
+    class _FakeSession:
+        def __init__(self, conn):
+            self._conn = conn
+        def __enter__(self):
+            return self._conn
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+    fake_client = MagicMock()
+    fake_client.open_readonly_session.side_effect = lambda: _FakeSession(vm_conn)
+    fake_client.query.side_effect = lambda sql, params=None: (
+        vm_conn.execute(sql, params).df() if params is not None else vm_conn.execute(sql).df()
+    )
+
+    invalidate_all_cache()
+    with patch("src.serving.components.data_loader.get_duckdb_client", return_value=fake_client):
+        rows_no_bronze = load_bank_filings("VCB", limit=5, offset=0)
+    invalidate_all_cache()
+
+    assert len(rows_no_bronze) == 1
+    assert rows_no_bronze[0]["auditor"] == "PwC"
+    assert rows_no_bronze[0]["opinion"] == "Chấp nhận toàn phần (Unqualified)"
+    assert rows_no_bronze[0]["ocr_pages_count"] == 112
+    assert rows_no_bronze[0]["sha256"] != "—"
+
+    related = _load_related_ir_filings(fake_client, "VCB", "2026-04-20")
+    assert len(related) == 1
+    assert related[0]["filing_id"] == "sha256:abcdef1234567890abcdef1234567890"
+
+    # Case 2: Add bronze.ir_filings_metadata with dedup_key != sha256:file_id and ingestion_id == file_id
+    vm_conn.execute("CREATE SCHEMA bronze;")
+    vm_conn.execute("""
+        CREATE TABLE bronze.ir_filings_metadata (
+            ingestion_id VARCHAR, dedup_key VARCHAR, ticker VARCHAR, fiscal_year INTEGER,
+            report_period VARCHAR, original_filename VARCHAR, announcement_title VARCHAR,
+            file_size_bytes BIGINT, sha256_checksum VARCHAR, published_date DATE, source_url VARCHAR
+        )
+    """)
+    vm_conn.execute("""
+        INSERT INTO bronze.ir_filings_metadata VALUES (
+            'sha256:abcdef1234567890abcdef1234567890', 'abcdef1234567890abcdef1234567890',
+            'VCB', 2025, 'ANNUAL', 'vcb_2025_audited.pdf', 'BCTC hop nhat 2025',
+            2097152, 'sha256:abcdef1234567890abcdef1234567890', DATE '2026-04-15',
+            'https://example.com/vcb_2025.pdf'
+        )
+    """)
+
+    invalidate_all_cache()
+    with patch("src.serving.components.data_loader.get_duckdb_client", return_value=fake_client):
+        rows_with_bronze = load_bank_filings("VCB", limit=5, offset=0)
+    invalidate_all_cache()
+
+    assert len(rows_with_bronze) == 1
+    assert rows_with_bronze[0]["auditor"] == "PwC"
+    assert rows_with_bronze[0]["opinion"] == "Chấp nhận toàn phần (Unqualified)"
+    assert rows_with_bronze[0]["file_size"] == "2.00 MB"
+    assert rows_with_bronze[0]["source_url"] == "https://example.com/vcb_2025.pdf"
+    vm_conn.close()
+
