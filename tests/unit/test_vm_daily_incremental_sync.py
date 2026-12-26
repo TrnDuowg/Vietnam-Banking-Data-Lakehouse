@@ -164,13 +164,20 @@ def test_strict_news_filter_blocks_leaked_pr_offtopic_and_keeps_real_banking():
     for extra_reject in [
         ("Thêm một phòng chờ đẳng cấp tại Sân bay Quốc tế Đà Nẵng", "Đặc quyền thẻ"),
         ("Chỉ còn 24 giờ để vote tại FChoice Awards 2026: một ngân hàng bứt phá", "Bình chọn"),
+        ("Techcombank được tôn vinh tại ACGS20 và VNCG50 năm 2026", "Giải thưởng"),
+        ("Chủ tịch Tập đoàn Vingroup, Hòa Phát, Techcombank, VPBank học trường đại học nào?", "Đời sống"),
+        ("ACB Golf Invitational 2026: Một năm hiện thực hóa cam kết", "Sự kiện thể thao"),
+        ("Khách hàng may mắn 'đón lộc' hơn 686 triệu đồng từ BIDV", "Trúng thưởng"),
     ]:
         tickers = _detect_bank_tickers_strict(extra_reject[0], "", bank_set)
         assert not _is_banking_relevant(extra_reject[0], extra_reject[1], tickers), f"Should reject: {extra_reject[0]}"
 
     assert _infer_topic_code("Ngân hàng Nhà nước dự kiến bơm thêm 24.500 tỷ đồng", "OMO") == "SBV_MONETARY_POLICY"
     assert _infer_topic_code("Cổ đông SHB đón song hỷ: trả cổ tức bằng cổ phiếu", "") == "EARNINGS_CAPITAL_DIVIDEND"
-    assert _infer_topic_code("ABBank đặt cọc 1.300 tỷ để thuê trụ sở mới", "") == "GOVERNANCE_EXECUTIVE_LEGAL"
+    assert _infer_topic_code("ABBank đặt cọc 1.300 tỷ để thuê trụ sở mới", "Cổ phiếu ABB tăng giá") == "GOVERNANCE_EXECUTIVE_LEGAL"
     assert _infer_topic_code("BIDV mở rộng thanh toán số với Samsung Pay và Garmin Pay", "") == "DIGITAL_RETAIL_ECOSYSTEM"
+    assert _infer_topic_code("Fundiin cùng ngân hàng SinoPac phát triển giải pháp tài chính số", "") == "DIGITAL_RETAIL_ECOSYSTEM"
     assert _infer_topic_code("Vietcombank rao bán nhiều nhà đất để thu hồi nợ", "") == "ASSET_QUALITY_NPL"
     assert _infer_topic_code("NHNN yêu cầu các ngân hàng giảm lãi suất cho vay", "") == "CREDIT_DEPOSIT_RATES"
+    assert "PGB" in _detect_bank_tickers_strict("PG Bank muốn dừng sáp nhập vào HDBank", "", {"PGB", "HDB"})
+    assert "HDB" in _detect_bank_tickers_strict("PG Bank muốn dừng sáp nhập vào HDBank", "", {"PGB", "HDB"})

@@ -76,7 +76,11 @@ _CONSUMER_PR_RE = re.compile(
     r"giáng sinh tại|hoà nhịp cùng nghệ thuật|hòa nhịp cùng nghệ thuật|ra mắt chương trình|"
     r"hộ kinh doanh|chủ hộ kinh doanh|contact center|trải nghiệm thanh toán số|"
     r"chuyến xe ngân hàng|ra mắt thẻ tín dụng|bộ sưu tập thiết kế thẻ|"
-    r"phòng chờ\b.*\bsân bay|fchoice awards|để vote\b|\bbình chọn tại\b)",
+    r"phòng chờ\b.*\bsân bay|fchoice awards|để vote\b|\bbình chọn tại\b|"
+    r"được tôn vinh tại|học trường đại học nào|tốt nghiệp trường|"
+    r"xếp hạng ngân hàng mạnh nhất|mừng sinh nhật|khách hàng may mắn|"
+    r"trúng vàng|tặng vé\b|vé xem\b|cuộc thi sáng tác|tổ chức cuộc thi|"
+    r"hoa hậu|golf invitational|ngày vía thần tài)",
     re.IGNORECASE,
 )
 _CRIME_OFFTOPIC_RE = re.compile(
@@ -130,35 +134,52 @@ BANKING_TITLE_PATTERNS = [
 BANKING_RELEVANCE_PATTERNS = BANKING_TITLE_PATTERNS
 BANK_BRAND_ALIASES = {
     "vietcombank": "VCB",
+    "vietcom bank": "VCB",
     "bidv": "BID",
     "vietinbank": "CTG",
+    "vietin bank": "CTG",
     "techcombank": "TCB",
+    "techcom bank": "TCB",
     "mbbank": "MBB",
+    "mb bank": "MBB",
     "ngân hàng quân đội": "MBB",
     "vpbank": "VPB",
+    "vp bank": "VPB",
     "acb": "ACB",
     "sacombank": "STB",
+    "sacom bank": "STB",
     "hdbank": "HDB",
+    "hd bank": "HDB",
     "shb": "SHB",
     "lpbank": "LPB",
     "lienvietpostbank": "LPB",
     "tpbank": "TPB",
+    "tp bank": "TPB",
     "vib": "VIB",
     "msb": "MSB",
     "ocb": "OCB",
     "seabank": "SSB",
+    "sea bank": "SSB",
     "eximbank": "EIB",
+    "exim bank": "EIB",
     "bac a bank": "BAB",
     "bắc á bank": "BAB",
     "ncb": "NVB",
     "bvbank": "BVB",
+    "bv bank": "BVB",
     "abbank": "ABB",
+    "ab bank": "ABB",
     "nam a bank": "NAB",
     "vietbank": "VBB",
+    "viet bank": "VBB",
     "kienlongbank": "KLB",
+    "kien long bank": "KLB",
     "pgbank": "PGB",
+    "pg bank": "PGB",
     "saigonbank": "SGB",
+    "saigon bank": "SGB",
     "vietabank": "VAB",
+    "viet a bank": "VAB",
 }
 
 
@@ -266,19 +287,21 @@ def _domain_from_url(url: str) -> str:
 
 def _infer_topic_code(title: str, summary: str) -> str:
     t_low = _normalize_live_prefix(title).lower()
-    text = f"{t_low} {summary}".lower()
-    if re.search(r"\b(nợ xấu|thu hồi nợ|trích lập|dự phòng|npl|xử lý nợ|tài sản đảm bảo|phát mại|thu giữ)\b", text):
-        return "ASSET_QUALITY_NPL"
-    if re.search(r"\b(lãi suất cho vay|lãi suất huy động|lãi suất tiết kiệm|room tín dụng|giảm lãi suất|tăng lãi suất)\b", t_low):
-        return "CREDIT_DEPOSIT_RATES"
-    if re.search(r"\b(ngân hàng nhà nước|nhnn|lãi suất điều hành|tỷ giá|tín phiếu|omo|bơm\b.*\btỷ|hút ròng|sbv|fed|fomc|ecb|boj|lạm phát|cpi|chính sách tiền tệ|ngân hàng trung ương|quỹ tín dụng)\b", text):
-        return "SBV_MONETARY_POLICY"
-    if re.search(r"\b(cổ tức|tăng vốn|lợi nhuận|bctc|kết quả kinh doanh|phát hành thêm|esop|mua lại|vay hợp vốn|khối ngoại|tự doanh|cổ phiếu|cổ đông|định giá|p/e|p/b)\b", text):
-        return "EARNINGS_CAPITAL_DIVIDEND"
-    if re.search(r"\b(chủ tịch|tổng giám đốc|hđqt|nhân sự|bổ nhiệm|miễn nhiệm|đhcđ|đhđcđ|giấy phép|văn phòng đại diện|trụ sở|khởi tố|pháp lý|xử phạt|thanh tra|thoái vốn)\b", text):
-        return "GOVERNANCE_EXECUTIVE_LEGAL"
-    if re.search(r"\b(ngân hàng số|e-banking|mobile banking|thanh toán số|samsung pay|garmin pay|apple pay|trí tuệ nhân tạo|chuyển đổi số|vietqr|qr code|napas|fintech|tấn công mạng)\b", text):
-        return "DIGITAL_RETAIL_ECOSYSTEM"
+    s_low = str(summary or "").lower()
+    rules = (
+        ("ASSET_QUALITY_NPL", r"\b(nợ xấu|thu hồi nợ|trích lập|dự phòng|npl|xử lý nợ|tài sản đảm bảo|phát mại|thu giữ|khoản nợ|rao bán)\b"),
+        ("DIGITAL_RETAIL_ECOSYSTEM", r"\b(ngân hàng số|e-banking|mobile banking|thanh toán số|tài chính số|công ty ai|samsung pay|garmin pay|apple pay|trí tuệ nhân tạo|chuyển đổi số|core thẻ|thanh toán trực tuyến|vietqr|qr code|napas|fintech|tấn công mạng)\b"),
+        ("GOVERNANCE_EXECUTIVE_LEGAL", r"\b(chủ tịch|tổng giám đốc|kế toán trưởng|hđqt|nhân sự|bổ nhiệm|miễn nhiệm|thôi việc|đhcđ|đhđcđ|giấy phép|văn phòng đại diện|trụ sở|khởi tố|pháp lý|xử phạt|thanh tra|thoái vốn)\b"),
+        ("CREDIT_DEPOSIT_RATES", r"\b(lãi suất cho vay|lãi suất huy động|lãi suất tiết kiệm|room tín dụng|giảm lãi suất|tăng lãi suất)\b"),
+        ("SBV_MONETARY_POLICY", r"\b(ngân hàng nhà nước|nhnn|lãi suất điều hành|tỷ giá|tín phiếu|omo|bơm\b.*\btỷ|hút ròng|sbv|fed|fomc|ecb|boj|lạm phát|cpi|chính sách tiền tệ|ngân hàng trung ương|quỹ tín dụng|hoán đổi ngoại tệ)\b"),
+        ("EARNINGS_CAPITAL_DIVIDEND", r"\b(cổ tức|tăng vốn|lợi nhuận|bctc|kết quả kinh doanh|phát hành thêm|esop|mua lại|vay hợp vốn|khối ngoại|tự doanh|cổ phiếu|cổ đông|định giá|p/e|p/b)\b"),
+    )
+    for code, pat in rules:
+        if re.search(pat, t_low):
+            return code
+    for code, pat in rules:
+        if re.search(pat, s_low):
+            return code
     return "CREDIT_DEPOSIT_RATES"
 
 
