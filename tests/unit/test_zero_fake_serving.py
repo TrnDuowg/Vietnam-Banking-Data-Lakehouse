@@ -303,3 +303,64 @@ def test_load_bank_filings_joins_silver_and_falls_back_without_bronze():
     assert rows_with_bronze[0]["source_url"] == "https://example.com/vcb_2025.pdf"
     vm_conn.close()
 
+
+def test_load_bank_filings_masks_unqualified_on_resolutions_and_prioritizes_audited_fs():
+    """Verify BOD/AGM resolutions never show 'Unqualified' or 'BCTC Kiểm toán' and audited FS sort first."""
+    import duckdb
+    from unittest.mock import MagicMock
+    from src.serving.components.data_loader import load_bank_filings
+
+    conn = duckdb.connect(":memory:")
+    conn.execute("CREATE SCHEMA silver;")
+    conn.execute("""
+        CREATE TABLE silver.filing_governance_summary (
+            file_id VARCHAR, symbol VARCHAR, fiscal_year INTEGER, report_period VARCHAR,
+            doc_type VARCHAR, filing_category VARCHAR, file_name VARCHAR, auditor_name VARCHAR,
+            audit_opinion_type VARCHAR, audit_opinion_snippet VARCHAR, total_pages INTEGER, updated_at TIMESTAMP
+        )
+    """)
+    conn.execute("""
+        INSERT INTO silver.filing_governance_summary VALUES
+        ('sha256:aaa111222333444', 'TCB', 2026, 'ANNUAL', 'BOD_RESOLUTION', 'PROCEDURAL',
+         'TCB_2026_BOD_RESOLUTION_nq-0530.pdf', 'OTHER', 'UNQUALIFIED', 'Mau CBTT', 4, TIMESTAMP '2026-06-01 10:00:00'),
+        ('sha256:bbb111222333444', 'TCB', 2026, 'ANNUAL', 'financial_reports', 'PROCEDURAL',
+         'TCB_2026_BCTC_raw.pdf', 'OTHER', 'UNQUALIFIED', 'Mau CBTT', 50, TIMESTAMP '2026-05-01 10:00:00'),
+        ('sha256:ccc111222333444', 'TCB', 2023, 'ANNUAL', 'financial_reports', 'OTHER',
+         'BCTC_ANNUAL_TCB_2023_CONSOLIDATED.pdf', 'Ernst & Young', 'UNQUALIFIED', 'phan anh trung thuc va hop ly', 120, TIMESTAMP '2024-03-30 10:00:00')
+    """)
+
+    class _FakeSession:
+        def __enter__(self):
+            return conn
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+    fake_client = MagicMock()
+    fake_client.open_readonly_session.side_effect = lambda: _FakeSession()
+    fake_client.query.side_effect = lambda sql, params=None: (
+        conn.execute(sql, params).df() if params is not None else conn.execute(sql).df()
+    )
+
+    invalidate_all_cache()
+    with patch("src.serving.components.data_loader.get_duckdb_client", return_value=fake_client):
+        rows = load_bank_filings("TCB", limit=10, offset=0)
+    invalidate_all_cache()
+    conn.close()
+
+    assert len(rows) == 3
+    # 1. Audited FS with recognized auditor must sort first despite older year
+    assert rows[0]["file_id"] == "sha256:ccc111222333444"
+    assert rows[0]["auditor"] == "Ernst & Young"
+    assert rows[0]["opinion"] == "Chấp nhận toàn phần (Unqualified)"
+    assert rows[0]["period"] == "BCTC Kiểm toán Hợp nhất 2023"
+
+    # 2. Financial report without recognized auditor must NOT claim Unqualified
+    assert rows[1]["file_id"] == "sha256:bbb111222333444"
+    assert rows[1]["opinion"] == "Chưa xác minh"
+    assert rows[1]["period"] == "Báo cáo tài chính năm 2026"
+
+    # 3. BOD resolution must NOT claim Unqualified or BCTC Kiểm toán
+    assert rows[2]["file_id"] == "sha256:aaa111222333444"
+    assert rows[2]["opinion"] == "Không áp dụng"
+    assert rows[2]["period"] == "Nghị quyết HĐQT 2026"
+

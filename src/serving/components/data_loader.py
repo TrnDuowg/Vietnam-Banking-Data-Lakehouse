@@ -1105,11 +1105,22 @@ def load_filings_and_audit(symbol: str) -> Tuple[pd.DataFrame, pd.DataFrame]:
 def load_bank_filings(symbol: str, limit: int = 20, offset: int = 0) -> List[Dict[str, Any]]:
     """Truy vấn danh mục hồ sơ tệp PDF BCTC và ý kiến kiểm toán thực tế từ DuckDB Lakehouse."""
     client = get_duckdb_client()
+    priority_order = """
+        CASE
+            WHEN LOWER(COALESCE(g.doc_type, '')) IN ('financial_reports', 'audited_fs', 'financial_statements', 'bctc')
+                 AND UPPER(COALESCE(g.auditor_name, '')) NOT IN ('', 'OTHER', 'UNKNOWN', 'UNKNOWN_SCANNED', 'NONE', 'NAN', 'NULL')
+            THEN 0
+            WHEN LOWER(COALESCE(g.doc_type, '')) IN ('financial_reports', 'audited_fs', 'financial_statements', 'bctc')
+            THEN 1
+            ELSE 2
+        END ASC
+    """
     if _table_exists(client, "bronze", "ir_filings_metadata"):
-        query = """
+        query = f"""
         SELECT g.file_id AS file_id,
                COALESCE(m.fiscal_year, g.fiscal_year) AS year,
                COALESCE(m.report_period, g.report_period) AS report_period,
+               g.doc_type AS doc_type,
                COALESCE(m.original_filename, g.file_name) AS file_name,
                m.file_size_bytes,
                COALESCE(m.sha256_checksum, REPLACE(g.file_id, 'sha256:', '')) AS sha256_checksum,
@@ -1122,14 +1133,15 @@ def load_bank_filings(symbol: str, limit: int = 20, offset: int = 0) -> List[Dic
         FROM silver.filing_governance_summary g
         LEFT JOIN bronze.ir_filings_metadata m ON g.file_id = m.ingestion_id
         WHERE g.symbol = ?
-        ORDER BY COALESCE(m.fiscal_year, g.fiscal_year) DESC, m.published_date DESC NULLS LAST
+        ORDER BY {priority_order}, COALESCE(m.fiscal_year, g.fiscal_year) DESC, m.published_date DESC NULLS LAST
         LIMIT ? OFFSET ?
         """
     else:
-        query = """
+        query = f"""
         SELECT g.file_id AS file_id,
                g.fiscal_year AS year,
                g.report_period AS report_period,
+               g.doc_type AS doc_type,
                g.file_name AS file_name,
                CAST(NULL AS BIGINT) AS file_size_bytes,
                REPLACE(g.file_id, 'sha256:', '') AS sha256_checksum,
@@ -1141,11 +1153,45 @@ def load_bank_filings(symbol: str, limit: int = 20, offset: int = 0) -> List[Dic
                g.total_pages AS ocr_pages_count
         FROM silver.filing_governance_summary g
         WHERE g.symbol = ?
-        ORDER BY g.fiscal_year DESC, g.updated_at DESC NULLS LAST
+        ORDER BY {priority_order}, g.fiscal_year DESC, g.updated_at DESC NULLS LAST
         LIMIT ? OFFSET ?
         """
     df = client.query(query, params=[symbol, limit, offset])
     rows = df.replace({np.nan: None}).to_dict(orient="records") if not df.empty else []
+
+    _unknown_auditors = {"", "UNKNOWN_SCANNED", "UNKNOWN", "OTHER", "NONE", "NAN", "NULL"}
+    _fs_doc_types = {"FINANCIAL_REPORTS", "AUDITED_FS", "FINANCIAL_STATEMENTS", "BCTC"}
+    _non_fs_doc_types = {
+        "BOD_RESOLUTION": "Nghị quyết HĐQT",
+        "AGM_RESOLUTION": "Nghị quyết ĐHĐCĐ",
+        "CORPORATE_GOVERNANCE": "Báo cáo quản trị",
+        "ANNUAL_REPORT": "Báo cáo thường niên",
+        "OTHER_REGULATORY_FILING": "Công bố thông tin",
+    }
+    _non_fs_filename_re = re.compile(
+        r"(nghi[-_]quyet|bien[-_]ban|hop[-_]dong|thong[-_]bao|giai[-_]trinh|bo[-_]sung|lam[-_]ro|dinh[-_]chinh|inh[-_]chinh|thuong[-_]nien|quan[-_]tri|ben[-_]vung|chung[-_]quyen|con[-_]dau|giay[-_]phep|phat[-_]hanh|ngay[-_]dang[-_]ky|moi[-_]hop|chao[-_]ban|uy[-_]quyen|nhan[-_]su)",
+        re.IGNORECASE,
+    )
+    _audit_opinion_evidence_re = re.compile(
+        r"(trung\s*thực\s*và\s*hợp\s*lý|trung\s*thuc\s*va\s*hop\s*ly|chấp\s*nhận\s*toàn\s*phần|chap\s*nhan\s*toan\s*phan|present\s+fairly|fairly\s+in\s+all\s+material\s+respects|unqualified\s+opinion)",
+        re.IGNORECASE,
+    )
+
+    def _infer_non_fs_label(doc_type_upper: str, fname: str) -> str:
+        if doc_type_upper in _non_fs_doc_types:
+            return _non_fs_doc_types[doc_type_upper]
+        fl = fname.lower()
+        if "nghi-quyet" in fl or "nghi_quyet" in fl:
+            return "Nghị quyết HĐQT/ĐHĐCĐ"
+        if "thuong-nien" in fl or "thuong_nien" in fl:
+            return "Báo cáo thường niên"
+        if "quan-tri" in fl or "quan_tri" in fl:
+            return "Báo cáo quản trị"
+        if "ben-vung" in fl or "ben_vung" in fl:
+            return "Báo cáo phát triển bền vững"
+        if "thong-bao" in fl or "thong_bao" in fl or "hop-dong" in fl or "hop_dong" in fl:
+            return "Thông báo công bố thông tin"
+        return "Công bố thông tin"
 
     results = []
     for d in rows:
@@ -1162,27 +1208,64 @@ def load_bank_filings(symbol: str, limit: int = 20, offset: int = 0) -> List[Dic
             sha = sha[7:]
         sha_disp = f"{sha[:8]}...{sha[-4:]}" if len(sha) >= 12 else (sha or "—")
 
-        auditor = d.get("auditor_name")
-        if not auditor or str(auditor).strip().upper() in {"UNKNOWN_SCANNED", "UNKNOWN", "OTHER", "NONE", "NAN"}:
-            auditor = "Chưa có thông tin đơn vị kiểm toán"
+        raw_fname = str(d.get("file_name") or "Chưa đặt tên tệp")
+        raw_auditor = str(d.get("auditor_name") or "").strip()
+        has_recognized_auditor = raw_auditor.upper() not in _unknown_auditors
+        auditor = raw_auditor if has_recognized_auditor else "Chưa có thông tin đơn vị kiểm toán"
+
+        raw_doc_type = str(d.get("doc_type") or "").strip().upper()
+        fname_is_non_fs = bool(_non_fs_filename_re.search(raw_fname))
+        is_financial_report = (
+            ((raw_doc_type in _fs_doc_types) or (not raw_doc_type))
+            and not fname_is_non_fs
+        )
+
+        snip = d.get("audit_opinion_snippet")
+        snip_text = str(snip).strip() if snip else ""
+        has_opinion_evidence = bool(snip_text and _audit_opinion_evidence_re.search(snip_text))
 
         raw_opinion = str(d.get("audit_opinion_type") or "").strip().upper()
-        if "UNQUALIFIED" in raw_opinion:
-            opinion_str = "Chấp nhận toàn phần (Unqualified)"
-        elif "QUALIFIED" in raw_opinion:
+        if not is_financial_report:
+            opinion_str = "Không áp dụng"
+        elif "QUALIFIED" in raw_opinion and "UNQUALIFIED" not in raw_opinion:
             opinion_str = "Ý kiến ngoại trừ (Qualified)"
         elif "DISCLAIMER" in raw_opinion:
             opinion_str = "Từ chối đưa ra ý kiến (Disclaimer)"
         elif "ADVERSE" in raw_opinion:
             opinion_str = "Ý kiến trái ngược (Adverse)"
+        elif "UNQUALIFIED" in raw_opinion:
+            opinion_str = (
+                "Chấp nhận toàn phần (Unqualified)"
+                if (has_recognized_auditor and has_opinion_evidence)
+                else "Chưa xác minh"
+            )
         else:
             opinion_str = "Chưa công bố"
 
-        period = d.get("report_period") or "BCTC Kiểm toán Hợp nhất"
-        if period == "ANNUAL":
-            period = f"BCTC Kiểm toán Hợp nhất {d.get('year', '')}"
-        elif str(period).startswith("Q"):
-            period = f"BCTC Soát xét {period}/{d.get('year', '')}"
+        yr = d.get("year", "")
+        period_raw = d.get("report_period") or ""
+        if not is_financial_report:
+            period = f"{_infer_non_fs_label(raw_doc_type, raw_fname)} {yr}".strip()
+        elif period_raw == "ANNUAL" or not period_raw:
+            period = (
+                f"BCTC Kiểm toán Hợp nhất {yr}"
+                if (has_recognized_auditor and has_opinion_evidence)
+                else f"Báo cáo tài chính năm {yr}"
+            )
+        elif period_raw == "SEMI_ANNUAL":
+            period = (
+                f"BCTC Soát xét bán niên {yr}"
+                if (has_recognized_auditor and has_opinion_evidence)
+                else f"BCTC bán niên {yr}"
+            )
+        elif str(period_raw).startswith("Q"):
+            period = (
+                f"BCTC Soát xét {period_raw}/{yr}"
+                if (has_recognized_auditor and has_opinion_evidence)
+                else f"BCTC {period_raw}/{yr}"
+            )
+        else:
+            period = str(period_raw)
 
         filing_date_val = d.get("filing_date")
         date_str = str(filing_date_val) if filing_date_val else "Chưa công bố"
@@ -1191,14 +1274,13 @@ def load_bank_filings(symbol: str, limit: int = 20, offset: int = 0) -> List[Dic
             if len(parts) == 3:
                 date_str = f"{parts[2]}/{parts[1]}/{parts[0]}"
 
-        snip = d.get("audit_opinion_snippet")
-        evidence_snip = str(snip).strip() if snip else None
+        evidence_snip = snip_text if (is_financial_report and has_opinion_evidence) else None
 
         results.append({
             "file_id": str(d.get("file_id")),
             "year": int(d.get("year") or 0),
             "period": str(period),
-            "file_name": str(d.get("file_name") or "Chưa đặt tên tệp"),
+            "file_name": raw_fname,
             "file_size": size_str,
             "sha256": sha_disp,
             "auditor": auditor,
