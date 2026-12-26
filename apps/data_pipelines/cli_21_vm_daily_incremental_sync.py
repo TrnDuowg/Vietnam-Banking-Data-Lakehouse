@@ -65,15 +65,69 @@ NOISE_KEYWORDS = (
     "phòng không",
     "ukraine",
     "crimea",
-    "máy bay",
     "boeing",
-    "sân bay",
     "quả dại",
 )
-BANKING_RELEVANCE_PATTERNS = [
-    re.compile(r"\b(ngân hàng|nhnn|sbv|tctd|lãi suất|tín dụng|tiền gửi|huy động vốn|nợ xấu|npl|trích lập dự phòng|tỷ giá|ngoại hối|thanh khoản|casa|nim|cir|ldr|car|tái cấp vốn|tín phiếu|omo|room tín dụng|basel|lạm phát|chính sách tiền tệ|trái phiếu chính phủ|chứng khoán hóa|tiền tệ|cổ phiếu ngân hàng|ngân hàng số|mobile banking|e-banking|vietqr|napas|thẻ tín dụng|vay mua nhà|cho vay)\b", re.IGNORECASE),
-    re.compile(r"\b(fed|fomc|ecb|boj|cpi)\b", re.IGNORECASE),
+_CONSUMER_PR_RE = re.compile(
+    r"(đặc quyền|khuyến mãi|khuyến mại|mở thẻ nhận|mở thẻ tặng|trúng thưởng|trúng iphone|"
+    r"bốc thăm|voucher|hoàn tiền|cashback|quà tặng|quà tết|bạc ép vỉ|mùa lễ hội|"
+    r"giải thưởng danh giá|vinh danh\b.*\bhạng mục|thương hiệu mạnh|nơi làm việc tốt nhất|"
+    r"tri ân khách hàng|giải chạy|marathon|từ thiện|concert|chương trình âm nhạc|"
+    r"giáng sinh tại|hoà nhịp cùng nghệ thuật|hòa nhịp cùng nghệ thuật|ra mắt chương trình|"
+    r"hộ kinh doanh|chủ hộ kinh doanh|contact center|trải nghiệm thanh toán số|"
+    r"chuyến xe ngân hàng|ra mắt thẻ tín dụng|bộ sưu tập thiết kế thẻ|"
+    r"phòng chờ\b.*\bsân bay|fchoice awards|để vote\b|\bbình chọn tại\b)",
+    re.IGNORECASE,
+)
+_CRIME_OFFTOPIC_RE = re.compile(
+    r"(\bcông an bắt\b|\bán mạng\b|\bbác tin cướp\b|\bcướp ngân hàng\b|\bđối tượng dùng súng\b|"
+    r"\bđối tượng cướp\b|\btạm giam\b|\blừa đảo chuyển tiền\b|\brơi tiền\b|\bchuyển khoản nhầm\b|"
+    r"\btai nạn giao thông\b|\bxổ số\b|\bvietlott\b|\btrúng số\b|\bbóng đá\b|"
+    r"\bshowbiz\b|\bnghệ sĩ\b|\bcasino\b|\bphòng không\b|\bukraine\b|\bcrimea\b|"
+    r"\bmáy bay rơi\b|\bboeing\b|\bquả dại\b)",
+    re.IGNORECASE,
+)
+_LEADERSHIP_EXEMPTION_RE = re.compile(
+    r"\b(chủ tịch|hđqt|tổng giám đốc|nguyên chủ tịch|ban điều hành|thống đốc|phó thống đốc|nhnn|ngân hàng nhà nước|kiểm soát|nghiêm cấm|rửa tiền)\b",
+    re.IGNORECASE,
+)
+_GOLD_CRYPTO_RE = re.compile(
+    r"(\bgiá vàng\b|\bvàng miếng\b|\bsjc\b|\bvàng trong nước\b|\bbitcoin\b|\bcrypto\b|\btiền ảo\b)",
+    re.IGNORECASE,
+)
+_CRYPTO_REGULATORY_EXEMPTION_RE = re.compile(
+    r"\b(nhnn|ngân hàng nhà nước|thống đốc|phó thống đốc|rửa tiền|vamc)\b",
+    re.IGNORECASE,
+)
+_REAL_ESTATE_PROMO_RE = re.compile(
+    r"\b(chào bán shophouse|mở bán căn hộ|bán biệt thự|mở bán chung cư|đất nền)\b",
+    re.IGNORECASE,
+)
+_NPL_SEIZURE_EXEMPTION_RE = re.compile(
+    r"\b(thu giữ|phát mại|thu hồi nợ|xử lý nợ|nợ xấu|khoản nợ|rao bán|đấu giá tài sản|tài sản đảm bảo)\b",
+    re.IGNORECASE,
+)
+_DAILY_FX_TABLE_RE = re.compile(
+    r"\btỷ giá\s+(nhân dân tệ|won|aud|eur|jpy|gbp|bảng anh|đô la|ngoại tệ|yên nhật|bath|baht|ringgit|rupee|frăng)\b.*\b(ngày|hôm nay)\b",
+    re.IGNORECASE,
+)
+_DAILY_DEPOSIT_RATE_TABLE_RE = re.compile(
+    r"(\blãi suất\b.*\bngày\s+\d{1,2}/\d{1,2}\b|\bngày\s+\d{1,2}/\d{1,2},?\s+gửi\s+(dưới|từ)\b|\bgửi\s+(dưới|từ)\b.*\bkỳ hạn\b.*\btại\b|\bquán quân lãi suất\b)",
+    re.IGNORECASE,
+)
+BANKING_TITLE_PATTERNS = [
+    re.compile(
+        r"\b(ngân hàng|nhnn|sbv|tctd|tín dụng|nợ xấu|npl|trích lập dự phòng|tỷ giá usd|"
+        r"thanh khoản|tiền gửi|huy động|lãi suất điều hành|lãi suất cho vay|lãi suất huy động|"
+        r"lãi suất tiết kiệm|lãi suất liên ngân hàng|tái cấp vốn|tín phiếu|omo|room tín dụng|"
+        r"basel|lạm phát|chính sách tiền tệ|trái phiếu chính phủ|chứng khoán hóa|casa|nim|cir|ldr|car|"
+        r"cổ phiếu ngân hàng|cổ đông ngân hàng|ngân hàng số|mobile banking|e-banking|vietqr|napas|"
+        r"quỹ tín dụng|agribank|big\s*4|ngân hàng trung ương|fed|fomc|ecb|boj|cpi)\b",
+        re.IGNORECASE,
+    ),
 ]
+# Keep legacy name exported in case external scripts import it
+BANKING_RELEVANCE_PATTERNS = BANKING_TITLE_PATTERNS
 BANK_BRAND_ALIASES = {
     "vietcombank": "VCB",
     "bidv": "BID",
@@ -136,13 +190,45 @@ def _detect_bank_tickers_strict(title: str, text: str, bank_set: set[str]) -> Li
     return found
 
 
-def _is_banking_relevant(title: str, summary: str, detected_tickers: List[str]) -> bool:
-    low = f"{title} {summary}".lower()
-    if any(nk in low for nk in NOISE_KEYWORDS):
-        return False
-    if detected_tickers:
+def _normalize_title_key(title: str) -> str:
+    cleaned = re.sub(r"[^\w\s]", " ", str(title or "").lower())
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _normalize_live_prefix(text: str) -> str:
+    return re.sub(r"\bTRỰC TIẾP(?=[A-ZÀ-Ỹ])", "TRỰC TIẾP ", str(text or ""))
+
+
+def _classify_noise_reason(title: str, summary: str = "") -> Optional[str]:
+    t = _normalize_live_prefix(title).strip()
+    t_low = t.lower()
+    if _CONSUMER_PR_RE.search(t):
+        return "CONSUMER_PR_MARKETING_NOISE"
+    if _CRIME_OFFTOPIC_RE.search(t) and not _LEADERSHIP_EXEMPTION_RE.search(t):
+        return "CRIME_BLOTTER_NO_FINANCIAL_CONTEXT"
+    if _GOLD_CRYPTO_RE.search(t) and not _CRYPTO_REGULATORY_EXEMPTION_RE.search(t):
+        return "NON_BANKING_ASSET_NOISE"
+    if _REAL_ESTATE_PROMO_RE.search(t) and not _NPL_SEIZURE_EXEMPTION_RE.search(t):
+        return "NON_BANKING_ASSET_NOISE"
+    if _DAILY_FX_TABLE_RE.search(t):
+        return "DAILY_FX_RATE_TABLE_SPAM"
+    if _DAILY_DEPOSIT_RATE_TABLE_RE.search(t):
+        return "DAILY_DEPOSIT_RATE_TABLE_SPAM"
+    if any(p.search(t) for p in BANKING_TITLE_PATTERNS):
+        return None
+    # Note: callers passing no tickers should rely on _is_banking_relevant
+    if any(nk in t_low for nk in NOISE_KEYWORDS) and not _NPL_SEIZURE_EXEMPTION_RE.search(t):
+        return "NOISE_FILTER_CLI21"
+    return "NOT_BANKING_RELATED_CLI21"
+
+
+def _is_banking_relevant(title: str, summary: str, detected_title_tickers: List[str]) -> bool:
+    reason = _classify_noise_reason(title, summary)
+    if reason is None:
         return True
-    return any(p.search(f"{title} {summary}") for p in BANKING_RELEVANCE_PATTERNS)
+    if reason == "NOT_BANKING_RELATED_CLI21" and detected_title_tickers:
+        return True
+    return False
 EXCHANGE_LIMIT_MAP = {
     "HOSE": 0.07,
     "HNX": 0.10,
@@ -179,16 +265,19 @@ def _domain_from_url(url: str) -> str:
 
 
 def _infer_topic_code(title: str, summary: str) -> str:
-    text = f"{title} {summary}".lower()
-    if re.search(r"\b(nợ xấu|trích lập|dự phòng|npl|xử lý nợ|tài sản đảm bảo)\b", text):
+    t_low = _normalize_live_prefix(title).lower()
+    text = f"{t_low} {summary}".lower()
+    if re.search(r"\b(nợ xấu|thu hồi nợ|trích lập|dự phòng|npl|xử lý nợ|tài sản đảm bảo|phát mại|thu giữ)\b", text):
         return "ASSET_QUALITY_NPL"
-    if re.search(r"\b(ngân hàng nhà nước|nhnn|lãi suất điều hành|tỷ giá|tín phiếu|omo|sbv|fed|fomc|lạm phát|cpi|chính sách tiền tệ)\b", text):
+    if re.search(r"\b(lãi suất cho vay|lãi suất huy động|lãi suất tiết kiệm|room tín dụng|giảm lãi suất|tăng lãi suất)\b", t_low):
+        return "CREDIT_DEPOSIT_RATES"
+    if re.search(r"\b(ngân hàng nhà nước|nhnn|lãi suất điều hành|tỷ giá|tín phiếu|omo|bơm\b.*\btỷ|hút ròng|sbv|fed|fomc|ecb|boj|lạm phát|cpi|chính sách tiền tệ|ngân hàng trung ương|quỹ tín dụng)\b", text):
         return "SBV_MONETARY_POLICY"
-    if re.search(r"\b(cổ tức|tăng vốn|lợi nhuận|bctc|kết quả kinh doanh|phát hành thêm|esop)\b", text):
+    if re.search(r"\b(cổ tức|tăng vốn|lợi nhuận|bctc|kết quả kinh doanh|phát hành thêm|esop|mua lại|vay hợp vốn|khối ngoại|tự doanh|cổ phiếu|cổ đông|định giá|p/e|p/b)\b", text):
         return "EARNINGS_CAPITAL_DIVIDEND"
-    if re.search(r"\b(chủ tịch|tổng giám đốc|hđqt|nhân sự|bổ nhiệm|miễn nhiệm|đhcđ|khởi tố|pháp lý)\b", text):
+    if re.search(r"\b(chủ tịch|tổng giám đốc|hđqt|nhân sự|bổ nhiệm|miễn nhiệm|đhcđ|đhđcđ|giấy phép|văn phòng đại diện|trụ sở|khởi tố|pháp lý|xử phạt|thanh tra|thoái vốn)\b", text):
         return "GOVERNANCE_EXECUTIVE_LEGAL"
-    if re.search(r"\b(ngân hàng số|e-banking|mobile banking|thanh toán số|trí tuệ nhân tạo|chuyển đổi số|vietqr|qr code)\b", text):
+    if re.search(r"\b(ngân hàng số|e-banking|mobile banking|thanh toán số|samsung pay|garmin pay|apple pay|trí tuệ nhân tạo|chuyển đổi số|vietqr|qr code|napas|fintech|tấn công mạng)\b", text):
         return "DIGITAL_RETAIL_ECOSYSTEM"
     return "CREDIT_DEPOSIT_RATES"
 
@@ -515,6 +604,7 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
     quar_df = pd.read_parquet(paths["quarantine_news"])
 
     seen_ids = set(silver_df["article_id"].astype(str)).union(set(quar_df["article_id"].astype(str)))
+    seen_titles = {_normalize_title_key(t) for t in silver_df["title"].astype(str) if _normalize_title_key(t)}
     old_gold_len = len(gold_df)
     old_quar_len = len(quar_df)
 
@@ -562,9 +652,8 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
         src_domain = _domain_from_url(url)
         src_name = src_domain.split(".")[0]
         img = str(it.get("image_url") or "")
-        detected = _detect_bank_tickers_strict(title, f"{summary} {content}", bank_set)
-
-        if not _is_banking_relevant(title, summary, detected):
+        title_key = _normalize_title_key(title)
+        if title_key and title_key in seen_titles:
             quar_new.append(
                 {
                     "article_id": aid,
@@ -576,11 +665,36 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
                     "source": src_domain,
                     "image_url": img,
                     "salience_score": 0.1,
-                    "quarantine_reason": "NOT_BANKING_RELATED_CLI21",
+                    "quarantine_reason": "CROSS_SOURCE_DUPLICATE",
                     "quarantined_at": now_str,
                 }
             )
             continue
+
+        title_tickers = _detect_bank_tickers_strict(title, "", bank_set)
+        detected = title_tickers or _detect_bank_tickers_strict(title, summary, bank_set)
+
+        if not _is_banking_relevant(title, summary, title_tickers):
+            q_reason = _classify_noise_reason(title, summary) or "NOT_BANKING_RELATED_CLI21"
+            quar_new.append(
+                {
+                    "article_id": aid,
+                    "symbol": title_tickers[0] if title_tickers else "SECTOR",
+                    "published_at": pub_str,
+                    "title": title,
+                    "summary": summary,
+                    "url": url,
+                    "source": src_domain,
+                    "image_url": img,
+                    "salience_score": 0.1,
+                    "quarantine_reason": q_reason,
+                    "quarantined_at": now_str,
+                }
+            )
+            continue
+
+        if title_key:
+            seen_titles.add(title_key)
 
         primary = detected[0] if detected else "SECTOR"
         inferred = ",".join(detected) if detected else "SECTOR"

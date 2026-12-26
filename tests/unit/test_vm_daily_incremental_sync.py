@@ -99,3 +99,78 @@ def test_integrity_gate_passes_and_catches_regressions_and_nulls(tmp_path: Path)
     res_null = verify_integrity({"duckdb": db_null}, {}, 0, materialize_duckdb=True)
     assert res_null["ok"] is False
     assert any("NULL PKs" in e for e in res_null["errors"])
+
+
+def test_strict_news_filter_blocks_leaked_pr_offtopic_and_keeps_real_banking():
+    from apps.data_pipelines.cli_21_vm_daily_incremental_sync import (
+        _detect_bank_tickers_strict,
+        _infer_topic_code,
+        _is_banking_relevant,
+        _classify_noise_reason,
+    )
+
+    bank_set = {"VCB", "BID", "CTG", "TCB", "MBB", "VPB", "ACB", "STB", "SHB", "TPB", "ABB", "MSB", "NVB"}
+
+    should_reject = [
+        ("Techcom Life ra mắt chương trình đặc quyền 'sống trọn'", "Ưu đãi khách hàng Techcombank"),
+        ("Mastercard vinh danh VPBank ở 14 hạng mục giải thưởng danh giá", "Giải thưởng ngân hàng"),
+        ("Vikki Digital Bank mang đến trải nghiệm thanh toán số đa tiện ích mùa lễ hội", "Ưu đãi mùa lễ hội"),
+        ("Sacombank-SBJ đưa bạc ép vỉ phục vụ nhu cầu quà Tết", "Quà Tết"),
+        ("Giáng sinh tại Techcombank: Khi bản sắc Việt hoà nhịp cùng nghệ thuật", "Sự kiện cuối năm"),
+        ("Khách hàng ACB liên tiếp trúng iPhone 18 Pro Max, hơn nửa tỷ đồng", "Chương trình khuyến mại"),
+        ("MSB ra mắt thẻ tín dụng dành cho chủ hộ kinh doanh", "Gói ưu đãi cho hộ kinh doanh"),
+        ("Với 5 tỷ đồng, CEO công ty quản lý quỹ ưu tiên tới 90% cho một kênh đầu tư", "Chứng khoán, gửi tiết kiệm ngân hàng"),
+        ("Dragon Capital dự báo bất ngờ về chứng khoán năm 2027", "Lãi suất và dòng tiền"),
+        ("VN-Index mất 70 điểm trong tuần, khối ngoại chi hơn 8.000 tỷ đồng mua vào", "Nhóm cổ phiếu ngân hàng điều chỉnh"),
+        ("Ông Đặng Lê Nguyên Vũ chào bán shophouse tại Thành phố Cà phê: Lãi suất 0%", "Hỗ trợ vay"),
+        ("Nga tính vay Trung Quốc 12 tỷ USD xây tuyến đường sắt dài 2.300 km", "Khoản vay nước ngoài"),
+        ("Xử phạt Chứng khoán Capital", "UBCKNN xử phạt"),
+        ("Người Mỹ bất ngờ mạnh tay mua sắm cuối năm", "Tiêu dùng Mỹ"),
+        ("Vàng trong nước đồng loạt đứng giá sau nhịp tăng mạnh", "Giá vàng SJC hôm nay"),
+        ("Bitcoin dự báo đối mặt năm 2027 nhiều thách thức", "Thị trường crypto"),
+        ("Tỷ giá nhân dân tệ ngày 28/2: Tăng tại nhiều ngân hàng", "Cập nhật tỷ giá ngoại tệ"),
+        ("Tỷ giá won Hàn Quốc hôm nay 15/2: Phần lớn giảm", "Tỷ giá ngoại tệ"),
+        ("Ngày 24/12, gửi dưới 1 tỷ đồng kỳ hạn 12 tháng tại MB, VPBank, Techcombank", "So sánh lãi suất gửi tiết kiệm"),
+        ("Lãi suất Agribank ngày 25/12: Gửi kỳ hạn nào được hưởng lãi suất cao nhất?", "Biểu lãi suất ngày"),
+    ]
+    for title, summary in should_reject:
+        tickers = _detect_bank_tickers_strict(title, "", bank_set)
+        assert not _is_banking_relevant(title, summary, tickers), f"Should reject: {title}"
+        assert _classify_noise_reason(title, summary) is not None, f"Expected noise reason for: {title}"
+
+    should_keep = [
+        ("Ngân hàng Nhà nước dự kiến bơm thêm gần 24.500 tỷ đồng cho hệ thống ngân hàng", "OMO"),
+        ("ABBank đặt cọc gần 1.300 tỷ đồng cho Geleximco để thuê trụ sở mới trong 36 năm", "Thông tin doanh nghiệp"),
+        ('Cổ đông SHB đón "song hỷ": Cổ phiếu mua thêm được giao dịch từ 30/12, cổ tức bằng cổ phiếu', "SHB tăng vốn"),
+        ("MB được cấp giấy phép thành lập ngân hàng thành viên tại Trung tâm tài chính", "MBB mở rộng"),
+        ("Công ty quản lý quỹ gần 19 năm tuổi được TPBank mua lại: Chính thức đổi tên", "M&A ngân hàng"),
+        ("Ba ngân hàng lớn sắp dùng gần 38.000 tỷ đồng để trả cổ tức", "VCB, BID, CTG"),
+        ("Tự doanh CTCK gom hơn 200 tỷ đồng tại 2 cổ phiếu ngân hàng phiên cuối tuần", "Dòng tiền"),
+        ("Hơn 10 triệu tỷ đồng tiền gửi của dân và thông điệp của Thủ tướng", "Huy động vốn"),
+        ("Agribank, VietinBank, Vietcombank, BIDV rao bán nhiều nhà đất giá trị lớn để thu hồi nợ", "Xử lý nợ xấu"),
+        ("Ngân hàng thu giữ nhiều xe sang, biệt thự để xử lý nợ xấu", "Tài sản đảm bảo"),
+        ("Từ 10/2/2027: Quỹ tín dụng nhân dân sẽ bị trừ điểm, hạ bậc xếp hạng", "NHNN"),
+        ("Bốn bài toán đau đầu của các ngân hàng trung ương năm 2027", "Fed, ECB, BoJ"),
+        ("NCB sẽ tài trợ vốn cho dự án Đầu tư xây dựng tuyến đường kết nối Sân bay Gia Bình với Thủ đô Hà Nội", "Tài trợ dự án"),
+        ("Kiểm soát, nghiêm cấm việc dùng tài khoản, thẻ ngân hàng, ví điện tử để chuyển tiền cờ bạc, cá độ bóng đá", "Tuân thủ phòng chống rửa tiền"),
+        ("TRỰC TIẾPNgân hàng muốn Kho bạc Nhà nước báo trước 31 ngày khi rút tiền, vì sao vậy?", "Thanh khoản"),
+        ("BIDV giảm giá sốc khoản nợ hơn 500 tỷ đồng để xử lý nợ xấu", "Thu hồi nợ"),
+        ("NHNN cảnh báo rủi ro rửa tiền từ bitcoin và tiền ảo", "Chính sách NHNN"),
+    ]
+    for title, summary in should_keep:
+        tickers = _detect_bank_tickers_strict(title, "", bank_set)
+        assert _is_banking_relevant(title, summary, tickers), f"False positive drop on: {title}"
+
+    for extra_reject in [
+        ("Thêm một phòng chờ đẳng cấp tại Sân bay Quốc tế Đà Nẵng", "Đặc quyền thẻ"),
+        ("Chỉ còn 24 giờ để vote tại FChoice Awards 2026: một ngân hàng bứt phá", "Bình chọn"),
+    ]:
+        tickers = _detect_bank_tickers_strict(extra_reject[0], "", bank_set)
+        assert not _is_banking_relevant(extra_reject[0], extra_reject[1], tickers), f"Should reject: {extra_reject[0]}"
+
+    assert _infer_topic_code("Ngân hàng Nhà nước dự kiến bơm thêm 24.500 tỷ đồng", "OMO") == "SBV_MONETARY_POLICY"
+    assert _infer_topic_code("Cổ đông SHB đón song hỷ: trả cổ tức bằng cổ phiếu", "") == "EARNINGS_CAPITAL_DIVIDEND"
+    assert _infer_topic_code("ABBank đặt cọc 1.300 tỷ để thuê trụ sở mới", "") == "GOVERNANCE_EXECUTIVE_LEGAL"
+    assert _infer_topic_code("BIDV mở rộng thanh toán số với Samsung Pay và Garmin Pay", "") == "DIGITAL_RETAIL_ECOSYSTEM"
+    assert _infer_topic_code("Vietcombank rao bán nhiều nhà đất để thu hồi nợ", "") == "ASSET_QUALITY_NPL"
+    assert _infer_topic_code("NHNN yêu cầu các ngân hàng giảm lãi suất cho vay", "") == "CREDIT_DEPOSIT_RATES"
