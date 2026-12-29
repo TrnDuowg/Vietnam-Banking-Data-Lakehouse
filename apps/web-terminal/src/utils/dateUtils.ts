@@ -109,3 +109,16 @@ export function formatFullDateTime(dateStr?: string | null): string {
 
   return `${hour}:${minute}:${second} ngày ${day}/${month}/${year} (GMT+7)`
 }
+
+/**
+ * Formats a filing period label without duplicating the year when `period`
+ * already includes it (e.g. "Q3/2026" + 2026 -> "Q3/2026", "Q3" + 2026 -> "Q3 (2026)").
+ */
+export function formatFilingPeriodLabel(period?: string | null, year?: number | null): string {
+  const cleanPeriod = (period ?? '').trim()
+  const yearStr = typeof year === 'number' && Number.isFinite(year) ? String(year) : ''
+  if (!cleanPeriod) return yearStr || '—'
+  if (!yearStr) return cleanPeriod
+  if (cleanPeriod.includes(yearStr)) return cleanPeriod
+  return `${cleanPeriod} (${yearStr})`
+}

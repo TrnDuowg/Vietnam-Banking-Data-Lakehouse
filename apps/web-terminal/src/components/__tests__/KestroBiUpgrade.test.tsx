@@ -107,10 +107,10 @@ describe('SPEC-18 Module 1: Token Chromatography & Optical Hairlines (index.css)
     expect(indexCssRaw).toContain('--tile-sapphire-bg')
     expect(indexCssRaw).toContain('--tile-sapphire-ink')
 
-    // 3. Optical Radius Scale
-    expect(indexCssRaw).toContain('--r-kestro-card: 16px')
-    expect(indexCssRaw).toContain('--r-kestro-btn: 11px')
-    expect(indexCssRaw).toContain('--r-kestro-pill: 7px')
+    // 3. Optical Radius Scale (SPEC_27 unified 12px/8px/6px hierarchy)
+    expect(indexCssRaw).toContain('--r-kestro-card: 12px')
+    expect(indexCssRaw).toContain('--r-kestro-btn: 8px')
+    expect(indexCssRaw).toContain('--r-kestro-pill: 6px')
 
     // 4. Spring physics curve
     expect(indexCssRaw).toContain('cubic-bezier(.22, 1, .36, 1)')
@@ -229,8 +229,8 @@ describe('SPEC-18 Module 3: Asymmetric Bento Hero 2.8:1 (OverviewBentoHero)', ()
     fireEvent.click(btn3M)
     expect(onSelectHorizon).toHaveBeenCalledWith('3M')
 
-    // Check right pulse rail contains SBV rate highlights and EOD status
-    expect(screen.getByText(/nhịp đập vĩ mô nhnn/i)).toBeInTheDocument()
+    // Check right summary rail contains sector highlights and EOD status (deduplicated from Right Macro Rail)
+    expect(screen.getByText(/tóm tắt phiên ngành/i)).toBeInTheDocument()
     expect(screen.getAllByText(/eod 2026-10-09/i).length).toBeGreaterThanOrEqual(1)
   })
 })

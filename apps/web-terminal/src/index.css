@@ -8,21 +8,21 @@
 }
 
 :root, [data-theme="light"] {
-  --bg-canvas: #f4f6f8;
+  --bg-canvas: #f6f5f1;
   --bg-surface: #ffffff;
-  --bg-surface-subtle: #f8fafc;
+  --bg-surface-subtle: #f0eee8;
   --bg-elevated: #ffffff;
-  --bg-elevated-hover: #f1f5f9;
-  --bg-hover: #f1f5f9;
-  --bg-subtle: #f1f5f9;
-  --bg-glass: rgba(255, 255, 255, 0.88);
-  --border-hairline: rgba(15, 23, 42, 0.12);
-  --border-subtle: rgba(15, 23, 42, 0.18);
+  --bg-elevated-hover: #edebe4;
+  --bg-hover: #edebe4;
+  --bg-subtle: #f0eee8;
+  --bg-glass: rgba(255, 255, 255, 0.92);
+  --border-hairline: rgba(17, 19, 24, 0.11);
+  --border-subtle: rgba(17, 19, 24, 0.18);
   --border-focus: #a23505;
-  --border-hover: rgba(15, 23, 42, 0.25);
-  --text-primary: #090d11;
-  --text-secondary: #334155;
-  --text-muted: #475569;
+  --border-hover: rgba(17, 19, 24, 0.28);
+  --text-primary: #111318;
+  --text-secondary: #27303f;
+  --text-muted: #4b5563;
   --accent-tangerine: #a23505;
   --accent-tangerine-soft: rgba(234, 88, 12, 0.12);
   --accent-gold: #92400e;
@@ -38,17 +38,17 @@
   --bear-rose: #b91c1c;
   --accent-amber: #92400e;
 
-  /* Kestro Neo-Terminal Light Tokens (Sand Paper Editorial) */
+  /* Kestro Neo-Terminal Light Tokens (High-Contrast Sand Paper Editorial) */
   --kestro-bg: #f6f5f1;
   --kestro-card: #ffffff;
   --kestro-card-hover: #edebe4;
   --kestro-card-elevated: #e3e0d8;
-  --kestro-ink-primary: #171614;
-  --kestro-ink-secondary: #57544e;
-  --kestro-ink-muted: #8c887e;
-  --kestro-line: rgba(0, 0, 0, 0.08);
-  --kestro-line-strong: rgba(0, 0, 0, 0.16);
-  --kestro-shadow-ambient: 0 1px 3px rgba(0, 0, 0, 0.05), 0 10px 24px -12px rgba(0, 0, 0, 0.08);
+  --kestro-ink-primary: #111318;
+  --kestro-ink-secondary: #27303f;
+  --kestro-ink-muted: #4b5563;
+  --kestro-line: rgba(17, 19, 24, 0.10);
+  --kestro-line-strong: rgba(17, 19, 24, 0.18);
+  --kestro-shadow-ambient: 0 1px 2px rgba(17, 19, 24, 0.04), 0 6px 18px -12px rgba(17, 19, 24, 0.08);
 
   /* 4 Jewel-Tone KPI Tiles (Light Mode: Muted Tint with High Contrast Ink) */
   --tile-amber-bg: #fde0cb;
@@ -60,10 +60,10 @@
   --tile-sapphire-bg: #dfe6f0;
   --tile-sapphire-ink: #14243b;
 
-  /* Optical Radius Hierarchy */
-  --r-kestro-card: 16px;
-  --r-kestro-btn: 11px;
-  --r-kestro-pill: 7px;
+  /* Unified Optical Radius Hierarchy (Card 12px / Control 8px / Chip 6px) */
+  --r-kestro-card: 12px;
+  --r-kestro-btn: 8px;
+  --r-kestro-pill: 6px;
   --r-kestro-badge: 99px;
 
   /* Spring Physics & Micro-Durations */
@@ -73,47 +73,47 @@
 }
 
 .dark, [data-theme="dark"] {
-  --bg-canvas: #090d11;
-  --bg-surface: #0f151b;
-  --bg-surface-subtle: #121921;
-  --bg-elevated: #161e26;
-  --bg-elevated-hover: #1c2631;
-  --bg-hover: #1c2631;
-  --bg-subtle: #0d1217;
-  --bg-glass: rgba(15, 21, 27, 0.88);
-  --border-hairline: rgba(233, 243, 240, 0.08);
-  --border-subtle: rgba(233, 243, 240, 0.14);
+  --bg-canvas: #0e0f11;
+  --bg-surface: #17181b;
+  --bg-surface-subtle: #1f2126;
+  --bg-elevated: #1e2025;
+  --bg-elevated-hover: #25282f;
+  --bg-hover: #25282f;
+  --bg-subtle: #141619;
+  --bg-glass: rgba(23, 24, 27, 0.92);
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-subtle: rgba(255, 255, 255, 0.15);
   --border-focus: #ff8a3d;
-  --border-hover: rgba(233, 243, 240, 0.18);
-  --text-primary: #f2f5f4;
-  --text-secondary: #9daeb5;
-  --text-muted: #8498a3;
+  --border-hover: rgba(255, 255, 255, 0.22);
+  --text-primary: #f5f7fa;
+  --text-secondary: #d0d5dd;
+  --text-muted: #b2b8c2;
   --accent-tangerine: #ff8a3d;
-  --accent-tangerine-soft: rgba(255, 138, 61, 0.15);
+  --accent-tangerine-soft: rgba(255, 138, 61, 0.16);
   --accent-gold: #f0b541;
-  --accent-gold-soft: rgba(240, 181, 65, 0.15);
+  --accent-gold-soft: rgba(240, 181, 65, 0.16);
   --bull-mint: #35d49a;
-  --bull-mint-soft: rgba(53, 212, 154, 0.12);
+  --bull-mint-soft: rgba(53, 212, 154, 0.13);
   --bear-coral: #ff6a5c;
-  --bear-coral-soft: rgba(255, 106, 92, 0.12);
-  --warn-amber: #e5a93c;
+  --bear-coral-soft: rgba(255, 106, 92, 0.13);
+  --warn-amber: #f0b541;
   --accent-blue: #38bdf8;
-  --accent-cyan: #06b6d4;
+  --accent-cyan: #22d3ee;
   --bull-emerald: #35d49a;
   --bear-rose: #ff6a5c;
   --accent-amber: #f0b541;
 
-  /* Kestro Neo-Terminal Dark Tokens (Obsidian Cockpit) */
+  /* Kestro Neo-Terminal Dark Tokens (High-Contrast Obsidian Cockpit) */
   --kestro-bg: #0e0f11;
   --kestro-card: #17181b;
-  --kestro-card-hover: #1e1f23;
-  --kestro-card-elevated: #26272c;
-  --kestro-ink-primary: #f2f1ee;
-  --kestro-ink-secondary: #d3d1cd;
-  --kestro-ink-muted: #a3a1a8;
-  --kestro-line: rgba(255, 255, 255, 0.075);
-  --kestro-line-strong: rgba(255, 255, 255, 0.14);
-  --kestro-shadow-ambient: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 30px -20px rgba(0, 0, 0, 0.8);
+  --kestro-card-hover: #1f2126;
+  --kestro-card-elevated: #262930;
+  --kestro-ink-primary: #f5f7fa;
+  --kestro-ink-secondary: #d0d5dd;
+  --kestro-ink-muted: #b2b8c2;
+  --kestro-line: rgba(255, 255, 255, 0.09);
+  --kestro-line-strong: rgba(255, 255, 255, 0.16);
+  --kestro-shadow-ambient: 0 1px 2px rgba(0, 0, 0, 0.32), 0 10px 24px -18px rgba(0, 0, 0, 0.72);
 
   /* 4 Jewel-Tone KPI Tiles (Dark Mode: Deep Saturated Earth Tones) */
   --tile-amber-bg: #3a2417;
@@ -209,11 +209,47 @@ body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.5;
   margin: 0;
   padding: 0;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Legible minimum font floor: 10pt = 13.33px (0.833rem) across the entire app */
+.text-\[9px\],
+.text-\[9\.5px\],
+.text-\[10px\],
+.text-\[10\.5px\],
+.text-\[11px\],
+.text-\[11\.5px\],
+.text-\[12px\],
+.text-xs {
+  font-size: 0.833rem;
+  line-height: 1.4;
+}
+
+.text-sm {
+  font-size: 0.92rem;
+  line-height: 1.48;
+}
+
+.text-base {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Ensure muted slate utility text meets crisp WCAG contrast in both modes */
+.dark .text-slate-400,
+.dark .text-slate-500,
+.dark .text-slate-600 {
+  color: var(--text-muted);
+}
+.light .text-slate-400,
+[data-theme="light"] .text-slate-400 {
+  color: var(--text-muted);
 }
 
 /* Quantitative financial figures - monospaced & tabular figures */
@@ -223,47 +259,27 @@ body {
   letter-spacing: -0.025em;
 }
 
-/* Institutional Terminal Cockpit Surface - Zero fuzzy shadows, sharp hairline borders */
-.terminal-panel {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: 2px;
-  box-shadow: none;
+/* Unified Kestro Surface Language (12px radius, single crisp hairline, soft elevation) */
+.terminal-panel,
+.workstation-pane,
+.cockpit-card {
+  background-color: var(--kestro-card);
+  border: 1px solid var(--kestro-line);
+  border-radius: var(--r-kestro-card);
+  box-shadow: var(--kestro-shadow-ambient);
 }
 
 .terminal-panel-subtle {
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-hairline);
-  border-radius: 2px;
+  background-color: var(--bg-surface-subtle);
+  border-radius: var(--r-kestro-btn);
   box-shadow: none;
 }
 
-/* Institutional Workstation Continuous Pane - Sharp corners, hairline borders, high contrast */
-.workstation-pane {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: 2px;
+/* Flat Hierarchy: avoid double-bordered card-inside-card boxes */
+.workstation-pane .workstation-pane {
+  border-color: transparent;
   box-shadow: none;
-}
-
-.hairline-divider {
-  border-color: var(--border-hairline);
-}
-
-.hud-cell {
-  background-color: var(--bg-surface);
-  border-right: 1px solid var(--border-hairline);
-}
-.hud-cell:last-child {
-  border-right: none;
-}
-
-/* Tactical Flat Cockpit Card */
-.cockpit-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: 2px;
-  box-shadow: none;
+  background-color: transparent;
 }
 
 /* Glass Surface */
@@ -389,9 +405,10 @@ button, [role="button"], a {
   border-radius: var(--r-kestro-card);
 }
 
-/* Screener Inset Table Row (36px Density, 0ms instant hover) */
+/* Screener Inset Table Row (42px breathing room for 10pt font floor, 0ms instant hover) */
 .kestro-table-row {
-  height: 36px;
+  min-height: 42px;
+  height: 42px;
   box-shadow: inset 0 -1px 0 0 var(--kestro-line);
   transition: none;
 }

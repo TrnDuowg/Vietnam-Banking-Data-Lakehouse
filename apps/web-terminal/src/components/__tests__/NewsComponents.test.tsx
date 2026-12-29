@@ -262,7 +262,7 @@ describe('News Subsystem Components (SPEC-13)', () => {
       />
     )
 
-    expect(screen.getByText('Tìm kiếm tin tức & tài liệu')).toBeInTheDocument()
+    expect(screen.getByLabelText('Tìm kiếm tin tức & tài liệu')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Gõ mã CK hoặc tên ngân hàng (VCB, Vietcombank)...')).toBeInTheDocument()
 
     // Click Lãnh đạo button
@@ -294,7 +294,7 @@ describe('News Subsystem Components (SPEC-13)', () => {
     expect(screen.getByText('Top 8')).toBeInTheDocument()
     expect(screen.getByText('ACB tăng trưởng tín dụng bán lẻ dẫn đầu quý 3')).toBeInTheDocument()
     expect(screen.getByText('VietinBank thu hồi nợ xấu kỷ lục')).toBeInTheDocument()
-    expect(screen.getByText('⚡ 1.56')).toBeInTheDocument()
+    expect(screen.getByText('1.56')).toBeInTheDocument()
 
     // Click article item
     fireEvent.click(screen.getByText('ACB tăng trưởng tín dụng bán lẻ dẫn đầu quý 3'))

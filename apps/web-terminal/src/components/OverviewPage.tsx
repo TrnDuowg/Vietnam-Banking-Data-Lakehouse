@@ -601,7 +601,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
     : ''
 
   return (
-    <div className="border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-200 dark:bg-[var(--border-hairline)] flex flex-col gap-[1px] rounded-[2px] overflow-hidden">
+    <div className="space-y-4">
       <h1 className="sr-only">Tổng quan thị trường và Định giá 27 Ngân hàng Việt Nam</h1>
       <div
         role="status"
@@ -612,21 +612,19 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
       >
         {liveFilterAnnouncement}
       </div>
-      {/* SPEC-18 Module 3: Kestro Asymmetric Bento Hero 2.8:1 */}
-      <div className="bg-[var(--bg-canvas)] p-3 border-b border-slate-200 dark:border-[var(--border-hairline)]">
-        <OverviewBentoHero
-          pulse={pulse}
-          macroLatest={latestMacro}
-          totalMarketCap={totalMarketCap}
-          activeHorizon={heroHorizon}
-          onSelectHorizon={setHeroHorizon}
-          capHistory={capHistoryData?.points}
-          capHistoryMeta={capHistoryData}
-        />
-      </div>
+      {/* SPEC-27: Hero cards sit directly on flat canvas (zero outer double-border box) */}
+      <OverviewBentoHero
+        pulse={pulse}
+        macroLatest={latestMacro}
+        totalMarketCap={totalMarketCap}
+        activeHorizon={heroHorizon}
+        onSelectHorizon={setHeroHorizon}
+        capHistory={capHistoryData?.points}
+        capHistoryMeta={capHistoryData}
+      />
 
-      {/* Market Pulse Strip (Breadth & Top Cap — deduplicated from Jewel KPIs) */}
-      <div className="bg-[var(--bg-surface)] px-3 py-2 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
+      {/* Market Pulse Strip (Single flat divider bar) */}
+      <div className="workstation-pane px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-[1px] bg-[var(--bull-mint)] shrink-0" />
           <span className="font-bold text-slate-800 dark:text-[var(--text-primary)] uppercase tracking-wider">
@@ -678,10 +676,10 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         </div>
       </div>
 
-      {/* 3-Column Tiled Workstation Grid (240px | 1fr | 280px) */}
-      <div className="grid grid-cols-1 xl:grid-cols-[240px_minmax(0,1fr)_280px] gap-[1px] bg-slate-200 dark:bg-[var(--border-hairline)] items-stretch">
-        {/* LEFT RAIL (240px): Segment & Exchange Slicers, Q1-Q4 Quadrants, Movers */}
-        <aside className="bg-[var(--bg-surface)] flex flex-col divide-y divide-slate-200 dark:divide-[var(--border-hairline)] font-mono" aria-label="Bộ lọc ngang và biến động phiên">
+      {/* 3-Column Workstation Grid (Single-layer panes separated by gap, zero nested 1px grid soup) */}
+      <div className="grid grid-cols-1 xl:grid-cols-[248px_minmax(0,1fr)_284px] gap-4 items-start">
+        {/* LEFT RAIL: Segment & Exchange Slicers, Q1-Q4 Quadrants, Movers */}
+        <aside className="workstation-pane overflow-hidden flex flex-col divide-y divide-[var(--border-hairline)]" aria-label="Bộ lọc ngang và biến động phiên">
           {/* Segment & Exchange Slicer Pane */}
           <section className="p-3 space-y-2.5">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-[var(--border-hairline)] pb-1.5">
@@ -825,8 +823,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           </CockpitErrorBoundary>
         </aside>
 
-        {/* CENTER WORKSTATION (1fr): Continuous 4-Cell HUD Strip + Visual Canvas */}
-        <div className="bg-[var(--bg-surface)] flex flex-col divide-y divide-slate-200 dark:divide-[var(--border-hairline)] min-w-0">
+        {/* CENTER WORKSTATION (1fr): KPIs + Visual Canvas (single flat pane) */}
+        <div className="workstation-pane overflow-hidden flex flex-col divide-y divide-[var(--border-hairline)] min-w-0">
           <CockpitErrorBoundary widgetName="Thẻ Nhịp đập KPI 4 Tầng" onReset={handleRefreshAll}>
             <section className="flex flex-col">
               <div

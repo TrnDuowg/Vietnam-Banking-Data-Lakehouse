@@ -24,6 +24,7 @@ import {
 } from '../queries/useFinancials'
 import { useLeaderboard } from '../queries/useMarketData'
 import { resolveGovernanceAuditSummary } from '../utils/quantMath'
+import { formatFilingPeriodLabel } from '../utils/dateUtils'
 import { AllocationBreakdownBar } from './AllocationBreakdownBar'
 import { WaterfallStatementChart } from './WaterfallStatementChart'
 import { IncomeComboBreakdownChart } from './IncomeComboBreakdownChart'
@@ -512,16 +513,18 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             </div>
           </div>
 
-          <div className="workstation-pane rounded-[2px] p-3">
-            <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-[var(--text-secondary)]">
+          <div className="workstation-pane p-3.5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Tiền gửi khách hàng
             </div>
-            <div className="text-xl font-bold font-mono-tabular text-slate-900 dark:text-[var(--text-primary)] mt-1">
+            <div className="text-xl font-bold font-mono-tabular text-[var(--text-primary)] mt-1">
               {executiveKpis.customerDepositsStr}
             </div>
-            <div className="text-[10px] font-mono text-[var(--bull-mint)] mt-0.5">
-              {executiveKpis.casaStr}
-            </div>
+            {executiveKpis.casaStr && executiveKpis.casaStr !== 'Tiền gửi khách hàng' && (
+              <div className="text-xs font-mono text-[var(--bull-mint)] mt-0.5">
+                {executiveKpis.casaStr}
+              </div>
+            )}
           </div>
 
           <div className="workstation-pane rounded-[2px] p-3">
@@ -803,7 +806,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                     </div>
                     <div>
                       <div className="font-bold text-slate-900 dark:text-[var(--text-primary)] text-xs flex flex-wrap items-center gap-2">
-                        <span>{f.period} ({f.year})</span>
+                        <span>{formatFilingPeriodLabel(f.period, f.year)}</span>
                         <span className="text-[10px] text-slate-500 dark:text-[var(--text-secondary)] font-normal font-sans truncate max-w-xs">{f.file_name}</span>
                         {f.ocr_pages_count && f.ocr_pages_count > 0 && (
                           <span className="px-1.5 py-0.2 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] text-[9px] font-mono-tabular font-semibold border border-slate-200 dark:border-[var(--border-hairline)]">

@@ -401,6 +401,7 @@ export function App() {
                           }}
                           onNavigateToNews={() => handleTabChange('news')}
                           onNavigateToOverview={() => handleTabChange('overview')}
+                          onNavigateToComparison={() => handleTabChange('comparison')}
                           onNavigateToGraph={
                             ENABLE_GRAPH_EXPLORER
                               ? () => {

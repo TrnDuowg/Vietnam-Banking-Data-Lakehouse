@@ -127,13 +127,15 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Middle: Institutional Micro Ticker Ribbon (hidden on Overview where all 27 banks are already displayed) */}
+      {/* Middle: Institutional Micro Ticker Ribbon (shown on wide 2xl+ screens so Command Palette stays wide at 1280-1440px) */}
       {currentTab !== 'overview' && (
-        <MicroTickerRibbon onSelectSymbol={onNavigateToSymbol} />
+        <div className="hidden 2xl:flex shrink-0">
+          <MicroTickerRibbon onSelectSymbol={onNavigateToSymbol} />
+        </div>
       )}
 
       {/* Center: Global Bank & Command Palette */}
-      <div className="flex-1 min-w-0 max-w-[290px] flex justify-center">
+      <div className="flex-1 min-w-0 sm:min-w-[220px] max-w-[320px] flex justify-center">
         <BankCommandPalette
           currentTab={currentTab}
           onNavigateToSymbol={onNavigateToSymbol}

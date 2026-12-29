@@ -157,7 +157,7 @@ describe('PeerComparisonPage Component', () => {
     expect(screen.getByText('Top CASA & Bán lẻ')).toBeInTheDocument()
     expect(screen.getByText('Tăng trưởng tín dụng cao')).toBeInTheDocument()
     expect(screen.getByText(/Bảng đối chiếu chỉ tiêu tài chính/i)).toBeInTheDocument()
-    expect(screen.getByText(/Khung thời gian phân tích/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'YTD' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText(/TTM Q3\/2026/)).toBeInTheDocument()
     expect(screen.queryByText(/Q2\/2026/)).not.toBeInTheDocument()
   })
@@ -174,8 +174,8 @@ describe('PeerComparisonPage Component', () => {
     expect(btn1Y).toBeInTheDocument()
     fireEvent.click(btn1Y)
 
-    // Verify the active horizon indicator updates
-    expect(screen.getByText('(1Y)')).toBeInTheDocument()
+    // Verify the active horizon button updates
+    expect(btn1Y).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('allows clicking preset to update comparison symbols in store', () => {

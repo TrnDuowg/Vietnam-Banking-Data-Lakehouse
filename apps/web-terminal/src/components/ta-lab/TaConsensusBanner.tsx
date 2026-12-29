@@ -25,9 +25,9 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
 
   return (
     <div className="space-y-3">
-      {/* 1. Anti-Snooping Consensus Banner + 4 KPI Cards (Cockpit Density 8-10) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <div className={`lg:col-span-6 workstation-pane rounded-[2px] p-3 border ${bannerAccent} flex flex-col justify-between`}>
+      {/* 1. Anti-Snooping Consensus Banner + 4 KPI Cards (Balanced natural height, zero empty void) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <div className={`lg:col-span-6 workstation-pane p-4 border ${bannerAccent} flex flex-col justify-between`}>
           <div className="flex items-start justify-between gap-2">
             <div>
               <div
@@ -75,151 +75,154 @@ export const TaConsensusBanner: React.FC<TaConsensusBannerProps> = ({ data }) =>
           </div>
         </div>
 
-        {/* 4-Tier Numeric KPI Cards (Right-aligned/Tabular, 1-4-5 Palette Law) */}
-        <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="workstation-pane rounded-[2px] p-3 flex flex-col justify-between">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Tổng Mô Hình</div>
-            <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)] my-1">
+        {/* 4-Tier Numeric KPI Cards — compact natural height, single outer pane with divide-x */}
+        <div className="lg:col-span-6 workstation-pane grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)]">
+          <div className="p-3.5 flex flex-col justify-between gap-1.5">
+            <div className="text-xs uppercase tracking-wider text-[var(--text-muted)]">Tổng mô hình</div>
+            <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)]">
               {data.total_rows}
             </div>
-            <div className="text-[10px] font-mono text-[var(--text-muted)]">10 nhóm phương pháp</div>
+            <div className="text-xs text-[var(--text-secondary)]">10 nhóm</div>
           </div>
 
           <div
-            className="workstation-pane rounded-[2px] p-3 flex flex-col justify-between"
+            className="p-3.5 flex flex-col justify-between gap-1.5"
             title="Mô hình vượt qua cả 3 ngưỡng: Hansen SPA < 0.1, FDR q < 0.1 và CSCV PBO < 0.5"
           >
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Đáng Tin Cậy</div>
-            <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)] my-1">
+            <div className="text-xs uppercase tracking-wider text-[var(--text-muted)]">Đáng tin cậy</div>
+            <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)]">
               {data.verified_survivors}
             </div>
-            <span className="inline-flex w-fit px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] bg-emerald-500/12 text-emerald-700 dark:text-[var(--bull-mint)]">
+            <span className="inline-flex w-fit px-1.5 py-0.5 text-xs font-semibold rounded-[6px] bg-emerald-500/12 text-[var(--bull-mint)]">
               Đạt kiểm định
             </span>
           </div>
 
-          <div className="workstation-pane rounded-[2px] p-3 flex flex-col justify-between">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Hiệu Quả Thấp</div>
-            <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)] my-1">
+          <div className="p-3.5 flex flex-col justify-between gap-1.5">
+            <div className="text-xs uppercase tracking-wider text-[var(--text-muted)]">Hiệu quả thấp</div>
+            <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)]">
               {data.marginal_edges}
             </div>
-            <span className="inline-flex w-fit px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] bg-amber-500/12 text-amber-800 dark:text-[var(--warn-amber)]">
-              Cần theo dõi thêm
+            <span className="inline-flex w-fit px-1.5 py-0.5 text-xs font-semibold rounded-[6px] bg-amber-500/12 text-[var(--warn-amber)]">
+              Cần theo dõi
             </span>
           </div>
 
-          <div className="workstation-pane rounded-[2px] p-3 flex flex-col justify-between">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Bác Bỏ / Thiếu Mẫu</div>
-            <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)] my-1">
+          <div className="p-3.5 flex flex-col justify-between gap-1.5">
+            <div className="text-xs uppercase tracking-wider text-[var(--text-muted)]">Bác bỏ / Thiếu</div>
+            <div className="text-2xl font-bold font-mono-tabular text-[var(--text-primary)]">
               {data.snooping_noise + data.insufficient_data}
             </div>
-            <span className="inline-flex w-fit px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] bg-rose-500/10 text-rose-700 dark:text-[var(--bear-coral)]">
-              {data.snooping_noise} nhiễu ngẫu nhiên • {data.insufficient_data} thiếu mẫu
+            <span className="inline-flex w-fit px-1.5 py-0.5 text-xs font-semibold rounded-[6px] bg-rose-500/10 text-[var(--bear-coral)]">
+              {data.snooping_noise} nhiễu · {data.insufficient_data} thiếu
             </span>
           </div>
         </div>
       </div>
 
-      {/* 2. 10-School Breakdown & Top Verified Drivers (2:1 Balanced Cockpit Row) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        {/* 10 Schools Strip */}
-        <div className="lg:col-span-7 workstation-pane rounded-[2px] p-3">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
-              <Layers className="w-3.5 h-3.5 text-[var(--accent-tangerine)]" />
+      {/* 2. 10-School Breakdown & Top Drivers (Natural height, clean short names, no -0) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <div className="lg:col-span-7 workstation-pane p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+              <Layers className="w-4 h-4 text-[var(--accent-tangerine)]" aria-hidden="true" />
               Phân Bố Theo 10 Nhóm Mô Hình
             </div>
-            <span className="text-[10px] font-mono text-[var(--text-muted)]">
-              Tăng (+1) / Trung tính (0) / Giảm (-1)
+            <span className="text-xs font-mono text-[var(--text-muted)]">
+              Tăng / Trung tính / Giảm
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-            {consensus.school_breakdown.map((s) => (
-              <div
-                key={s.school_id}
-                className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)]/90 hover:bg-[var(--bg-hover)] transition-colors flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-mono font-bold text-[var(--accent-tangerine)]">
-                    {s.school_code}
-                  </span>
-                  {s.verified_survivors > 0 && (
-                    <span className="px-1 text-[9px] font-mono font-bold rounded-[2px] bg-emerald-500/15 text-emerald-700 dark:text-[var(--bull-mint)]">
-                      {s.verified_survivors}✓
+            {consensus.school_breakdown.map((s) => {
+              const shortLabel = s.school_name_vi.replace(/^Trường phái\s+/i, '')
+              return (
+                <div
+                  key={s.school_id}
+                  className="p-2.5 rounded-[8px] bg-[var(--bg-surface-subtle)] hover:bg-[var(--bg-hover)] transition-colors flex flex-col justify-between gap-1"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-mono font-bold text-[var(--accent-tangerine)]">
+                      {s.school_code}
                     </span>
-                  )}
+                    {s.verified_survivors > 0 && (
+                      <span className="px-1.5 text-xs font-mono font-bold rounded-[6px] bg-emerald-500/15 text-[var(--bull-mint)]">
+                        {s.verified_survivors}✓
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-[var(--text-secondary)] line-clamp-1" title={s.school_name_vi}>
+                    {shortLabel}
+                  </div>
+                  <div className="font-mono-tabular text-xs flex items-center justify-between pt-0.5">
+                    <span className={s.bullish > 0 ? 'text-[var(--bull-mint)] font-semibold' : 'text-[var(--text-muted)]'}>
+                      {s.bullish > 0 ? `+${s.bullish}` : '0'}
+                    </span>
+                    <span className="text-[var(--text-muted)]">{s.neutral}</span>
+                    <span className={s.bearish > 0 ? 'text-[var(--bear-coral)] font-semibold' : 'text-[var(--text-muted)]'}>
+                      {s.bearish > 0 ? `-${s.bearish}` : '0'}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-[10px] text-[var(--text-secondary)] truncate mt-0.5" title={s.school_name_vi}>
-                  {s.school_name_vi}
-                </div>
-                <div className="mt-1.5 font-mono-tabular text-[10px] flex items-center justify-between">
-                  <span className="text-emerald-700 dark:text-[var(--bull-mint)]">+{s.bullish}</span>
-                  <span className="text-[var(--text-muted)]">{s.neutral}</span>
-                  <span className="text-rose-700 dark:text-[var(--bear-coral)]">-{s.bearish}</span>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
 
-        {/* Top Verified/Marginal Bullish & Bearish Drivers */}
-        <div className="lg:col-span-5 workstation-pane rounded-[2px] p-3 flex flex-col justify-between">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 h-full">
-            <div>
-              <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-[var(--bull-mint)] mb-1.5">
-                <TrendingUp className="w-3.5 h-3.5" />
-                Dự Báo Xu Hướng Tăng Nổi Bật
-              </div>
-              {consensus.top_bullish_drivers.length === 0 ? (
-                <div className="text-[11px] text-[var(--text-muted)] py-2">
-                  Chưa có mô hình dự báo tăng nào đạt ngưỡng tin cậy tại t.
-                </div>
-              ) : (
-                <ul className="space-y-1">
-                  {consensus.top_bullish_drivers.slice(0, 3).map((d) => (
-                    <li
-                      key={d.model_id}
-                      className="flex items-center justify-between gap-2 text-[11px] p-1.5 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]"
-                    >
-                      <span className="truncate font-medium text-[var(--text-primary)]" title={d.name_vi}>
-                        {d.name_vi}
-                      </span>
-                      <span className="font-mono-tabular text-[10px] text-emerald-700 dark:text-[var(--bull-mint)] shrink-0">
-                        {formatSignedBps(d.expectancy_bps)} bps • q={formatPValue(d.fdr_q_value)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+        {/* Drivers list — honest label when 0 verified survivors */}
+        <div className="lg:col-span-5 workstation-pane p-4 space-y-3">
+          {data.verified_survivors === 0 && (
+            <div className="text-xs text-[var(--warn-amber)] font-semibold border-b border-[var(--border-hairline)] pb-2">
+              Lưu ý: 0/{data.total_rows} mô hình đạt kiểm định FDR/SPA — danh sách dưới chỉ là tín hiệu đầu ra thô.
             </div>
+          )}
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--bull-mint)]">
+              <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
+              Đầu ra Tăng
+            </div>
+            {consensus.top_bullish_drivers.length === 0 ? (
+              <div className="text-xs text-[var(--text-muted)]">
+                Chưa có mô hình dự báo tăng đạt ngưỡng tin cậy.
+              </div>
+            ) : (
+              <ul className="divide-y divide-[var(--border-hairline)]">
+                {consensus.top_bullish_drivers.slice(0, 3).map((d) => (
+                  <li key={d.model_id} className="flex items-center justify-between gap-2 text-xs py-1.5">
+                    <span className="truncate font-medium text-[var(--text-primary)]" title={d.name_vi}>
+                      {d.name_vi}
+                    </span>
+                    <span className="font-mono-tabular text-xs text-[var(--text-secondary)] shrink-0">
+                      {formatSignedBps(d.expectancy_bps)} bps · q={formatPValue(d.fdr_q_value)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
-            <div>
-              <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-[var(--bear-coral)] mb-1.5">
-                <TrendingDown className="w-3.5 h-3.5" />
-                Dự Báo Xu Hướng Giảm Nổi Bật
-              </div>
-              {consensus.top_bearish_drivers.length === 0 ? (
-                <div className="text-[11px] text-[var(--text-muted)] py-2">
-                  Chưa ghi nhận mô hình dự báo giảm nào đạt ngưỡng tin cậy tại t.
-                </div>
-              ) : (
-                <ul className="space-y-1">
-                  {consensus.top_bearish_drivers.slice(0, 3).map((d) => (
-                    <li
-                      key={d.model_id}
-                      className="flex items-center justify-between gap-2 text-[11px] p-1.5 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]"
-                    >
-                      <span className="truncate font-medium text-[var(--text-primary)]" title={d.name_vi}>
-                        {d.name_vi}
-                      </span>
-                      <span className="font-mono-tabular text-[10px] text-rose-700 dark:text-[var(--bear-coral)] shrink-0">
-                        {formatSignedBps(d.expectancy_bps)} bps • q={formatPValue(d.fdr_q_value)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+          <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--bear-coral)]">
+              <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />
+              Đầu ra Giảm
             </div>
+            {consensus.top_bearish_drivers.length === 0 ? (
+              <div className="text-xs text-[var(--text-muted)]">
+                Chưa có mô hình dự báo giảm đạt ngưỡng tin cậy.
+              </div>
+            ) : (
+              <ul className="divide-y divide-[var(--border-hairline)]">
+                {consensus.top_bearish_drivers.slice(0, 3).map((d) => (
+                  <li key={d.model_id} className="flex items-center justify-between gap-2 text-xs py-1.5">
+                    <span className="truncate font-medium text-[var(--text-primary)]" title={d.name_vi}>
+                      {d.name_vi}
+                    </span>
+                    <span className="font-mono-tabular text-xs text-[var(--text-secondary)] shrink-0">
+                      {formatSignedBps(d.expectancy_bps)} bps · q={formatPValue(d.fdr_q_value)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parsePublishDate, formatPublishDate, formatDateOnly, formatFullDateTime } from './dateUtils'
+import { parsePublishDate, formatPublishDate, formatDateOnly, formatFullDateTime, formatFilingPeriodLabel } from './dateUtils'
 
 describe('dateUtils - Chuẩn hóa mốc thời gian xuất bản tin tức', () => {
   it('định dạng chính xác mốc thời gian có offset +07:00', () => {
@@ -27,5 +27,13 @@ describe('dateUtils - Chuẩn hóa mốc thời gian xuất bản tin tức', ()
     expect(formatPublishDate('')).toBe('-')
     expect(formatPublishDate(undefined)).toBe('-')
     expect(parsePublishDate('invalid-date')).toBeNull()
+  })
+
+  it('formatFilingPeriodLabel không lặp năm khi period đã chứa năm', () => {
+    expect(formatFilingPeriodLabel('Q3/2026', 2026)).toBe('Q3/2026')
+    expect(formatFilingPeriodLabel('Năm (2026)', 2026)).toBe('Năm (2026)')
+    expect(formatFilingPeriodLabel('Q3', 2026)).toBe('Q3 (2026)')
+    expect(formatFilingPeriodLabel('', 2026)).toBe('2026')
+    expect(formatFilingPeriodLabel('', null)).toBe('—')
   })
 })

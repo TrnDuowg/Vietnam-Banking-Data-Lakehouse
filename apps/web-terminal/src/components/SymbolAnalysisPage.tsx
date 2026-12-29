@@ -46,6 +46,7 @@ import {
   computeSessionRangePosition,
   formatAuditOpinionLabel,
   resolveGovernanceAuditSummary,
+  formatSignedPct,
 } from '../utils/quantMath'
 
 interface SymbolAnalysisPageProps {
@@ -53,6 +54,7 @@ interface SymbolAnalysisPageProps {
   onSelectSymbol: (symbol: string) => void
   onNavigateToNews?: () => void
   onNavigateToOverview?: () => void
+  onNavigateToComparison?: () => void
   onNavigateToGraph?: () => void
 }
 
@@ -106,6 +108,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
   onSelectSymbol,
   onNavigateToNews,
   onNavigateToOverview,
+  onNavigateToComparison,
   onNavigateToGraph,
 }) => {
   const { data: pulse } = useSectorPulse()
@@ -645,29 +648,29 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                   </div>
                 </div>
 
-                {/* OHLC 4-tile grid */}
-                <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
-                    <div className="text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">Mở cửa</div>
-                    <div className="font-bold text-slate-800 dark:text-[var(--text-primary)] font-mono-tabular mt-0.5 text-[13px]">
+                {/* OHLC 4-tile grid — Flat 1-layer divider strip (zero nested 4-sided boxes) */}
+                <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] rounded-[8px]">
+                  <div className="p-2.5">
+                    <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">Mở cửa</div>
+                    <div className="font-bold text-[var(--text-primary)] font-mono-tabular mt-0.5 text-sm">
                       {openPrice !== null && openPrice > 0 ? openPrice.toFixed(2) : '—'}
                     </div>
                   </div>
-                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
-                    <div className="text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">Cao nhất</div>
-                    <div className="font-bold text-slate-900 dark:text-[var(--text-primary)] font-mono-tabular mt-0.5 text-[13px]">
+                  <div className="p-2.5">
+                    <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">Cao nhất</div>
+                    <div className="font-bold text-[var(--text-primary)] font-mono-tabular mt-0.5 text-sm">
                       {highPrice !== null && highPrice > 0 ? highPrice.toFixed(2) : '—'}
                     </div>
                   </div>
-                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
-                    <div className="text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">Thấp nhất</div>
-                    <div className="font-bold text-slate-900 dark:text-[var(--text-primary)] font-mono-tabular mt-0.5 text-[13px]">
+                  <div className="p-2.5">
+                    <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">Thấp nhất</div>
+                    <div className="font-bold text-[var(--text-primary)] font-mono-tabular mt-0.5 text-sm">
                       {lowPrice !== null && lowPrice > 0 ? lowPrice.toFixed(2) : '—'}
                     </div>
                   </div>
-                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
-                    <div className="text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">Tham chiếu</div>
-                    <div className="font-bold text-slate-700 dark:text-[var(--text-secondary)] font-mono-tabular mt-0.5 text-[13px]">
+                  <div className="p-2.5">
+                    <div className="text-xs font-semibold text-[var(--text-muted)] uppercase">Tham chiếu</div>
+                    <div className="font-bold text-[var(--text-secondary)] font-mono-tabular mt-0.5 text-sm">
                       {refPrice !== null && refPrice > 0 ? refPrice.toFixed(2) : '—'}
                     </div>
                   </div>
@@ -717,9 +720,8 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     <div className="flex items-center justify-between text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">
                       <span>NIM (TTM)</span>
                       {nimDiff !== null && (
-                        <span className={`text-[10px] font-bold ${nimDiff >= 0 ? 'text-emerald-700 dark:text-[var(--bull-mint)]' : 'text-rose-700 dark:text-[var(--bear-coral)]'}`}>
-                          {nimDiff >= 0 ? '+' : ''}
-                          {nimDiff.toFixed(1)}%
+                        <span className={`text-xs font-bold ${nimDiff >= 0.05 ? 'text-[var(--bull-mint)]' : nimDiff <= -0.05 ? 'text-[var(--bear-coral)]' : 'text-[var(--text-muted)]'}`}>
+                          {formatSignedPct(nimDiff, 1)}
                         </span>
                       )}
                     </div>
@@ -743,9 +745,8 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     <div className="flex items-center justify-between text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">
                       <span>ROE (TTM)</span>
                       {roeDiff !== null && (
-                        <span className={`text-[10px] font-bold ${roeDiff >= 0 ? 'text-emerald-700 dark:text-[var(--bull-mint)]' : 'text-rose-700 dark:text-[var(--bear-coral)]'}`}>
-                          {roeDiff >= 0 ? '+' : ''}
-                          {roeDiff.toFixed(1)}%
+                        <span className={`text-xs font-bold ${roeDiff >= 0.05 ? 'text-[var(--bull-mint)]' : roeDiff <= -0.05 ? 'text-[var(--bear-coral)]' : 'text-[var(--text-muted)]'}`}>
+                          {formatSignedPct(roeDiff, 1)}
                         </span>
                       )}
                     </div>
@@ -1213,8 +1214,24 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
           role="tabpanel"
           id="symbol-detail-tabpanel"
           aria-labelledby="symbol-tab-val"
-          className="grid grid-cols-1 lg:grid-cols-2 gap-3"
+          className="space-y-3"
         >
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <span className="text-xs text-[var(--text-secondary)]">
+              Đối chuẩn tứ phân vị riêng cho <strong>{symbol}</strong>.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (onNavigateToComparison) onNavigateToComparison()
+                else if (typeof window !== 'undefined') window.location.assign('/dashboard/comparison')
+              }}
+              className="px-3 py-1.5 rounded-[8px] bg-[var(--accent-tangerine-soft)] hover:brightness-110 text-[var(--accent-tangerine)] text-xs font-bold transition cursor-pointer"
+            >
+              So sánh sâu đa mã →
+            </button>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <CockpitErrorBoundary widgetName="Định giá Kỹ thuật (P/B Band)" onReset={handleRefreshAll}>
             <Suspense fallback={<ChartSkeleton heightClass="h-[340px]" label="Đang nạp dải định giá P/B..." />}>
               <ValuationBandChart symbol={symbol} />
@@ -1233,6 +1250,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
               }}
             />
           </CockpitErrorBoundary>
+          </div>
         </div>
       )}
 
@@ -1258,9 +1276,9 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                 <button
                   type="button"
                   onClick={onNavigateToNews}
-                  className="px-3 py-1.5 rounded-[3px] bg-[var(--accent-tangerine-soft)] hover:brightness-110 text-amber-800 dark:text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/40 text-xs font-mono font-bold transition cursor-pointer flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-[8px] bg-[var(--accent-tangerine-soft)] hover:brightness-110 text-[var(--accent-tangerine)] text-xs font-bold transition cursor-pointer flex items-center gap-1"
                 >
-                  <span>Xem tin tức & sự kiện {symbol} →</span>
+                  <span>Xem toàn bộ tin &amp; Event Study {symbol} →</span>
                 </button>
               )}
             </div>

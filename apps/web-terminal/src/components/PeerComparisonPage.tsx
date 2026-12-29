@@ -156,11 +156,11 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
               <GitCompare className="w-4 h-4" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider font-mono-tabular">
+              <h1 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
                 So sánh cùng ngành ngân hàng
               </h1>
-              <p className="text-[10px] text-[var(--text-muted)] font-mono-tabular">
-                Đối chiếu 2 đến 5 ngân hàng theo 6 trụ cột CAMELS, diễn biến giá quy về mốc 100 và mức độ biến động đồng pha
+              <p className="text-xs text-[var(--text-secondary)]">
+                Đối chiếu 2–5 mã theo 6 trụ cột CAMELS, diễn biến giá Base 100 và tương quan
               </p>
             </div>
           </div>
@@ -201,109 +201,85 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
           </div>
         </div>
 
-        {/* Selected Bank Tags & Selector */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-mono-tabular text-[var(--text-muted)]">
-            Ngân hàng so sánh ({comparisonSymbols.length}/5):
-          </span>
+        {/* Merged Row: Bank tags + Add selector + Master Horizon Slicers (eliminates 2nd tall empty bar!) */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[var(--border-hairline)]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-[var(--text-muted)]">
+              Mã ({comparisonSymbols.length}/5):
+            </span>
 
-          {comparisonSymbols.map((sym) => (
-            <div
-              key={sym}
-              className="flex items-center space-x-1 bg-amber-50 dark:bg-[var(--bg-elevated)] border border-amber-200 dark:border-[var(--border-hairline)] text-amber-800 dark:text-[var(--accent-tangerine)] pl-2.5 pr-1 py-0.5 rounded-[2px] text-xs font-mono-tabular font-bold shadow-xs"
-            >
-              <span>{sym}</span>
-              {comparisonSymbols.length > 2 && (
-                <button
-                  type="button"
-                  onClick={() => removeComparisonSymbol(sym)}
-                  className="hover:text-rose-700 dark:hover:text-rose-400 transition w-6 h-6 inline-flex items-center justify-center rounded-[2px] cursor-pointer"
-                  title={`Xóa ${sym}`}
-                  aria-label={`Xóa ${sym}`}
-                >
-                  <X className="w-3 h-3" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          ))}
+            {comparisonSymbols.map((sym) => (
+              <div
+                key={sym}
+                className="flex items-center gap-1 bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] pl-2.5 pr-1 py-0.5 rounded-[6px] text-xs font-mono-tabular font-bold"
+              >
+                <span>{sym}</span>
+                {comparisonSymbols.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => removeComparisonSymbol(sym)}
+                    className="hover:text-[var(--bear-coral)] transition w-5 h-5 inline-flex items-center justify-center rounded-[4px] cursor-pointer"
+                    title={`Xóa ${sym}`}
+                    aria-label={`Xóa ${sym}`}
+                  >
+                    <X className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            ))}
 
-          {/* Add Bank Dropdown */}
-          {comparisonSymbols.length < 5 && (
-            <div className="relative inline-flex items-center">
+            {comparisonSymbols.length < 5 && (
               <select
                 aria-label="Thêm ngân hàng vào danh sách so sánh"
                 value=""
                 onChange={(e) => {
                   if (e.target.value) addComparisonSymbol(e.target.value)
                 }}
-                className="bg-white dark:bg-[var(--bg-elevated)] border border-dashed border-slate-300 dark:border-[var(--border-hairline)] text-slate-700 dark:text-slate-300 font-mono-tabular text-xs rounded-[3px] px-2.5 py-1 min-h-[28px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] cursor-pointer hover:border-slate-400 dark:hover:border-slate-500 transition"
+                className="bg-[var(--bg-surface-subtle)] border border-dashed border-[var(--border-subtle)] text-[var(--text-primary)] font-mono-tabular text-xs rounded-[6px] px-2.5 py-1 min-h-[28px] focus-visible:outline-none cursor-pointer"
               >
                 <option value="" disabled>
-                  + Thêm ngân hàng ({availableToAdd.length})
+                  + Thêm ({availableToAdd.length})
                 </option>
                 {availableToAdd.map((sym) => (
-                  <option key={sym} value={sym} className="bg-white dark:bg-[var(--bg-canvas)] text-slate-900 dark:text-slate-200">
+                  <option key={sym} value={sym} className="bg-[var(--bg-canvas)] text-[var(--text-primary)]">
                     {sym}
                   </option>
                 ))}
               </select>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 1B. MASTER TIME SLIDER & UNIFIED HORIZON CONTROL DECK */}
-      <div className="workstation-pane p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center space-x-2.5">
-          <div className="p-1.5 rounded-[2px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/20">
-            <Calendar className="w-3.5 h-3.5" />
+            )}
           </div>
-          <div>
-            <div className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase font-mono-tabular tracking-wider flex items-center gap-2">
-              <span>Khung thời gian phân tích</span>
-              <span className="text-[10px] font-normal px-1.5 py-0.5 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-[var(--bull-mint)] border border-emerald-200 dark:border-emerald-800/40">
-                Đồng bộ DataZoom
-              </span>
-            </div>
-            <div className="text-[10px] text-[var(--text-muted)] font-mono-tabular flex items-center gap-1.5 mt-0.5">
-              <span>Mốc xuất phát:</span>
-              <span className="px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-elevated)] text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-[var(--border-hairline)]">
-                {startDate}
-              </span>
-              <span>➔</span>
-              <span className="px-1.5 py-0.5 rounded-[2px] bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-[#38bdf8] font-bold border border-sky-200 dark:border-sky-800/40">
-                {anchorDate}
-              </span>
-              <span className="text-[var(--text-muted)] font-semibold">({selectedHorizon})</span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="hidden md:inline-flex items-center gap-1 text-xs font-mono-tabular text-[var(--text-muted)]">
+              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+              {startDate} → {anchorDate}
+            </span>
+            <div
+              ref={horizonContainerRef}
+              className="flex items-center gap-0.5 p-0.5 bg-[var(--bg-surface-subtle)] rounded-[8px] border border-[var(--border-hairline)] overflow-x-auto"
+            >
+              {timeHorizons.map((h, idx) => {
+                const isActive = selectedHorizon === h.label
+                return (
+                  <button
+                    key={h.label}
+                    type="button"
+                    data-horizon={h.label}
+                    aria-pressed={isActive}
+                    onClick={() => setSelectedHorizon(h.label)}
+                    onKeyDown={(e) => handleHorizonKeyDown(e, idx)}
+                    className={`px-2.5 py-1 min-h-[26px] text-xs font-mono-tabular font-bold rounded-[6px] transition-all cursor-pointer focus-visible:outline-none ${
+                      isActive
+                        ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                    }`}
+                  >
+                    {h.label}
+                  </button>
+                )
+              })}
             </div>
           </div>
-        </div>
-
-        {/* Master Horizon Slicers (1T, 3T, 6T, 1N, 3N, 5N, YTD, Tất cả) */}
-        <div
-          ref={horizonContainerRef}
-          className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[var(--bg-elevated)] rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] overflow-x-auto"
-        >
-          {timeHorizons.map((h, idx) => {
-            const isActive = selectedHorizon === h.label
-            return (
-              <button
-                key={h.label}
-                type="button"
-                data-horizon={h.label}
-                aria-pressed={isActive}
-                onClick={() => setSelectedHorizon(h.label)}
-                onKeyDown={(e) => handleHorizonKeyDown(e, idx)}
-                className={`px-2.5 py-1 min-h-[24px] text-[11px] font-mono-tabular font-bold rounded-[3px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
-                  isActive
-                    ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] shadow-xs font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[var(--bg-hover)]'
-                }`}
-              >
-                {h.label}
-              </button>
-            )
-          })}
         </div>
       </div>
 

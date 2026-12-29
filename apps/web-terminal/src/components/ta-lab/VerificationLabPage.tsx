@@ -110,14 +110,14 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
               <FlaskConical className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
+              <h1 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
                 Kiểm Định Thống Kê 65 Mô Hình Chuỗi Thời Gian
               </h1>
               <p
-                className="text-[11px] text-[var(--text-muted)]"
+                className="text-xs text-[var(--text-secondary)]"
                 title="Kiểm định nhân quả T+1, phí giao dịch 35 bps, và lọc nhiễu đa giả thuyết (Hansen SPA, MCS 90%, Storey FDR, CSCV PBO)"
               >
-                Kiểm định giả thuyết trên chuỗi thời gian lịch sử (khấu trừ ma sát 0.35%, độ trễ mẫu t+1), loại bỏ mô hình đạt kết quả ngẫu nhiên.
+                Kiểm định nhân quả t+1, khấu trừ phí 0.35% — loại bỏ chỉ báo ăn may ngẫu nhiên.
               </p>
             </div>
           </div>
@@ -152,15 +152,9 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
                   {tf}
                 </button>
               ))}
-              <span
-                title="Khung 1m hiện chỉ có 5 nến cho mỗi mã nên chưa đủ dữ liệu kiểm định"
-                className="px-2 py-1 text-[10px] text-[var(--text-muted)] opacity-50 line-through cursor-not-allowed"
-              >
-                1m
-              </span>
             </div>
 
-            <div className="flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] p-0.5 text-[11px] font-mono">
+            <div className="flex items-center rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] p-0.5 text-xs font-mono">
               {TA_HORIZONS.map((h) => (
                 <button
                   key={h}

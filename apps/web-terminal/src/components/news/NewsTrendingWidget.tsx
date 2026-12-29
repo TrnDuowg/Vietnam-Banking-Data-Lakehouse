@@ -5,95 +5,94 @@ import { type TrendingNewsItem } from '../../api'
 
 interface NewsTrendingWidgetProps {
   onSelectArticle?: (item: TrendingNewsItem) => void
+  layout?: 'vertical' | 'horizontal-grid'
 }
 
-export const NewsTrendingWidget: React.FC<NewsTrendingWidgetProps> = ({ onSelectArticle }) => {
+export const NewsTrendingWidget: React.FC<NewsTrendingWidgetProps> = ({
+  onSelectArticle,
+  layout = 'vertical',
+}) => {
   const { data, isLoading } = useTrendingNews(8)
   const items = data?.items ?? []
+  const isGrid = layout === 'horizontal-grid'
 
   return (
-    <div className="workstation-pane rounded-[2px] p-4 flex flex-col font-mono h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-[var(--border-hairline)] pb-3 mb-2">
+    <div className="workstation-pane p-4 flex flex-col font-sans">
+      <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5 mb-3">
         <div className="flex items-center gap-2">
-          <div className="p-1 rounded-[2px] bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/35 text-amber-800 dark:text-[var(--accent-gold)]">
-            <Flame className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold text-slate-900 dark:text-[var(--text-primary)] uppercase tracking-wider">
-              Đọc nhiều nhất
-            </h3>
-            <span className="text-[10px] text-[var(--text-muted)]">Mức độ quan tâm cao nhất</span>
-          </div>
+          <Flame className="w-4 h-4 text-[var(--accent-gold)] shrink-0" aria-hidden="true" />
+          <h3 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
+            Đọc nhiều nhất
+          </h3>
+          <span className="text-xs text-[var(--text-muted)] hidden sm:inline">
+            · Mức độ quan tâm cao nhất
+          </span>
         </div>
-        <span className="text-[10px] px-2 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)]">
+        <span className="text-xs px-2 py-0.5 rounded-[6px] bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] font-mono-tabular">
           Top 8
         </span>
       </div>
 
-      {/* List */}
-      <div className="flex-1 divide-y divide-slate-100 dark:divide-[var(--border-hairline)] overflow-y-auto">
-        {isLoading ? (
-          <div className="space-y-3 py-2">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="flex gap-2.5 items-start">
-                <div className="w-5 h-5 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] animate-pulse rounded-[2px]" />
-                <div className="flex-1 space-y-1.5">
-                  <div className="h-3.5 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] animate-pulse rounded-[2px] w-full" />
-                  <div className="h-3 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] animate-pulse rounded-[2px] w-1/2" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : items.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[var(--text-muted)]">
-            Chưa có bài viết nổi bật
-          </div>
-        ) : (
-          items.map((item, idx) => {
-            return (
-              <div
-                key={item.article_id || idx}
-                onClick={() => onSelectArticle?.(item)}
-                className="py-2.5 first:pt-1 last:pb-1 group cursor-pointer transition hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] px-1 rounded-[2px]"
-              >
-                <div className="flex items-start gap-2.5">
-                  {/* Rank Number Badge */}
-                  <span
-                    className={`shrink-0 w-5 h-5 rounded-[2px] flex items-center justify-center text-[10px] font-bold font-mono-tabular ${
-                      idx === 0
-                        ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11]'
-                        : idx === 1
-                        ? 'bg-[var(--accent-gold)] text-white dark:text-[#090d11]'
-                        : idx === 2
-                        ? 'bg-amber-600/30 text-amber-800 dark:text-[var(--accent-gold)]'
-                        : 'bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {idx + 1}
-                  </span>
+      {isLoading ? (
+        <div className={isGrid ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3' : 'space-y-3 py-2'}>
+          {[...Array(isGrid ? 4 : 6)].map((_, i) => (
+            <div key={i} className="h-16 bg-[var(--bg-surface-subtle)] animate-pulse rounded-[8px]" />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+          Chưa có bài viết nổi bật
+        </div>
+      ) : (
+        <div
+          className={
+            isGrid
+              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'
+              : 'flex-1 divide-y divide-[var(--border-hairline)] overflow-y-auto'
+          }
+        >
+          {items.map((item, idx) => (
+            <div
+              key={item.article_id || idx}
+              onClick={() => onSelectArticle?.(item)}
+              className={`${
+                isGrid
+                  ? 'p-2.5 rounded-[8px] hover:bg-[var(--bg-hover)]'
+                  : 'py-2.5 first:pt-1 last:pb-1 px-1.5 rounded-[6px] hover:bg-[var(--bg-hover)]'
+              } group cursor-pointer transition`}
+            >
+              <div className="flex items-start gap-2.5">
+                <span
+                  className={`shrink-0 w-6 h-6 rounded-[6px] flex items-center justify-center text-xs font-bold font-mono-tabular ${
+                    idx === 0
+                      ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11]'
+                      : idx === 1
+                      ? 'bg-[var(--accent-gold)] text-white dark:text-[#090d11]'
+                      : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {idx + 1}
+                </span>
 
-                  {/* Title & Metadata */}
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-xs font-semibold text-slate-800 dark:text-[var(--text-primary)] group-hover:text-orange-800 dark:group-hover:text-[var(--accent-tangerine)] transition line-clamp-2 leading-snug">
-                      {item.title}
-                    </h4>
-                    <div className="flex items-center gap-2 mt-1 text-[10px] text-[var(--text-muted)]">
-                      <span className="font-bold text-orange-800 dark:text-[var(--accent-tangerine)]">{item.symbol}</span>
-                      <span>•</span>
-                      <span>{item.source}</span>
-                      <span>•</span>
-                      <span className="text-emerald-700 dark:text-[var(--bull-mint)] font-semibold font-mono-tabular">
-                        ⚡ {item.trending_score.toFixed(2)}
-                      </span>
-                    </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-tangerine)] transition line-clamp-2 leading-snug">
+                    {item.title}
+                  </h4>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs text-[var(--text-muted)]">
+                    <span className="font-bold text-[var(--accent-tangerine)] font-mono">{item.symbol}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{item.source}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-[var(--bull-mint)] font-semibold font-mono-tabular">
+                      {item.trending_score.toFixed(2)}
+                    </span>
                   </div>
                 </div>
               </div>
-            )
-          })
-        )}
-      </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

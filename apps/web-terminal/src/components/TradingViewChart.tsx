@@ -534,13 +534,15 @@ export const TradingViewChart = ({
     })
   }
 
-  // Active bar display (either hovered bar or latest bar)
-  const latestBar = candlestickData?.bars && candlestickData.bars.length > 0
-    ? candlestickData.bars[candlestickData.bars.length - 1]
-    : null
+  // Active bar display (compute change vs previous close / reference price to match Header HUD)
+  const barsList = candlestickData?.bars ?? []
+  const latestBar = barsList.length > 0 ? barsList[barsList.length - 1] : null
   const activeBar = hoveredBar || latestBar
-  const barDiff = activeBar ? activeBar.close - activeBar.open : 0
-  const barDiffPct = activeBar && activeBar.open > 0 ? (barDiff / activeBar.open) * 100 : 0
+  const activeIdx = activeBar ? barsList.findIndex((b) => b.time === activeBar.time) : -1
+  const prevClose = activeIdx > 0 ? barsList[activeIdx - 1]?.close : null
+  const refBaseline = prevClose && prevClose > 0 ? prevClose : activeBar?.open ?? 0
+  const barDiff = activeBar && refBaseline > 0 ? activeBar.close - refBaseline : 0
+  const barDiffPct = activeBar && refBaseline > 0 ? (barDiff / refBaseline) * 100 : 0
   const isUp = barDiff >= 0
 
   return (

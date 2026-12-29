@@ -109,11 +109,13 @@ export const CamelsRadarChart: React.FC<CamelsRadarChartProps> = ({ selectedBank
       },
       radar: {
         indicator: indicators,
+        radius: '74%',
+        center: ['50%', '46%'],
         shape: 'polygon',
         splitNumber: 4,
         axisName: {
-          color: isLight ? '#475569' : '#8fa09d',
-          fontSize: 11,
+          color: isLight ? '#27303f' : '#d0d5dd',
+          fontSize: 13,
           fontFamily: 'IBM Plex Sans, sans-serif',
           fontWeight: 'bold',
         },

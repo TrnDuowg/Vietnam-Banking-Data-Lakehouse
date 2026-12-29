@@ -107,9 +107,9 @@ export const OverviewMacroRail: React.FC<OverviewMacroRailProps> = ({ tiled = fa
   const macroAsOfDate = latest?.date ?? kpisData?.as_of_date ?? null
 
   const railClass = tiled
-    ? 'bg-[var(--bg-surface)] flex flex-col divide-y divide-slate-200 dark:divide-[var(--border-hairline)] font-mono'
-    : 'space-y-3 font-mono'
-  const sectionClass = tiled ? 'p-3' : 'workstation-pane rounded-[2px] p-3'
+    ? 'workstation-pane overflow-hidden flex flex-col divide-y divide-[var(--border-hairline)]'
+    : 'space-y-3'
+  const sectionClass = tiled ? 'p-3.5' : 'workstation-pane p-3.5'
 
   if ((kpisLoading || indicatorsLoading) && !latest && !kpisData) {
     return (
@@ -140,47 +140,42 @@ export const OverviewMacroRail: React.FC<OverviewMacroRailProps> = ({ tiled = fa
           </span>
         </div>
 
-        <div className="space-y-1.5 text-xs">
-          <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-[var(--border-hairline)]">
-            <span className="text-[11px] text-slate-600 dark:text-[var(--text-secondary)]">Tái cấp vốn</span>
-            <span
-              className={`font-mono-tabular font-bold ${
-                refinancingVal !== null ? 'text-[var(--bull-mint)]' : 'text-[var(--text-muted)] font-normal text-[11px]'
-              }`}
-            >
-              {formatRate(refinancingVal)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-[var(--border-hairline)]">
-            <span className="text-[11px] text-slate-600 dark:text-[var(--text-secondary)]">Tái chiết khấu</span>
-            <span
-              className={`font-mono-tabular font-bold ${
-                discountVal !== null ? 'text-slate-900 dark:text-[var(--text-primary)]' : 'text-[var(--text-muted)] font-normal text-[11px]'
-              }`}
-            >
-              {formatRate(discountVal)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-[var(--border-hairline)]">
-            <span className="text-[11px] text-slate-600 dark:text-[var(--text-secondary)]">Lãi suất OMO</span>
-            <span
-              className={`font-mono-tabular font-bold ${
-                omoVal !== null ? 'text-slate-900 dark:text-[var(--text-primary)]' : 'text-[var(--text-muted)] font-normal text-[11px]'
-              }`}
-            >
-              {formatRate(omoVal)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between py-1">
-            <span className="text-[11px] text-slate-600 dark:text-[var(--text-secondary)]">TPCP Việt Nam 10Y</span>
-            <span
-              className={`font-mono-tabular font-bold ${
-                vn10yVal !== null ? 'text-[var(--accent-gold)]' : 'text-[var(--text-muted)] font-normal text-[11px]'
-              }`}
-            >
-              {formatRate(vn10yVal)}
-            </span>
-          </div>
+        <div className="divide-y divide-[var(--border-hairline)] text-xs">
+          {refinancingVal !== null && (
+            <div className="flex items-center justify-between py-2">
+              <span className="text-[var(--text-secondary)]">Tái cấp vốn</span>
+              <span className="font-mono-tabular font-bold text-[var(--bull-mint)]">
+                {formatRate(refinancingVal)}
+              </span>
+            </div>
+          )}
+          {discountVal !== null && (
+            <div className="flex items-center justify-between py-2">
+              <span className="text-[var(--text-secondary)]">Tái chiết khấu</span>
+              <span className="font-mono-tabular font-bold text-[var(--text-primary)]">
+                {formatRate(discountVal)}
+              </span>
+            </div>
+          )}
+          {omoVal !== null && (
+            <div className="flex items-center justify-between py-2">
+              <span className="text-[var(--text-secondary)]">Lãi suất OMO</span>
+              <span className="font-mono-tabular font-bold text-[var(--text-primary)]">
+                {formatRate(omoVal)}
+              </span>
+            </div>
+          )}
+          {vn10yVal !== null && (
+            <div className="flex items-center justify-between py-2">
+              <span className="text-[var(--text-secondary)]">TPCP Việt Nam 10Y</span>
+              <span className="font-mono-tabular font-bold text-[var(--accent-gold)]">
+                {formatRate(vn10yVal)}
+              </span>
+            </div>
+          )}
+          {refinancingVal === null && discountVal === null && omoVal === null && vn10yVal === null && (
+            <div className="py-2 text-xs text-[var(--text-muted)]">Chưa công bố kỳ gần nhất</div>
+          )}
         </div>
       </section>
 
@@ -203,12 +198,12 @@ export const OverviewMacroRail: React.FC<OverviewMacroRailProps> = ({ tiled = fa
         </div>
 
         {interbankSeries ? (
-          <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] rounded-[2px] p-2 space-y-1">
-            <div className="flex items-center justify-between text-[9px] text-[var(--text-muted)]">
-              <span>Xu hướng 30 phiên</span>
+          <div className="bg-[var(--bg-surface-subtle)] rounded-[8px] p-2.5 space-y-1">
+            <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+              <span>30 phiên</span>
               <span
                 title="Chỉ số vĩ mô toàn hệ thống NHNN — độc lập với bộ lọc ngân hàng"
-                className="font-semibold uppercase tracking-tight text-[var(--accent-tangerine)]"
+                className="font-semibold text-[var(--accent-tangerine)]"
               >
                 Toàn hệ thống
               </span>
@@ -216,16 +211,16 @@ export const OverviewMacroRail: React.FC<OverviewMacroRailProps> = ({ tiled = fa
             <svg viewBox="0 0 220 42" className="w-full h-11 overflow-visible" aria-label="Xu hướng lãi suất qua đêm 30 ngày">
               <defs>
                 <linearGradient id="interbankGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ff8a3d" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#ff8a3d" stopOpacity="0" />
+                  <stop offset="0%" stopColor="var(--accent-tangerine)" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="var(--accent-tangerine)" stopOpacity="0" />
                 </linearGradient>
               </defs>
               <path d={interbankSeries.areaD} fill="url(#interbankGradient)" />
               <path
                 d={interbankSeries.lineD}
                 fill="none"
-                stroke="#ff8a3d"
-                strokeWidth="1.6"
+                stroke="var(--accent-tangerine)"
+                strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -233,12 +228,12 @@ export const OverviewMacroRail: React.FC<OverviewMacroRailProps> = ({ tiled = fa
                 <circle
                   cx={interbankSeries.lastPt.x.toFixed(1)}
                   cy={interbankSeries.lastPt.y.toFixed(1)}
-                  r="2.4"
-                  fill="#ff8a3d"
+                  r="2.6"
+                  fill="var(--accent-tangerine)"
                 />
               ) : null}
             </svg>
-            <div className="flex items-center justify-between text-[9.5px] text-[var(--text-muted)] font-mono-tabular">
+            <div className="flex items-center justify-between text-xs text-[var(--text-muted)] font-mono-tabular">
               <span>{interbankSeries.firstDate.slice(5)}</span>
               <span>
                 Biên: {interbankSeries.min.toFixed(2)}% – {interbankSeries.max.toFixed(2)}%

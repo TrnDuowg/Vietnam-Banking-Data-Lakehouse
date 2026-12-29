@@ -7,6 +7,7 @@ import {
   computeSessionVolumeFlow,
   resolveGovernanceAuditSummary,
   computeAllocationSegments,
+  formatSignedPct,
 } from './quantMath'
 import type { FinancialStatementRowItem } from '../api'
 
@@ -217,5 +218,26 @@ describe('quantMath - Terminal Zero-Fake-Data Helpers', () => {
     const fundingWithCasa = computeAllocationSegments(rows, 'Q2/2026', 'FUNDING', 40)
     expect(fundingWithCasa!.segments.find((s) => s.key === 'casa')!.pct).toBeCloseTo(28.0, 2)
     expect(fundingWithCasa!.segments.find((s) => s.key === 'term_deposits')!.pct).toBeCloseTo(42.0, 2)
+  })
+
+  it('formatSignedPct eliminates ugly -0.0% output', () => {
+    expect(formatSignedPct(-0.02, 1)).toBe('0.0%')
+    expect(formatSignedPct(0.0, 1)).toBe('0.0%')
+    expect(formatSignedPct(1.26, 1)).toBe('+1.3%')
+    expect(formatSignedPct(-1.26, 1)).toBe('-1.3%')
+    expect(formatSignedPct(null, 1)).toBe('—')
+  })
+
+  it('computeAllocationSegments maps canonical DB securities codes BS_58191240ea and BS_9e9d2cb9eb', () => {
+    const dbRows: FinancialStatementRowItem[] = [
+      { item_code: 'BS_21c590d125', item_name: 'TỔNG TÀI SẢN CÓ', values: { 'Q3/2026': 1318165 } },
+      { item_code: 'BS_71d1924f81', item_name: 'VI.Cho vay khách hàng', values: { 'Q3/2026': 856641 } },
+      { item_code: 'BS_58191240ea', item_name: 'Chứng khoán đầu tư', values: { 'Q3/2026': 178055 } },
+      { item_code: 'BS_9e9d2cb9eb', item_name: 'Chứng khoán kinh doanh', values: { 'Q3/2026': 126 } },
+    ]
+    const assets = computeAllocationSegments(dbRows, 'Q3/2026', 'ASSETS')
+    expect(assets).not.toBeNull()
+    expect(assets!.segments[1].key).toBe('securities')
+    expect(assets!.segments[1].pct).toBeCloseTo(13.52, 1)
   })
 })

@@ -505,4 +505,20 @@ describe('SPEC_19 VerificationLabPage & Deep-Link Routing', () => {
     expect(screen.getAllByText(/Tổ Hợp Thích Nghi/i).length).toBeGreaterThan(0)
     expect(screen.getByText(/Vượt Random Walk/i)).toBeInTheDocument()
   })
+
+  it('removes disabled 1m timeframe placeholder and keeps h1 at base+ hierarchy', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <ThemeProvider>
+        <QueryClientProvider client={qc}>
+          <VerificationLabPage symbol="VCB" onSelectSymbol={vi.fn()} />
+        </QueryClientProvider>
+      </ThemeProvider>
+    )
+
+    expect(screen.queryByText(/^1m$/)).not.toBeInTheDocument()
+    expect(screen.queryByTitle(/Khung 1m hiện chỉ có 5 nến/i)).not.toBeInTheDocument()
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading.className).toMatch(/text-(?:base|lg|xl|2xl)/)
+  })
 })

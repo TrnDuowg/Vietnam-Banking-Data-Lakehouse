@@ -13,6 +13,20 @@ import type {
  * Returns null if series length < 15.
  * Returns 100 if average loss is 0 (all gains).
  */
+export function normalizeSignedZero(value: number, epsilon = 1e-9): number {
+  return Math.abs(value) < epsilon ? 0 : value
+}
+
+export function formatSignedPct(value: number | null | undefined, digits = 1): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+  const rounded = Number(value.toFixed(digits))
+  const clean = normalizeSignedZero(rounded)
+  const formatted = Math.abs(clean).toFixed(digits)
+  if (clean > 0) return `+${formatted}%`
+  if (clean < 0) return `-${formatted}%`
+  return `${formatted}%`
+}
+
 export function calculateRSI14(closes: number[]): number | null {
   if (!closes || closes.length < 15) return null
   let gains = 0
@@ -400,14 +414,14 @@ export function computeAllocationSegments(
     const invSecurities = findStatementRowValue(
       rows,
       period,
-      ['BS_de63c964fe'],
-      [/^VIII\.\s*Chứng khoán đầu tư/i]
+      ['BS_58191240ea', 'BS_de63c964fe'],
+      [/^VIII\.\s*Chứng khoán đầu tư/i, /^Chứng khoán đầu tư$/i]
     )
     const tradingSecurities = findStatementRowValue(
       rows,
       period,
-      ['BS_a39274ca6a'],
-      [/^IV\.\s*Chứng khoán kinh doanh/i]
+      ['BS_9e9d2cb9eb', 'BS_a39274ca6a'],
+      [/^IV\.\s*Chứng khoán kinh doanh/i, /^Chứng khoán kinh doanh$/i]
     )
     const securities = invSecurities + tradingSecurities
 

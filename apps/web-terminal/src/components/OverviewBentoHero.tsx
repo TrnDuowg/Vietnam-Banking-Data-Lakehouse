@@ -289,7 +289,7 @@ export const OverviewBentoHero: React.FC<OverviewBentoHeroProps> = ({
         </div>
       </section>
 
-      {/* RIGHT COLUMN: MACRO PULSE & LAKEHOUSE SLA RAIL (1fr) */}
+      {/* RIGHT COLUMN: SNAPSHOT HIGHLIGHTS & LAKEHOUSE SLA (deduplicated from Right Macro Rail) */}
       <section
         role="region"
         aria-label="Nhịp đập vĩ mô & SLA Lakehouse"
@@ -298,52 +298,64 @@ export const OverviewBentoHero: React.FC<OverviewBentoHeroProps> = ({
         <div>
           <div className="flex items-center justify-between border-b border-[var(--kestro-line)] pb-3">
             <div className="flex items-center gap-1.5">
-              <Activity className="w-4 h-4 text-[var(--accent-tangerine)]" />
-              <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--kestro-ink-secondary)]">
-                NHỊP ĐẬP VĨ MÔ NHNN
+              <Activity className="w-4 h-4 text-[var(--accent-tangerine)]" aria-hidden="true" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--kestro-ink-primary)]">
+                Tóm tắt phiên ngành
               </h3>
             </div>
-            <span className="px-2 py-0.5 rounded-[7px] text-[10px] font-mono font-bold bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30">
-              NHNN Trực tiếp
+            <span className="px-2 py-0.5 rounded-[6px] text-xs font-bold bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)]">
+              27 ngân hàng
             </span>
           </div>
 
-          <div className="space-y-3 mt-4">
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-[var(--kestro-ink-muted)]">Lãi suất tái cấp vốn:</span>
+          <div className="divide-y divide-[var(--kestro-line)] mt-2">
+            <div className="flex items-center justify-between py-2.5 text-xs">
+              <span className="text-[var(--kestro-ink-secondary)]">P/B trung vị ngành</span>
               <span className="font-bold text-[var(--kestro-ink-primary)] font-mono-tabular">
-                {typeof macroLatest?.refinancing_rate === 'number' ? `${macroLatest.refinancing_rate.toFixed(2)}%` : '—'}
+                {typeof pulse?.median_pb === 'number' ? `${pulse.median_pb.toFixed(2)}x` : '—'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-[var(--kestro-ink-muted)]">Lãi suất OMO 7 ngày:</span>
+            <div className="flex items-center justify-between py-2.5 text-xs">
+              <span className="text-[var(--kestro-ink-secondary)]">P/E trung vị ngành</span>
               <span className="font-bold text-[var(--kestro-ink-primary)] font-mono-tabular">
-                {typeof macroLatest?.omo_rate === 'number' ? `${macroLatest.omo_rate.toFixed(2)}%` : '—'}
+                {typeof pulse?.median_pe === 'number' ? `${pulse.median_pe.toFixed(1)}x` : '—'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-[var(--kestro-ink-muted)]">Liên ngân hàng ON:</span>
-              <span className="font-bold text-amber-400 font-mono-tabular">
-                {typeof macroLatest?.interbank_on === 'number' ? `${macroLatest.interbank_on.toFixed(2)}%` : '—'}
+            <div className="flex items-center justify-between py-2.5 text-xs">
+              <span className="text-[var(--kestro-ink-secondary)]">ROE dẫn đầu</span>
+              <span className="font-bold text-[var(--bull-mint)] font-mono-tabular">
+                {pulse?.top_roe_bank && typeof pulse?.top_roe_val === 'number'
+                  ? `${pulse.top_roe_bank} · ${pulse.top_roe_val.toFixed(1)}%`
+                  : '—'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-[var(--kestro-ink-muted)]">Giá trị giao dịch ngành:</span>
-              <span className="font-bold text-emerald-400 font-mono-tabular">
-                {pulse?.est_turnover_ty ? `${Math.round(pulse.est_turnover_ty).toLocaleString('vi-VN')} tỷ` : '—'}
+            <div className="flex items-center justify-between py-2.5 text-xs">
+              <span className="text-[var(--kestro-ink-secondary)]">NIM dẫn đầu</span>
+              <span className="font-bold text-[var(--accent-tangerine)] font-mono-tabular">
+                {pulse?.top_nim_bank && typeof pulse?.top_nim_val === 'number'
+                  ? `${pulse.top_nim_bank} · ${pulse.top_nim_val.toFixed(2)}%`
+                  : '—'}
               </span>
             </div>
+            {typeof macroLatest?.refinancing_rate === 'number' && (
+              <div className="flex items-center justify-between py-2.5 text-xs">
+                <span className="text-[var(--kestro-ink-secondary)]">Tái cấp vốn NHNN</span>
+                <span className="font-bold text-[var(--kestro-ink-primary)] font-mono-tabular">
+                  {macroLatest.refinancing_rate.toFixed(2)}%
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Lakehouse Health Seal */}
-        <div className="mt-4 pt-3 border-t border-[var(--kestro-line)] flex items-center justify-between text-[11px] font-mono text-[var(--kestro-ink-muted)]">
+        <div className="mt-3 pt-3 border-t border-[var(--kestro-line)] flex items-center justify-between text-xs font-mono text-[var(--kestro-ink-secondary)]">
           <span className="flex items-center gap-1.5">
-            <Database className="w-3.5 h-3.5 text-emerald-400" />
+            <Database className="w-3.5 h-3.5 text-[var(--bull-mint)]" aria-hidden="true" />
             <strong className="text-[var(--kestro-ink-primary)]">{pulse?.market_period || 'EOD —'}</strong>
           </span>
-          <span className="flex items-center gap-1 text-emerald-400">
-            <ShieldCheck className="w-3.5 h-3.5" />
+          <span className="flex items-center gap-1 text-[var(--bull-mint)] font-semibold">
+            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
             {pulse?.bctc_period ? `BCTC ${pulse.bctc_period}` : 'DuckDB Read-Only'}
           </span>
         </div>
