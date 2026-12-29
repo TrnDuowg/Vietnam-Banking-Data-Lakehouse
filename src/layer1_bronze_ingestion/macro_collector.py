@@ -543,16 +543,31 @@ class MacroCollector:
             return pd.read_parquet(snapshot_file)
         return pd.DataFrame(columns=cols)
 
+    @staticmethod
+    def _normalize_worldbank_snapshot_df(df: pd.DataFrame) -> pd.DataFrame:
+        """Relabel legacy World Bank FS.AST.PRVT.GD.ZS rows stored as CREDIT_GROWTH_YTD to CREDIT_TO_GDP_PCT."""
+        if df.empty or "indicator_code" not in df.columns:
+            return df
+        out = df.copy()
+        legacy_mask = out["indicator_code"] == "CREDIT_GROWTH_YTD"
+        if "source_tier" in out.columns:
+            legacy_mask &= out["source_tier"] == "WORLDBANK_IMF"
+        if legacy_mask.any():
+            out.loc[legacy_mask, "indicator_code"] = "CREDIT_TO_GDP_PCT"
+            if "unit" in out.columns:
+                out.loc[legacy_mask, "unit"] = "PERCENT_GDP"
+        return out
+
     def fetch_worldbank_macro_series(self, force_refresh: bool = False) -> pd.DataFrame:
-        """Fetch genuine annual Vietnam CPI YoY, M2 Growth YoY, and Credit from WorldBank Open Data API."""
+        """Fetch genuine annual Vietnam CPI YoY, M2 Growth YoY, and Private Credit/GDP from WorldBank Open Data API."""
         snapshot_file = self.landing_dir / "WORLDBANK_VNM_MACRO.parquet"
         if snapshot_file.exists() and not force_refresh:
-            return pd.read_parquet(snapshot_file)
+            return self._normalize_worldbank_snapshot_df(pd.read_parquet(snapshot_file))
 
         wb_indicators = {
             "FP.CPI.TOTL.ZG": ("CPI_YOY", "PERCENT_PA", "WORLDBANK_GSO"),
             "FM.LBL.BMNY.ZG": ("M2_GROWTH_YOY", "PERCENT_PA", "WORLDBANK_IMF"),
-            "FS.AST.PRVT.GD.ZS": ("CREDIT_GROWTH_YTD", "PERCENT_PA", "WORLDBANK_IMF"),
+            "FS.AST.PRVT.GD.ZS": ("CREDIT_TO_GDP_PCT", "PERCENT_GDP", "WORLDBANK_IMF"),
         }
         records: List[Dict[str, Any]] = []
         for wb_code, (ind_code, unit, tier) in wb_indicators.items():
@@ -590,7 +605,7 @@ class MacroCollector:
         if records:
             new_df = pd.DataFrame(records)
             if snapshot_file.exists():
-                old_df = pd.read_parquet(snapshot_file)
+                old_df = self._normalize_worldbank_snapshot_df(pd.read_parquet(snapshot_file))
                 combined = pd.concat([old_df, new_df], ignore_index=True)
             else:
                 combined = new_df
@@ -602,7 +617,7 @@ class MacroCollector:
             df.to_parquet(snapshot_file, index=False, compression="zstd")
             return df
         if snapshot_file.exists():
-            return pd.read_parquet(snapshot_file)
+            return self._normalize_worldbank_snapshot_df(pd.read_parquet(snapshot_file))
         return pd.DataFrame(columns=["indicator_code", "reference_date", "value", "effective_date", "source_tier", "unit"])
 
     def refresh_tradingview_empirical_snapshots(self, n_bars: int = 60) -> int:
@@ -805,7 +820,7 @@ class MacroCollector:
             "gov_bonds": ["VN01Y", "VN02Y", "VN03Y", "VN05Y", "VN10Y"],
             "fx_rates": ["USD_VND_VCB_SELL", "USD_VND_CENTRAL"],
             "interbank_rates": ["VNIBOR_ON", "VNIBOR_1W"],
-            "policy_rates": ["SBV_REFINANCING", "CPI_YOY", "CPI_MOM", "M2_GROWTH_YOY", "CREDIT_GROWTH_YTD"],
+            "policy_rates": ["SBV_REFINANCING", "CPI_YOY", "CPI_MOM", "M2_GROWTH_YOY", "CREDIT_TO_GDP_PCT", "CREDIT_GROWTH_YTD"],
         }
         for subdir_name, codes in domain_slices.items():
             sdir = BRONZE_MACRO_DIR / subdir_name

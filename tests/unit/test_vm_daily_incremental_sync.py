@@ -132,6 +132,10 @@ def test_strict_news_filter_blocks_leaked_pr_offtopic_and_keeps_real_banking():
         ("Tỷ giá won Hàn Quốc hôm nay 15/2: Phần lớn giảm", "Tỷ giá ngoại tệ"),
         ("Ngày 24/12, gửi dưới 1 tỷ đồng kỳ hạn 12 tháng tại MB, VPBank, Techcombank", "So sánh lãi suất gửi tiết kiệm"),
         ("Lãi suất Agribank ngày 25/12: Gửi kỳ hạn nào được hưởng lãi suất cao nhất?", "Biểu lãi suất ngày"),
+        ("Lãi suất ngân hàng 28/12 tại MB, VPBank, Techcombank", "Cập nhật biểu lãi suất"),
+        ("TRỰC TIẾPLãi suất ngân hàng hôm nay 14/12 Big4 Vietcombank, BIDV, Agribank và VietinBank giữ mức nào?", "Lãi suất Big4"),
+        ("Lãi suất ngân hàng hôm nay 4/10 Big4, HDBank, MB Bank, Sacombank đồng loạt đứng yên", "Cập nhật lãi suất"),
+        ("Lãi suất ngân hàng hôm nay 30/9/2026: Chứng chỉ tiền gửi Big4 cao nhất 7,5%/năm", "Lãi suất tiết kiệm"),
     ]
     for title, summary in should_reject:
         tickers = _detect_bank_tickers_strict(title, "", bank_set)
@@ -156,6 +160,11 @@ def test_strict_news_filter_blocks_leaked_pr_offtopic_and_keeps_real_banking():
         ("TRỰC TIẾPNgân hàng muốn Kho bạc Nhà nước báo trước 31 ngày khi rút tiền, vì sao vậy?", "Thanh khoản"),
         ("BIDV giảm giá sốc khoản nợ hơn 500 tỷ đồng để xử lý nợ xấu", "Thu hồi nợ"),
         ("NHNN cảnh báo rủi ro rửa tiền từ bitcoin và tiền ảo", "Chính sách NHNN"),
+        ("NHNN thúc các ngân hàng công bố lãi suất cho vay trước 1/4", "Chính sách lãi suất cho vay"),
+        ("Ngân hàng Nhà nước giảm lãi suất điều hành lần thứ 4, áp dụng từ 19/6", "Lãi suất điều hành"),
+        ("Ngân hàng Nhà nước hạ lãi suất điều hành lần 3 trong năm 2023, áp dụng từ 25/5", "Lãi suất điều hành"),
+        ("Ngân hàng Nhà nước giảm loạt lãi suất điều hành từ 3/4", "Chính sách tiền tệ"),
+        ("Ngân hàng Nhà nước giảm loạt lãi suất điều hành kể từ 15/3", "Chính sách tiền tệ"),
     ]
     for title, summary in should_keep:
         tickers = _detect_bank_tickers_strict(title, "", bank_set)

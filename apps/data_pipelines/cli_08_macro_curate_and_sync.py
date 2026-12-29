@@ -48,6 +48,7 @@ def curate_silver_macro_from_bronze(
         & (
             ((bronze_df["unit"] == "VND_PER_USD") & (bronze_df["value"] >= 10000.0) & (bronze_df["value"] <= 40000.0))
             | ((bronze_df["unit"] == "PERCENT_PA") & (bronze_df["value"] >= -5.0) & (bronze_df["value"] <= 60.0))
+            | ((bronze_df["unit"] == "PERCENT_GDP") & (bronze_df["value"] >= 0.0) & (bronze_df["value"] <= 300.0))
         )
     )
     quarantine_df = bronze_df.loc[~valid_mask].copy()

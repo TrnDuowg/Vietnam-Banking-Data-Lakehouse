@@ -116,7 +116,13 @@ _DAILY_FX_TABLE_RE = re.compile(
     re.IGNORECASE,
 )
 _DAILY_DEPOSIT_RATE_TABLE_RE = re.compile(
-    r"(\blãi suất\b.*\bngày\s+\d{1,2}/\d{1,2}\b|\bngày\s+\d{1,2}/\d{1,2},?\s+gửi\s+(dưới|từ)\b|\bgửi\s+(dưới|từ)\b.*\bkỳ hạn\b.*\btại\b|\bquán quân lãi suất\b)",
+    r"("
+    r"\blãi suất\s+(?:ngân hàng|huy động|tiết kiệm|tiền gửi|gửi tiết kiệm)(?:\s+hôm nay)?\s+(?:ngày\s+)?\d{1,2}/\d{1,2}\b"
+    r"|\blãi suất\b.*\bngày\s+\d{1,2}/\d{1,2}\b"
+    r"|\bngày\s+\d{1,2}/\d{1,2},?\s+gửi\s+(?:dưới|từ)\b"
+    r"|\bgửi\s+(?:dưới|từ)\b.*\bkỳ hạn\b.*\btại\b"
+    r"|\bquán quân lãi suất\b"
+    r")",
     re.IGNORECASE,
 )
 BANKING_TITLE_PATTERNS = [

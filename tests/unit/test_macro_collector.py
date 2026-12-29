@@ -194,3 +194,72 @@ def test_wichart_interbank_parser_and_snapshot(temp_dirs, monkeypatch):
     on_vals = sorted(df[df["indicator_code"] == "VNIBOR_ON"]["value"].tolist())
     assert on_vals == [5.91, 7.4]
     assert (landing_dir / "WICHART_INTERBANK_1D.parquet").exists()
+
+
+def test_worldbank_credit_to_gdp_is_not_mislabeled_as_credit_growth_ytd(temp_dirs, monkeypatch):
+    """FS.AST.PRVT.GD.ZS (% of GDP) must map to CREDIT_TO_GDP_PCT (PERCENT_GDP), never CREDIT_GROWTH_YTD."""
+    from apps.data_pipelines.cli_08_macro_curate_and_sync import curate_silver_macro_from_bronze
+
+    landing_dir, bronze_dir = temp_dirs
+    collector = MacroCollector(landing_dir=landing_dir, bronze_dir=bronze_dir)
+
+    class FakeWBResp:
+        def __init__(self, url: str):
+            self.status_code = 200
+            self.url = url
+
+        def json(self):
+            if "FS.AST.PRVT.GD.ZS" in self.url:
+                return [
+                    {"page": 1},
+                    [
+                        {"date": "2004", "value": 58.72},
+                        {"date": "2022", "value": 124.96},
+                    ],
+                ]
+            if "FM.LBL.BMNY.ZG" in self.url:
+                return [{"page": 1}, [{"date": "2022", "value": 5.68}]]
+            return [{"page": 1}, [{"date": "2022", "value": 3.15}]]
+
+    monkeypatch.setattr(collector.session, "get", lambda url, **kwargs: FakeWBResp(url))
+    df_wb = collector.fetch_worldbank_macro_series(force_refresh=True)
+
+    assert "CREDIT_GROWTH_YTD" not in set(df_wb["indicator_code"].unique())
+    gdp_rows = df_wb[df_wb["indicator_code"] == "CREDIT_TO_GDP_PCT"]
+    assert len(gdp_rows) == 2
+    assert set(gdp_rows["unit"].unique()) == {"PERCENT_GDP"}
+    assert gdp_rows["value"].max() == 124.96
+
+    # Verify cached snapshot normalization also renames legacy mislabeled CREDIT_GROWTH_YTD rows
+    legacy_df = pd.DataFrame([
+        {
+            "indicator_code": "CREDIT_GROWTH_YTD",
+            "reference_date": "2005-01-28",
+            "value": 58.72,
+            "effective_date": "2005-01-28",
+            "source_tier": "WORLDBANK_IMF",
+            "unit": "PERCENT_PA",
+        },
+        {
+            "indicator_code": "CREDIT_GROWTH_YTD",
+            "reference_date": "2023-01-28",
+            "value": 124.96,
+            "effective_date": "2023-01-28",
+            "source_tier": "WORLDBANK_IMF",
+            "unit": "PERCENT_PA",
+        },
+    ])
+    legacy_df.to_parquet(landing_dir / "WORLDBANK_VNM_MACRO.parquet", index=False)
+    cached_fixed = collector.fetch_worldbank_macro_series(force_refresh=False)
+    assert "CREDIT_GROWTH_YTD" not in set(cached_fixed["indicator_code"].unique())
+    assert set(cached_fixed["indicator_code"].unique()) == {"CREDIT_TO_GDP_PCT"}
+    assert set(cached_fixed["unit"].unique()) == {"PERCENT_GDP"}
+
+    # Verify Silver curation keeps PERCENT_GDP out of quarantine and does not forward-fill 58.72 into credit_growth_ytd
+    cal_dates = pd.Series(pd.date_range("2026-12-01", "2026-12-05", freq="D"))
+    silver_df, quarantine_df = curate_silver_macro_from_bronze(df_wb, cal_dates)
+    assert quarantine_df.empty, f"Unexpected quarantined rows: {quarantine_df}"
+    assert silver_df["credit_growth_ytd"].isna().all(), (
+        f"credit_growth_ytd must be NULL without genuine YTD feed, got: {silver_df['credit_growth_ytd'].tolist()}"
+    )
+
