@@ -317,6 +317,19 @@ export function App() {
             onLaunchTerminal={() => handleTabChange('overview')}
             onExploreFinancials={() => handleTabChange('financials')}
             onExploreNews={() => handleTabChange('news')}
+            onExploreSymbol={(sym = 'TCB') => {
+              setIsLanding(false)
+              setSelectedSymbol(sym)
+              setActiveTab('technical')
+              window.history.pushState(null, '', `/dashboard/symbol/${sym}`)
+            }}
+            onExploreComparison={() => handleTabChange('comparison')}
+            onExploreTaLab={(sym = 'VCB') => {
+              setIsLanding(false)
+              setSelectedSymbol(sym)
+              setActiveTab('ta-lab')
+              window.history.pushState(null, '', `/dashboard/ta-lab/${sym}`)
+            }}
             onOpenAboutFeedback={() => setIsAboutOpen(true)}
           />
         </Suspense>
