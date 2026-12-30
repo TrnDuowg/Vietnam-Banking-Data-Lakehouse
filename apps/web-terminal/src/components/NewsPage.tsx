@@ -10,7 +10,7 @@ import {
   LineChart,
 } from 'lucide-react'
 import { type NewsArticleItem, type TrendingNewsItem, type BreakingNewsItem } from '../api'
-import { useNewsFeed, useArticleEventStudy, useNewsEventStudySummary, useNewsTaxonomySummary } from '../queries/useNews'
+import { useNewsFeed, useArticleEventStudy, useNewsTaxonomySummary } from '../queries/useNews'
 import { formatPublishDate, formatFullDateTime } from '../utils/dateUtils'
 import { useDebounce } from '../hooks/useDebounce'
 import { highlightMatches } from '../utils/textUtils'
@@ -19,7 +19,6 @@ import { NewsAdvancedSearchBox, type SearchModeType } from './news/NewsAdvancedS
 import { NewsCmisGaugeBadge } from './news/NewsCmisGaugeBadge'
 import { NewsMlBadge } from './news/NewsMlBadge'
 import { NewsEventStudyDrawerChart } from './news/NewsEventStudyDrawerChart'
-import { NewsEventStudySummaryBanner } from './news/NewsEventStudySummaryBanner'
 import { NewsSeoStructuredData } from './news/NewsSeoStructuredData'
 import { NewsTaxonomyBar } from './news/NewsTaxonomyBar'
 import { NewsLeadStoryCard } from './news/NewsLeadStoryCard'
@@ -201,14 +200,8 @@ export const NewsPage: React.FC<NewsPageProps> = ({
     }
   }, [articles, initialParams.articleId])
 
-  // Taxonomy & Econometric Event Study Summary (shared cache with NewsTaxonomyBar)
+  // Taxonomy Summary (shared cache with NewsTaxonomyBar)
   const { data: taxonomySummary } = useNewsTaxonomySummary(selectedSymbol)
-  const {
-    data: eventStudySummary,
-    isLoading: eventStudySummaryLoading,
-    isError: eventStudySummaryError,
-    refetch: refetchEventStudySummary,
-  } = useNewsEventStudySummary(selectedSymbol)
 
   // Econometric Event Study Detail for selected article
   const {
@@ -311,18 +304,11 @@ export const NewsPage: React.FC<NewsPageProps> = ({
         <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] tracking-tight">
           Tin tức &amp; Kiểm định Sự kiện Ngân hàng
         </h1>
-        <p
-          className="text-xs text-[var(--text-muted)] font-mono-tabular"
-          title="Phân tích Event Study CAR [-2, +2] đo biến động giá quanh ngày công bố tin"
-        >
+        <p className="text-xs text-[var(--text-muted)] font-mono-tabular">
           {taxonomySummary?.total_articles !== undefined
             ? taxonomySummary.total_articles.toLocaleString('vi-VN')
             : '—'}{' '}
-          bài viết ·{' '}
-          {eventStudySummary?.total_events_analyzed !== undefined
-            ? eventStudySummary.total_events_analyzed.toLocaleString('vi-VN')
-            : '—'}{' '}
-          sự kiện đo phản ứng giá · 27 ngân hàng
+          bài viết · 27 ngân hàng
         </p>
       </header>
 
@@ -490,16 +476,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
         </nav>
       </section>
 
-      {/* 3. EVENT STUDY CAR[-2, +2] SUMMARY BANNER (Option 1A centerpiece) */}
-      <NewsEventStudySummaryBanner
-        summary={eventStudySummary}
-        isLoading={eventStudySummaryLoading}
-        isError={eventStudySummaryError}
-        onRetry={() => void refetchEventStudySummary()}
-        selectedSymbol={selectedSymbol}
-      />
-
-      {/* 4. EDITORIAL SHOWCASE (60/40 LEAD STORY + 3-COLUMN SUB-LEADS) */}
+      {/* 3. EDITORIAL SHOWCASE (60/40 LEAD STORY + 3-COLUMN SUB-LEADS) */}
       {loading && articles.length === 0 ? (
         <NewsEditorialSkeleton />
       ) : leadArticle ? (

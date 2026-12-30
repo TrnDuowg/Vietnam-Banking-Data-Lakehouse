@@ -233,26 +233,7 @@ describe('NewsPage URL Deep Linking & Search Params Sync', () => {
     })
   })
 
-  it('removes duplicate ticker/movers/rates widgets, fixes topic typo, and mounts Event Study summary banner (1A)', async () => {
-    const useNewsMod = await import('../../queries/useNews')
-    vi.mocked(useNewsMod.useNewsEventStudySummary).mockReturnValue({
-      data: {
-        total_events_analyzed: 7576,
-        severe_negative_count: 142,
-        t_statistic: -2.41,
-        p_value: 0.016,
-        buckets: [
-          { bucket_code: 'SEVERE_NEGATIVE', bucket_label: 'Tiêu cực mạnh', event_count: 142, mean_car_0_plus2_pct: -0.84, mean_car_minus2_plus2_pct: -1.12 },
-          { bucket_code: 'MILD_NEGATIVE', bucket_label: 'Tiêu cực nhẹ', event_count: 1200, mean_car_0_plus2_pct: -0.21, mean_car_minus2_plus2_pct: -0.3 },
-          { bucket_code: 'NEUTRAL', bucket_label: 'Trung tính', event_count: 5000, mean_car_0_plus2_pct: 0.05, mean_car_minus2_plus2_pct: 0.08 },
-          { bucket_code: 'POSITIVE', bucket_label: 'Tích cực', event_count: 1234, mean_car_0_plus2_pct: 0.42, mean_car_minus2_plus2_pct: 0.61 },
-        ],
-      },
-      isLoading: false,
-      isError: false,
-      refetch: vi.fn(),
-    } as never)
-
+  it('removes duplicate ticker/movers/rates widgets and Event Study summary banner, and fixes topic typo', () => {
     render(
       <QueryClientProvider client={queryClient}>
         <NewsPage />
@@ -264,9 +245,8 @@ describe('NewsPage URL Deep Linking & Search Params Sync', () => {
     expect(screen.queryByText(/Biến động cổ phiếu ngân hàng/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/Lãi suất điều hành & Tỷ giá/i)).not.toBeInTheDocument()
 
-    // Event Study CAR[-2,+2] summary banner MUST be visible
-    expect(screen.getByRole('region', { name: /Tổng hợp Kiểm định Sự kiện Truyền thông/i })).toBeInTheDocument()
-    expect(screen.getByText('Tiêu cực mạnh')).toBeInTheDocument()
+    // Event Study CAR[-2,+2] summary banner must NOT be mounted on NewsPage
+    expect(screen.queryByRole('region', { name: /Tổng hợp Kiểm định Sự kiện Truyền thông/i })).not.toBeInTheDocument()
 
     // Typo 'Quản trị & Pháp trị' must be gone
     expect(screen.queryByText('Quản trị & Pháp trị')).not.toBeInTheDocument()
