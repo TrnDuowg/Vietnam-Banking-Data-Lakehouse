@@ -215,7 +215,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
 
   if (isError || !data || !selectedModel) {
     return (
-      <div className="workstation-pane rounded-[2px] p-6 text-center space-y-2">
+      <div className="workstation-pane p-6 text-center space-y-2">
         <div className="text-xs font-bold text-rose-700 dark:text-[var(--bear-coral)]">
           Chưa thể tải dữ liệu dự báo chuỗi thời gian cho {symbol}
         </div>
@@ -225,7 +225,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
         <button
           type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[2px] bg-[var(--accent-tangerine)] text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[8px] bg-[var(--accent-tangerine)] text-white cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Thử lại
@@ -243,7 +243,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
   return (
     <div className="space-y-4" data-testid="ta-forecast-panel">
       {isIntradayFallback && (
-        <div className="px-3 py-2 rounded-[2px] border border-sky-500/30 bg-sky-500/10 text-[11px] text-[var(--text-secondary)] flex items-center gap-2">
+        <div className="px-3 py-2 rounded-[8px] border border-sky-500/30 bg-sky-500/10 text-[11px] text-[var(--text-secondary)] flex items-center gap-2">
           <Info className="w-3.5 h-3.5 text-sky-500 shrink-0" />
           <span>
             Dự báo chuỗi thời gian Walk-Forward áp dụng cho khung Ngày (1D) và Tuần (1W); đang tự động hiển thị khung <strong>1D</strong>.
@@ -254,7 +254,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
       {/* Row 1: Reality Check vs Random Walk + 3 Beginner KPI Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         <div
-          className={`lg:col-span-5 workstation-pane rounded-[2px] p-3 border ${
+          className={`lg:col-span-5 workstation-pane rounded-[6px] p-3 border ${
             selectedModel.beats_random_walk
               ? 'border-emerald-500/40 bg-emerald-500/8'
               : 'border-amber-500/40 bg-amber-500/8'
@@ -291,7 +291,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
         </div>
 
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="workstation-pane rounded-[2px] p-3 flex flex-col justify-between">
+          <div className="workstation-pane p-3 flex flex-col justify-between">
             <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
               Dự Báo Trung Vị T+{horizon}
             </div>
@@ -317,7 +317,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
           </div>
 
           <div
-            className="workstation-pane rounded-[2px] p-3 flex flex-col justify-between"
+            className="workstation-pane p-3 flex flex-col justify-between"
             title="Adaptive Conformal Inference (Gibbs & Candès, NeurIPS 2021) hiệu chuẩn độ phủ thực tế của dải 80%"
           >
             <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
@@ -348,12 +348,12 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
                     />
                     <span
                       title={`Giá hiện tại: ${formatPrice(cur)}`}
-                      className="absolute -top-0.5 w-1.5 h-3 -ml-[3px] rounded-[1px] bg-[var(--text-secondary)]"
+                      className="absolute -top-0.5 w-1.5 h-3 -ml-[3px] rounded-full bg-[var(--text-secondary)]"
                       style={{ left: `${curPos}%` }}
                     />
                     <span
                       title={`Trung vị dự báo (q50): ${formatPrice(q50)}`}
-                      className="absolute -top-0.5 w-2 h-3 -ml-1 rounded-[1px] bg-[var(--accent-tangerine)]"
+                      className="absolute -top-0.5 w-2 h-3 -ml-1 rounded-full bg-[var(--accent-tangerine)]"
                       style={{ left: `${q50Pos}%` }}
                     />
                   </div>
@@ -371,7 +371,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
           </div>
 
           <div
-            className="workstation-pane rounded-[2px] p-3 flex flex-col justify-between"
+            className="workstation-pane p-3 flex flex-col justify-between"
             title="Dự báo biến động quy năm theo mô hình Log-HAR-RV (Corsi 2009; Brini 2026)"
           >
             <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
@@ -382,7 +382,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
               {formatPct(selectedModel.expected_vol_annualized)}
               <span className="text-[10px] font-normal text-[var(--text-muted)] ml-1">/năm</span>
             </div>
-            <span className={`inline-flex w-fit px-1.5 py-0.5 text-[10px] font-semibold rounded-[2px] ${volMeta.badgeClass}`}>
+            <span className={`inline-flex w-fit px-1.5 py-0.5 text-[10px] font-semibold rounded-[6px] ${volMeta.badgeClass}`}>
               {volMeta.labelVi}
             </span>
           </div>
@@ -390,7 +390,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
       </div>
 
       {/* Row 2: Model Switcher + ECharts Fan Chart */}
-      <div className="workstation-pane rounded-[2px] p-3 space-y-2.5">
+      <div className="workstation-pane p-3 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             <TrendingUp className="w-4 h-4 text-sky-500" />
@@ -402,7 +402,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
                 key={m.model_id}
                 type="button"
                 onClick={() => setSelectedModelId(m.model_id)}
-                className={`px-2 py-1 text-[11px] rounded-[2px] cursor-pointer transition ${
+                className={`px-2 py-1 text-[11px] rounded-[6px] cursor-pointer transition ${
                   selectedModel.model_id === m.model_id
                     ? 'bg-[var(--accent-tangerine)] text-white font-semibold'
                     : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -426,7 +426,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
       </div>
 
       {/* Row 3: Walk-Forward Out-of-Sample Benchmark Table */}
-      <div className="workstation-pane rounded-[2px] overflow-hidden">
+      <div className="workstation-pane overflow-hidden">
         <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] flex items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             Bảng Đối Chứng 5 Mô Hình Ngoài Mẫu (Walk-Forward)
@@ -491,15 +491,15 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
                     </td>
                     <td className="py-1.5 px-3 text-center whitespace-nowrap">
                       {m.model_id === 'RW_BASELINE' ? (
-                        <span className="px-1.5 py-0.5 text-[10px] font-mono rounded-[2px] bg-slate-500/12 text-[var(--text-muted)]">
+                        <span className="px-1.5 py-0.5 text-[10px] font-mono rounded-[6px] bg-slate-500/12 text-[var(--text-muted)]">
                           Mốc đối chứng
                         </span>
                       ) : m.beats_random_walk ? (
-                        <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] bg-emerald-500/12 text-emerald-700 dark:text-[var(--bull-mint)]">
+                        <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[6px] bg-emerald-500/12 text-emerald-700 dark:text-[var(--bull-mint)]">
                           Vượt Random Walk
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.5 text-[10px] font-mono rounded-[2px] bg-amber-500/12 text-amber-800 dark:text-[var(--warn-amber)]">
+                        <span className="px-1.5 py-0.5 text-[10px] font-mono rounded-[6px] bg-amber-500/12 text-amber-800 dark:text-[var(--warn-amber)]">
                           Chưa thắng ngẫu nhiên
                         </span>
                       )}

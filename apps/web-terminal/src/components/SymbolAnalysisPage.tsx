@@ -334,8 +334,8 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
 
     return (
       <div className="space-y-4 max-w-[1520px] mx-auto py-2">
-        <div className="workstation-pane rounded-[2px] p-6 md:p-8 text-center relative overflow-hidden">
-          <div className="w-12 h-12 mx-auto rounded-[2px] bg-[var(--accent-tangerine-soft)] border border-[var(--accent-tangerine)]/30 flex items-center justify-center text-amber-800 dark:text-[var(--accent-tangerine)] mb-3">
+        <div className="workstation-pane p-6 md:p-8 text-center relative overflow-hidden">
+          <div className="w-12 h-12 mx-auto rounded-[6px] bg-[var(--accent-tangerine-soft)] border border-[var(--accent-tangerine)]/30 flex items-center justify-center text-amber-800 dark:text-[var(--accent-tangerine)] mb-3">
             <LineChart className="w-6 h-6" />
           </div>
           <h1 className="text-lg md:text-xl font-bold font-mono text-slate-900 dark:text-[var(--text-primary)]">
@@ -343,7 +343,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
           </h1>
           <p className="text-xs md:text-sm text-slate-500 dark:text-[var(--text-secondary)] max-w-xl mx-auto mt-1.5 font-mono">
             Vui lòng chọn một trong 27 ngân hàng bên dưới hoặc nhấn{' '}
-            <kbd className="px-1.5 py-0.5 rounded-[3px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-300 dark:border-[var(--border-hairline)] text-[11px] font-bold text-slate-700 dark:text-[var(--text-primary)]">
+            <kbd className="px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-300 dark:border-[var(--border-hairline)] text-[11px] font-bold text-slate-700 dark:text-[var(--text-primary)]">
               Ctrl+K
             </kbd>{' '}
             để xem biểu đồ nến OHLCV, giả lập P/B mục tiêu và bộ chỉ báo kỹ thuật.
@@ -353,7 +353,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
             <button
               type="button"
               onClick={() => onSelectSymbol('TCB')}
-              className="px-4 py-2 rounded-[3px] bg-[var(--accent-tangerine)] hover:brightness-110 text-white dark:text-[#090d11] text-xs font-mono font-bold transition flex items-center space-x-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-[8px] bg-[var(--accent-tangerine)] hover:brightness-110 text-white dark:text-[#090d11] text-xs font-mono font-bold transition flex items-center space-x-1.5 cursor-pointer"
             >
               <span>Phân tích ngay TCB (Techcombank)</span>
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -361,7 +361,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
             <button
               type="button"
               onClick={() => onSelectSymbol('VCB')}
-              className="px-4 py-2 rounded-[3px] bg-[var(--bull-mint)] hover:brightness-110 text-white dark:text-[#090d11] text-xs font-mono font-bold transition flex items-center space-x-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-[8px] bg-[var(--bull-mint)] hover:brightness-110 text-white dark:text-[#090d11] text-xs font-mono font-bold transition flex items-center space-x-1.5 cursor-pointer"
             >
               <span>Phân tích ngay VCB (Vietcombank)</span>
               <ChevronRight className="w-4 h-4" />
@@ -371,9 +371,9 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
 
         <div className="space-y-4">
           {groups.map((grp) => (
-            <div key={grp.title} className="workstation-pane rounded-[2px] p-4">
+            <div key={grp.title} className="workstation-pane p-4">
               <div className="flex items-center space-x-2 mb-3">
-                <span className={`w-2 h-2 rounded-[1px] ${grp.dotClass}`} />
+                <span className={`w-2 h-2 rounded-full ${grp.dotClass}`} />
                 <h2 className="text-xs font-bold font-mono uppercase tracking-wider text-slate-800 dark:text-[var(--text-primary)]">
                   {grp.title} ({grp.items.length} mã)
                 </h2>
@@ -384,10 +384,10 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     key={b.symbol}
                     type="button"
                     onClick={() => onSelectSymbol(b.symbol)}
-                    className="p-2.5 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)]/50 text-left transition cursor-pointer group flex items-center justify-between"
+                    className="p-2.5 rounded-[8px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)]/50 text-left transition cursor-pointer group flex items-center justify-between"
                   >
                     <div className="flex items-center space-x-2.5 min-w-0">
-                      <div className={`w-8 h-8 rounded-[2px] border flex items-center justify-center font-mono font-bold text-xs shrink-0 ${grp.tagClass}`}>
+                      <div className={`w-8 h-8 rounded-[8px] border flex items-center justify-center font-mono font-bold text-xs shrink-0 ${grp.tagClass}`}>
                         {b.symbol.slice(0, 2)}
                       </div>
                       <div className="min-w-0">
@@ -453,7 +453,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
           <div className="flex items-center gap-2">
             {betaData?.beta_1y != null && (
               <span
-                className="px-2 py-0.5 rounded-[3px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono text-slate-700 dark:text-[var(--text-secondary)]"
+                className="px-2 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono text-slate-700 dark:text-[var(--text-secondary)]"
                 title="Hệ số nhạy cảm giá cổ phiếu 1 năm so với chỉ số VN-Index"
               >
                 Beta 1Y: <strong className="text-slate-900 dark:text-[var(--text-primary)]">{betaData.beta_1y.toFixed(2)}</strong>
@@ -463,7 +463,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
               type="button"
               aria-pressed={isWatched(symbol)}
               onClick={() => toggleSymbol(symbol)}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] border text-[11px] font-mono font-semibold cursor-pointer transition ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] border text-[11px] font-mono font-semibold cursor-pointer transition ${
                 isWatched(symbol)
                   ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] border-transparent'
                   : 'bg-white dark:bg-[var(--bg-surface)] text-slate-700 dark:text-[var(--text-secondary)] border-slate-200 dark:border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)]'
@@ -476,7 +476,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToGraph}
-                className="px-2 py-0.5 rounded-[3px] border border-[var(--accent-tangerine)]/40 bg-[var(--accent-tangerine-soft)] text-[11px] font-mono font-semibold text-amber-800 dark:text-[var(--accent-tangerine)] hover:opacity-85 transition cursor-pointer"
+                className="px-2 py-0.5 rounded-[6px] border border-[var(--accent-tangerine)]/40 bg-[var(--accent-tangerine-soft)] text-[11px] font-mono font-semibold text-amber-800 dark:text-[var(--accent-tangerine)] hover:opacity-85 transition cursor-pointer"
               >
                 Soi đồ thị sở hữu
               </button>
@@ -504,7 +504,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onSelectSymbol(b.symbol)}
-                  className={`shrink-0 flex items-center gap-2 px-2.5 py-1.5 min-h-[28px] rounded-[3px] border text-[11px] font-mono transition cursor-pointer ${
+                  className={`shrink-0 flex items-center gap-2 px-2.5 py-1.5 min-h-[28px] rounded-[8px] border text-[11px] font-mono transition cursor-pointer ${
                     active
                       ? 'border-[var(--accent-tangerine)] bg-[var(--accent-tangerine-soft)] text-slate-900 dark:text-[var(--text-primary)] font-bold'
                       : 'border-slate-200 dark:border-[var(--border-hairline)] bg-white dark:bg-[var(--bg-surface)] text-slate-700 dark:text-[var(--text-secondary)] hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)]'
@@ -529,7 +529,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
             [...Array(6)].map((_, idx) => (
               <div
                 key={idx}
-                className="shrink-0 h-[30px] w-[124px] rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] animate-pulse"
+                className="shrink-0 h-[30px] w-[124px] rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] animate-pulse"
                 aria-hidden="true"
               />
             ))
@@ -539,13 +539,13 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
 
       {/* 1. TICKER HUD & QUANTITATIVE MULTI-FACTOR DECK */}
       <CockpitErrorBoundary widgetName="Thông tin Ticker & Mô hình Đa yếu tố" onReset={handleRefreshAll}>
-        <div className="border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-200 dark:bg-[var(--border-hairline)] rounded-[2px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-[1px] items-stretch">
+        <div className="border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-200 dark:bg-[var(--border-hairline)] rounded-[6px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-[1px] items-stretch">
           {/* Left Card (8 cols): Ticker Header, Live Price / OHLC / Session Range & Fundamental Ratios */}
           <div className="lg:col-span-8 bg-[var(--bg-surface)] p-3.5 flex flex-col justify-between transition-colors">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3 min-w-0">
                 <div className="flex items-center space-x-3 min-w-0 flex-1">
-                  <div className="w-10 h-10 shrink-0 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] flex items-center justify-center font-mono font-bold text-amber-800 dark:text-[var(--accent-gold)] text-sm">
+                  <div className="w-10 h-10 shrink-0 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] flex items-center justify-center font-mono font-bold text-amber-800 dark:text-[var(--accent-gold)] text-sm">
                     {symbol.slice(0, 2)}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -560,7 +560,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-[var(--text-secondary)] font-mono mt-0.5">
                       <span className="flex items-center space-x-1.5 text-emerald-700 dark:text-[var(--bull-mint)]">
-                        <span className="w-1.5 h-1.5 rounded-[1px] bg-[var(--bull-mint)]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--bull-mint)]" />
                         <span className="font-semibold">EOD Lakehouse: {dataAsOfDate}</span>
                       </span>
                       <span>•</span>
@@ -571,13 +571,13 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2 bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1 rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)]">
+                <div className="flex items-center space-x-2 bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)]">
                   <span className="text-[var(--text-muted)] text-xs font-mono">Chuyển mã:</span>
                   <select
                     aria-label="Chuyển mã ngân hàng phân tích"
                     value={symbol}
                     onChange={(e) => onSelectSymbol(e.target.value)}
-                    className="bg-transparent text-slate-900 dark:text-[var(--text-primary)] font-mono font-bold text-xs min-h-[24px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] rounded-[2px] cursor-pointer"
+                    className="bg-transparent text-slate-900 dark:text-[var(--text-primary)] font-mono font-bold text-xs min-h-[24px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] rounded-[6px] cursor-pointer"
                   >
                     {ALL_BANK_SYMBOLS.map((sym) => (
                       <option key={sym} value={sym} className="bg-white dark:bg-[var(--bg-canvas)] text-slate-900 dark:text-[var(--text-primary)]">
@@ -597,7 +597,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     </div>
                     <div className="flex items-baseline space-x-2">
                       <span
-                        className={`text-3xl font-bold text-slate-900 dark:text-[var(--text-primary)] font-mono-tabular px-1 rounded-[2px] transition-colors ${
+                        className={`text-3xl font-bold text-slate-900 dark:text-[var(--text-primary)] font-mono-tabular px-1 rounded-[6px] transition-colors ${
                           priceFlash === 'up' ? 'flash-up' : priceFlash === 'down' ? 'flash-down' : ''
                         }`}
                       >
@@ -608,7 +608,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                       </span>
                       {changePct !== null && (
                         <span
-                          className={`flex items-center gap-1 text-[12px] font-mono font-bold px-1.5 py-0.5 rounded-[3px] border ${
+                          className={`flex items-center gap-1 text-[12px] font-mono font-bold px-1.5 py-0.5 rounded-[8px] border ${
                             isPositive
                               ? 'bg-emerald-50 dark:bg-[var(--bull-mint-soft)] text-emerald-700 dark:text-[var(--bull-mint)] border-emerald-200 dark:border-[var(--bull-mint)]/30'
                               : 'bg-rose-50 dark:bg-[var(--bear-coral-soft)] text-rose-700 dark:text-[var(--bear-coral)] border-rose-200 dark:border-[var(--bear-coral)]/30'
@@ -631,16 +631,16 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                       <span className="uppercase tracking-wider text-[var(--text-muted)]">Biên độ phiên</span>
                       <span>Cao: {highPrice !== null && highPrice > 0 ? highPrice.toFixed(2) : '—'}</span>
                     </div>
-                    <div className="relative h-1.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-canvas)] border border-slate-200 dark:border-[var(--border-hairline)] overflow-visible">
+                    <div className="relative h-1.5 rounded-full bg-slate-100 dark:bg-[var(--bg-canvas)] border border-slate-200 dark:border-[var(--border-hairline)] overflow-visible">
                       {rangePct !== null && (
                         <>
                           <div
                             style={{ width: `${rangePct}%` }}
-                            className="h-full bg-[var(--accent-tangerine)]/45 rounded-[2px]"
+                            className="h-full bg-[var(--accent-tangerine)]/45 rounded-[6px]"
                           />
                           <div
                             style={{ left: `calc(${rangePct}% - 3px)` }}
-                            className="absolute -top-0.5 -bottom-0.5 w-1.5 rounded-[1px] bg-[var(--accent-tangerine)]"
+                            className="absolute -top-0.5 -bottom-0.5 w-1.5 rounded-full bg-[var(--accent-tangerine)]"
                           />
                         </>
                       )}
@@ -683,12 +683,12 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
               {(() => {
                 const peDiff = bankInfo?.pe && sectorMetrics?.medianPe ? bankInfo.pe - sectorMetrics.medianPe : null
                 return (
-                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col justify-between">
+                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[6px] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col justify-between">
                     <div className="flex items-center justify-between text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">
                       <span>P/E (TTM)</span>
                       {peDiff !== null && (
                         <span
-                          className={`px-1.5 py-0.5 normal-case rounded-[3px] text-[10px] font-bold border ${
+                          className={`px-1.5 py-0.5 normal-case rounded-[8px] text-[10px] font-bold border ${
                             peDiff < 0
                               ? 'bg-emerald-50 dark:bg-[var(--bull-mint-soft)] text-emerald-700 dark:text-[var(--bull-mint)] border-emerald-200 dark:border-[var(--bull-mint)]/30'
                               : peDiff > 0
@@ -716,7 +716,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     ? bankInfo.nim - sectorMetrics.medianNim
                     : null
                 return (
-                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col justify-between">
+                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[6px] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col justify-between">
                     <div className="flex items-center justify-between text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">
                       <span>NIM (TTM)</span>
                       {nimDiff !== null && (
@@ -741,7 +741,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     ? bankInfo.roe - sectorMetrics.medianRoe
                     : null
                 return (
-                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col justify-between">
+                  <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[6px] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col justify-between">
                     <div className="flex items-center justify-between text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">
                       <span>ROE (TTM)</span>
                       {roeDiff !== null && (
@@ -760,7 +760,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                 )
               })()}
 
-              <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col justify-between">
+              <div className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2.5 rounded-[6px] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col justify-between">
                 <div className="flex items-center justify-between text-[11px] font-mono font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase">
                   <span>Vốn CSH</span>
                   {sectorMetrics?.equityRank && (
@@ -800,11 +800,11 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                   </div>
                 </div>
 
-                <div className="w-12 h-12 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col items-center justify-center font-mono">
-                  <span className="text-[15px] font-bold font-mono-tabular text-slate-900 dark:text-[var(--text-primary)]">
+                <div className="px-2.5 py-1.5 min-w-[60px] rounded-[8px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col items-center justify-center font-mono shrink-0">
+                  <span className="text-[15px] font-bold font-mono-tabular leading-tight text-slate-900 dark:text-[var(--text-primary)] whitespace-nowrap">
                     {compositeScore !== null ? compositeScore.toFixed(1) : '—'}
                   </span>
-                  <span className="text-[10px] text-[var(--text-muted)] font-semibold">/100</span>
+                  <span className="text-[10px] text-[var(--text-muted)] font-semibold leading-tight whitespace-nowrap">/100</span>
                 </div>
               </div>
 
@@ -842,9 +842,9 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                         {factor.val !== null ? `Top ${factor.val.toFixed(1)}%${factor.extra}` : '—'}
                       </span>
                     </div>
-                    <div className="w-full h-1.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden">
+                    <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden">
                       <div
-                        className={`h-full rounded-[2px] ${factor.barClass} transition-all duration-300`}
+                        className={`h-full rounded-[6px] ${factor.barClass} transition-all duration-300`}
                         style={{ width: factor.val !== null ? `${Math.min(100, Math.max(4, factor.val))}%` : '0%' }}
                       />
                     </div>
@@ -860,9 +860,9 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                   {compositeScore !== null ? `${compositeScore.toFixed(1)}/100` : '—'}
                 </span>
               </div>
-              <div className="w-full h-1.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden">
                 <div
-                  className="h-full rounded-[2px] bg-[var(--accent-tangerine)] transition-all duration-300"
+                  className="h-full rounded-[6px] bg-[var(--accent-tangerine)] transition-all duration-300"
                   style={{ width: compositeScore !== null ? `${Math.min(100, Math.max(4, compositeScore))}%` : '0%' }}
                 />
               </div>
@@ -872,7 +872,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
       </CockpitErrorBoundary>
 
       {/* 2. HERO TERMINAL SPLIT: CANDLESTICK CHART + VALUATION SIMULATOR & VOLUME FLOW RAIL */}
-      <div className="border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-200 dark:bg-[var(--border-hairline)] rounded-[2px] overflow-hidden grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-[1px] items-stretch">
+      <div className="border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-200 dark:bg-[var(--border-hairline)] rounded-[6px] overflow-hidden grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-[1px] items-stretch">
         <CockpitErrorBoundary widgetName="Biểu đồ Nến Kỹ thuật Canvas" onReset={handleRefreshAll}>
           <TradingViewChart
             selectedSymbol={symbol}
@@ -905,11 +905,11 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
       </div>
 
       {/* 3. INSTITUTIONAL DOMAIN TABS */}
-      <div className="workstation-pane rounded-[2px] p-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+      <div className="workstation-pane p-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
         <div
           role="tablist"
           aria-label="Phân hệ phân tích mã cổ phiếu"
-          className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)]"
+          className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)]"
         >
           {(
             [
@@ -942,7 +942,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     document.getElementById(prev.domId)?.focus()
                   }
                 }}
-                className={`px-3 py-1.5 min-h-[28px] rounded-[3px] transition font-semibold text-xs cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 min-h-[28px] rounded-[8px] transition font-semibold text-xs cursor-pointer flex items-center gap-1.5 ${
                   isSelected
                     ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                     : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -970,11 +970,11 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
           <CockpitErrorBoundary widgetName="Bộ 3 Thẻ Đo lường Kỹ thuật" onReset={handleRefreshAll}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {/* Card 1: RSI 14 */}
-              <div className="workstation-pane rounded-[2px] p-3.5 transition-colors">
+              <div className="workstation-pane p-3.5 transition-colors">
                 <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-[var(--text-secondary)] mb-2">
                   <span className="font-semibold uppercase">RSI 14 Phiên (Wilder)</span>
                   <span
-                    className={`px-2 py-0.5 rounded-[3px] font-mono font-medium text-[11px] border ${
+                    className={`px-2 py-0.5 rounded-[8px] font-mono font-medium text-[11px] border ${
                       rsi14 !== null && rsi14 >= 50
                         ? 'bg-emerald-50 dark:bg-[var(--bull-mint-soft)] text-emerald-700 dark:text-[var(--bull-mint)] border-emerald-200 dark:border-[var(--bull-mint)]/30'
                         : 'bg-rose-50 dark:bg-[var(--bear-coral-soft)] text-rose-700 dark:text-[var(--bear-coral)] border-rose-200 dark:border-[var(--bear-coral)]/30'
@@ -995,7 +995,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                       : 'Biên độ dao động trung tính (30-70)'
                     : 'Cần tối thiểu 15 phiên đóng cửa'}
                 </div>
-                <div className="relative w-full h-1.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden flex">
+                <div className="relative w-full h-1.5 rounded-full bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden flex">
                   <div className="w-[30%] bg-emerald-500/25 border-r border-slate-200 dark:border-[var(--border-hairline)]" />
                   <div className="w-[40%] bg-amber-500/20 border-r border-slate-200 dark:border-[var(--border-hairline)]" />
                   <div className="w-[30%] bg-rose-500/25" />
@@ -1010,7 +1010,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
               </div>
 
               {/* Card 2: MACD */}
-              <div className="workstation-pane rounded-[2px] p-3.5 transition-colors">
+              <div className="workstation-pane p-3.5 transition-colors">
                 <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-[var(--text-secondary)] mb-2">
                   <span className="font-semibold uppercase">MACD (12, 26, 9)</span>
                   <span className="text-[11px] text-[var(--text-muted)] font-mono font-semibold">Xung lượng</span>
@@ -1024,7 +1024,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     {macdInfo ? (macdInfo.hist >= 0 ? 'Xung lượng tăng' : 'Xung lượng giảm') : 'Cần tối thiểu 26 phiên'}
                   </span>
                 </div>
-                <div className="mt-2 text-[11px] font-mono text-slate-600 dark:text-[var(--text-secondary)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] flex justify-between">
+                <div className="mt-2 text-[11px] font-mono text-slate-600 dark:text-[var(--text-secondary)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-2 rounded-[6px] border border-slate-200 dark:border-[var(--border-hairline)] flex justify-between">
                   <span>
                     MACD: <span className="text-slate-800 dark:text-[var(--text-primary)] font-semibold font-mono-tabular">{macdInfo ? macdInfo.macd.toFixed(2) : '—'}</span>
                   </span>
@@ -1035,7 +1035,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
               </div>
 
               {/* Card 3: MA & VWAP */}
-              <div className="workstation-pane rounded-[2px] p-3.5 transition-colors">
+              <div className="workstation-pane p-3.5 transition-colors">
                 <div className="flex justify-between items-center text-[11px] font-mono text-slate-500 dark:text-[var(--text-secondary)] mb-2">
                   <span className="font-semibold uppercase">Đường Trung Bình & VWAP</span>
                   {typeof volatility20 === 'number' && Number.isFinite(volatility20) && (
@@ -1045,21 +1045,21 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                   )}
                 </div>
                 <div className="space-y-1.5 text-[13px] font-mono-tabular">
-                  <div className="flex justify-between items-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
+                  <div className="flex justify-between items-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)]">
                     <span className="font-bold text-amber-800 dark:text-[var(--accent-tangerine)]">MA20:</span>
                     <span className="font-bold text-slate-800 dark:text-[var(--text-primary)]">{ma20 ? ma20.toFixed(2) : '—'}</span>
                     <span className={`text-[11px] font-bold ${ma20 && price && price >= ma20 ? 'text-emerald-700 dark:text-[var(--bull-mint)]' : 'text-rose-700 dark:text-[var(--bear-coral)]'}`}>
                       {ma20 && price ? `${price >= ma20 ? '+' : ''}${(((price - ma20) / ma20) * 100).toFixed(1)}%` : '—'}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
+                  <div className="flex justify-between items-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)]">
                     <span className="font-bold text-sky-700 dark:text-sky-400">MA50:</span>
                     <span className="font-bold text-slate-800 dark:text-[var(--text-primary)]">{ma50 ? ma50.toFixed(2) : '—'}</span>
                     <span className={`text-[11px] font-bold ${ma50 && price && price >= ma50 ? 'text-emerald-700 dark:text-[var(--bull-mint)]' : 'text-rose-700 dark:text-[var(--bear-coral)]'}`}>
                       {ma50 && price ? `${price >= ma50 ? '+' : ''}${(((price - ma50) / ma50) * 100).toFixed(1)}%` : '—'}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
+                  <div className="flex justify-between items-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)]">
                     <span className="font-bold text-amber-800 dark:text-[var(--accent-gold)]">VWAP:</span>
                     <span className="font-bold text-slate-800 dark:text-[var(--text-primary)]">{vwapVal ? vwapVal.toFixed(2) : '—'}</span>
                     <span className={`text-[11px] font-bold ${vwapVal && price && price >= vwapVal ? 'text-emerald-700 dark:text-[var(--bull-mint)]' : 'text-rose-700 dark:text-[var(--bear-coral)]'}`}>
@@ -1067,7 +1067,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                     </span>
                   </div>
                   {bbUpper !== null && bbLower !== null && bbMiddle !== null && (
-                    <div className="flex justify-between items-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
+                    <div className="flex justify-between items-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)]">
                       <span className="font-bold text-sky-700 dark:text-sky-400">BB Band:</span>
                       <span className="font-bold text-slate-800 dark:text-[var(--text-primary)]">
                         {bbLower.toFixed(2)} – {bbUpper.toFixed(2)}
@@ -1087,7 +1087,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
             <div className="lg:col-span-8">
               <SymbolInvestorFlowPanel symbol={symbol} />
             </div>
-            <div className="lg:col-span-4 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[3px] p-3 flex flex-col justify-between space-y-2">
+            <div className="lg:col-span-4 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[6px] p-3 flex flex-col justify-between space-y-2">
               <div className="flex items-center justify-between">
                 <label htmlFor={`note-${symbol}`} className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
                   Ghi chú cá nhân ({symbol})
@@ -1100,19 +1100,19 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                 value={getNote(symbol)}
                 onChange={(e) => setNote(symbol, e.target.value)}
                 placeholder={`Ghi chú luận điểm đầu tư, vùng giá mục tiêu cho ${symbol}...`}
-                className="w-full text-xs p-2 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-tangerine)] resize-none"
+                className="w-full text-xs p-2 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-tangerine)] resize-none"
               />
             </div>
           </div>
 
           {/* Bảng Thống Kê 10 Phiên Gần Nhất */}
           <CockpitErrorBoundary widgetName="Bảng Thống kê Định lượng 10 Phiên Gần nhất" onReset={handleRefreshAll}>
-            <div className="workstation-pane rounded-[2px] p-3.5 transition-colors">
+            <div className="workstation-pane p-3.5 transition-colors">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider font-mono text-slate-900 dark:text-[var(--text-primary)] flex items-center gap-2">
                     <span>Thống kê 10 phiên giao dịch gần nhất</span>
-                    <span className="px-1.5 py-0.5 rounded-[3px] text-[10px] font-mono font-bold bg-emerald-50 dark:bg-[var(--bull-mint-soft)] text-emerald-700 dark:text-[var(--bull-mint)] border border-emerald-200 dark:border-[var(--bull-mint)]/30">
+                    <span className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-mono font-bold bg-emerald-50 dark:bg-[var(--bull-mint-soft)] text-emerald-700 dark:text-[var(--bull-mint)] border border-emerald-200 dark:border-[var(--bull-mint)]/30">
                       DỮ LIỆU EOD
                     </span>
                   </div>
@@ -1123,7 +1123,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                 <div className="text-[11px] font-mono text-[var(--text-muted)]">BIẾN ĐỘNG & THANH KHOẢN</div>
               </div>
 
-              <div className="overflow-x-auto max-h-[480px] overflow-y-auto border border-slate-200 dark:border-[var(--border-hairline)] rounded-[2px]">
+              <div className="overflow-x-auto max-h-[480px] overflow-y-auto border border-slate-200 dark:border-[var(--border-hairline)] rounded-[6px]">
                 <table className="w-full text-left text-[13px] font-mono">
                   <thead className="sticky top-0 bg-slate-50 dark:bg-[var(--bg-surface-subtle)] z-10 border-b border-slate-200 dark:border-[var(--border-hairline)]">
                     <tr className="text-slate-600 dark:text-[var(--text-secondary)] text-[11px] font-semibold tracking-wider uppercase select-none">
@@ -1169,7 +1169,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                             </td>
                             <td className="py-1.5 px-3 text-right font-mono-tabular">
                               <span
-                                className={`px-1.5 py-0.5 rounded-[3px] text-[11px] font-bold ${
+                                className={`px-1.5 py-0.5 rounded-[8px] text-[11px] font-bold ${
                                   isVolSurge
                                     ? 'bg-[var(--accent-tangerine-soft)] text-amber-800 dark:text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30'
                                     : isVolDry
@@ -1262,7 +1262,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
           aria-labelledby="symbol-tab-gov"
           className="space-y-3"
         >
-          <div className="workstation-pane rounded-[2px] p-4 transition-colors">
+          <div className="workstation-pane p-4 transition-colors">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-[var(--border-hairline)]">
               <div>
                 <h3 className="text-sm font-bold font-mono text-slate-900 dark:text-[var(--text-primary)] uppercase tracking-wider">
@@ -1284,7 +1284,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
-              <div className="p-3 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+              <div className="p-3 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
                 <div className="text-slate-500 dark:text-[var(--text-secondary)] text-[10px] uppercase font-semibold">
                   Tên pháp lý & trụ sở
                 </div>
@@ -1300,7 +1300,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                 </div>
               </div>
 
-              <div className="p-3 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+              <div className="p-3 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
                 <div className="text-slate-500 dark:text-[var(--text-secondary)] text-[10px] uppercase font-semibold">
                   Kiểm toán độc lập BCTC
                 </div>
@@ -1316,7 +1316,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                 </div>
               </div>
 
-              <div className="p-3 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+              <div className="p-3 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
                 <div className="text-slate-500 dark:text-[var(--text-secondary)] text-[10px] uppercase font-semibold">
                   An toàn vốn & Chất lượng nợ
                 </div>
@@ -1330,7 +1330,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
             </div>
 
             {profile?.description && (
-              <div className="mt-3 p-3 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono text-slate-700 dark:text-[var(--text-secondary)] leading-relaxed flex flex-wrap items-center justify-between gap-2">
+              <div className="mt-3 p-3 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono text-slate-700 dark:text-[var(--text-secondary)] leading-relaxed flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-bold text-slate-900 dark:text-[var(--text-primary)] block mb-1">
                     Hồ sơ tổ chức phát hành ({symbol}):
@@ -1357,7 +1357,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
             {/* Cổ đông lớn, Giao dịch nội bộ & Công ty con */}
             {ownershipData && (
               <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs font-mono">
-                <div className="p-3 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+                <div className="p-3 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
                   <div className="font-bold text-slate-900 dark:text-[var(--text-primary)] uppercase text-[11px] mb-2">
                     Cổ đông &amp; Ban lãnh đạo sở hữu ({ownershipData.major_shareholders.length})
                   </div>
@@ -1375,7 +1375,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                   )}
                 </div>
 
-                <div className="p-3 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+                <div className="p-3 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
                   <div className="font-bold text-slate-900 dark:text-[var(--text-primary)] uppercase text-[11px] mb-2">
                     Giao dịch nội bộ gần đây ({ownershipData.insider_trades.length})
                   </div>
@@ -1401,7 +1401,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
                   )}
                 </div>
 
-                <div className="p-3 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+                <div className="p-3 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
                   <div className="font-bold text-slate-900 dark:text-[var(--text-primary)] uppercase text-[11px] mb-2">
                     Công ty con &amp; Liên kết ({ownershipData.subsidiaries.length})
                   </div>
@@ -1434,11 +1434,11 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
               </div>
 
               {!auditLineage?.filing_traces || auditLineage.filing_traces.length === 0 ? (
-                <div className="p-3 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono text-slate-600 dark:text-[var(--text-secondary)]">
+                <div className="p-3 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono text-slate-600 dark:text-[var(--text-secondary)]">
                   Chưa có hồ sơ kiểm toán BCTC chi tiết cho {symbol} trong bảng truy vết IR.
                 </div>
               ) : (
-                <div className="overflow-x-auto border border-slate-200 dark:border-[var(--border-hairline)] rounded-[2px]">
+                <div className="overflow-x-auto border border-slate-200 dark:border-[var(--border-hairline)] rounded-[6px]">
                   <table className="w-full text-left text-xs font-mono">
                     <thead className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border-b border-slate-200 dark:border-[var(--border-hairline)] text-[10px] uppercase text-slate-600 dark:text-[var(--text-secondary)]">
                       <tr>

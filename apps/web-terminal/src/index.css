@@ -288,7 +288,7 @@ body {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-hairline);
-  border-radius: 2px;
+  border-radius: var(--r-kestro-card);
 }
 
 /* Global Clickable Elements UX Standards & Keyboard Focus Visibility */
@@ -324,7 +324,7 @@ button, [role="button"], a {
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: 1px;
+  border-radius: 99px;
 }
 .dark ::-webkit-scrollbar-thumb {
   background: #1e2631;

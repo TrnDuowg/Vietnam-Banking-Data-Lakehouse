@@ -294,11 +294,11 @@ export const IncomeComboBreakdownChart: React.FC<IncomeComboBreakdownChartProps>
       widgetName="Cơ cấu BCTC"
       onReset={() => refetch()}
     >
-      <div className="workstation-pane rounded-[2px] p-4">
+      <div className="workstation-pane p-4">
         {/* Header Widget with 3 Tab Switchers */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-2 border-b border-slate-100 dark:border-[var(--border-hairline)] gap-2">
           <div className="flex items-center space-x-2">
-            <div className="p-1.5 rounded-[2px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)]">
+            <div className="p-1.5 rounded-[6px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)]">
               <BarChart3 className="w-4 h-4" />
             </div>
             <div>
@@ -306,7 +306,7 @@ export const IncomeComboBreakdownChart: React.FC<IncomeComboBreakdownChartProps>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-[var(--text-primary)]">
                   Cơ cấu Thu nhập & Tăng trưởng BCTC
                 </h3>
-                <span className="text-[10px] font-mono-tabular font-normal px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)] whitespace-nowrap shrink-0">
+                <span className="text-[10px] font-mono-tabular font-normal px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)] whitespace-nowrap shrink-0">
                   {symbol}
                 </span>
               </div>
@@ -317,12 +317,12 @@ export const IncomeComboBreakdownChart: React.FC<IncomeComboBreakdownChartProps>
           </div>
 
           {/* Sub-tabs */}
-          <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono">
+          <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono">
             <button
               type="button"
               aria-pressed={activeTab === 'combo'}
               onClick={() => setActiveTab('combo')}
-              className={`px-2.5 py-1 rounded-[3px] transition-all flex items-center space-x-1 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[8px] transition-all flex items-center space-x-1 cursor-pointer ${
                 activeTab === 'combo'
                   ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -335,7 +335,7 @@ export const IncomeComboBreakdownChart: React.FC<IncomeComboBreakdownChartProps>
               type="button"
               aria-pressed={activeTab === 'stacked'}
               onClick={() => setActiveTab('stacked')}
-              className={`px-2.5 py-1 rounded-[3px] transition-all flex items-center space-x-1 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[8px] transition-all flex items-center space-x-1 cursor-pointer ${
                 activeTab === 'stacked'
                   ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -348,7 +348,7 @@ export const IncomeComboBreakdownChart: React.FC<IncomeComboBreakdownChartProps>
               type="button"
               aria-pressed={activeTab === 'ldr'}
               onClick={() => setActiveTab('ldr')}
-              className={`px-2.5 py-1 rounded-[3px] transition-all flex items-center space-x-1 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[8px] transition-all flex items-center space-x-1 cursor-pointer ${
                 activeTab === 'ldr'
                   ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'

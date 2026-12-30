@@ -124,11 +124,11 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
     const min = Math.min(...validVals)
     if (max === min) return ''
     if (direction === 'higher') {
-      if (val === max) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold px-1.5 py-0.5 rounded-[2px]'
-      if (val === min) return 'bg-rose-500/10 text-rose-700 dark:text-rose-400 font-medium px-1.5 py-0.5 rounded-[2px]'
+      if (val === max) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold px-1.5 py-0.5 rounded-[6px]'
+      if (val === min) return 'bg-rose-500/10 text-rose-700 dark:text-rose-400 font-medium px-1.5 py-0.5 rounded-[6px]'
     } else if (direction === 'lower') {
-      if (val === min) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold px-1.5 py-0.5 rounded-[2px]'
-      if (val === max) return 'bg-rose-500/10 text-rose-700 dark:text-rose-400 font-medium px-1.5 py-0.5 rounded-[2px]'
+      if (val === min) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold px-1.5 py-0.5 rounded-[6px]'
+      if (val === max) return 'bg-rose-500/10 text-rose-700 dark:text-rose-400 font-medium px-1.5 py-0.5 rounded-[6px]'
     }
     return ''
   }
@@ -136,12 +136,12 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
   if (isLoading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="bg-white dark:bg-[var(--bg-surface)] rounded-[2px] p-6 border border-slate-200 dark:border-[var(--border-hairline)] h-28" />
+        <div className="bg-white dark:bg-[var(--bg-surface)] rounded-[12px] p-6 border border-slate-200 dark:border-[var(--border-hairline)] h-28" />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white dark:bg-[var(--bg-surface)] rounded-[2px] p-6 border border-slate-200 dark:border-[var(--border-hairline)] h-80" />
-          <div className="bg-white dark:bg-[var(--bg-surface)] rounded-[2px] p-6 border border-slate-200 dark:border-[var(--border-hairline)] h-80" />
+          <div className="bg-white dark:bg-[var(--bg-surface)] rounded-[12px] p-6 border border-slate-200 dark:border-[var(--border-hairline)] h-80" />
+          <div className="bg-white dark:bg-[var(--bg-surface)] rounded-[12px] p-6 border border-slate-200 dark:border-[var(--border-hairline)] h-80" />
         </div>
-        <div className="bg-white dark:bg-[var(--bg-surface)] rounded-[2px] p-6 border border-slate-200 dark:border-[var(--border-hairline)] h-96" />
+        <div className="bg-white dark:bg-[var(--bg-surface)] rounded-[12px] p-6 border border-slate-200 dark:border-[var(--border-hairline)] h-96" />
       </div>
     )
   }
@@ -152,7 +152,7 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
       <div className="workstation-pane p-3.5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3 border-b border-slate-200 dark:border-[var(--border-hairline)] pb-2.5">
           <div className="flex items-center space-x-2.5">
-            <div className="p-1.5 rounded-[2px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)]">
+            <div className="p-1.5 rounded-[6px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)]">
               <GitCompare className="w-4 h-4" />
             </div>
             <div>
@@ -178,7 +178,7 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
                   type="button"
                   aria-pressed={isPresetActive}
                   onClick={() => setComparisonSymbols(p.symbols)}
-                  className={`px-2.5 py-1 rounded-[3px] text-[11px] font-mono-tabular transition cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
+                  className={`px-2.5 py-1 rounded-[8px] text-[11px] font-mono-tabular transition cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
                     isPresetActive
                       ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold border-[var(--accent-tangerine)] shadow-xs'
                       : 'font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 dark:bg-[var(--bg-elevated)] dark:hover:bg-[var(--bg-hover)] dark:text-slate-300 dark:border-[var(--border-hairline)]'
@@ -193,7 +193,7 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
               disabled={isDefaultCohort}
               onClick={() => setComparisonSymbols(DEFAULT_COMPARISON_SYMBOLS)}
               title="Khôi phục bộ 3 mã mặc định (VCB, TCB, BID)"
-              className="px-2.5 py-1 rounded-[3px] text-[11px] font-mono-tabular font-semibold border border-slate-200 dark:border-[var(--border-hairline)] bg-white dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)]"
+              className="px-2.5 py-1 rounded-[8px] text-[11px] font-mono-tabular font-semibold border border-slate-200 dark:border-[var(--border-hairline)] bg-white dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)]"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
               <span>Đặt lại mặc định</span>
@@ -218,7 +218,7 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
                   <button
                     type="button"
                     onClick={() => removeComparisonSymbol(sym)}
-                    className="hover:text-[var(--bear-coral)] transition w-5 h-5 inline-flex items-center justify-center rounded-[4px] cursor-pointer"
+                    className="hover:text-[var(--bear-coral)] transition w-5 h-5 inline-flex items-center justify-center rounded-[6px] cursor-pointer"
                     title={`Xóa ${sym}`}
                     aria-label={`Xóa ${sym}`}
                   >
@@ -312,7 +312,7 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
       <div className="workstation-pane p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-200 dark:border-[var(--border-hairline)] pb-2.5">
           <div className="flex items-center space-x-2">
-            <div className="p-1.5 rounded-[2px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+            <div className="p-1.5 rounded-[6px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div>
@@ -323,10 +323,10 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
                 <span>Đối chiếu 18 chỉ tiêu tài chính và an toàn vốn định lượng</span>
                 <span>•</span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-[1px] bg-emerald-500 inline-block"></span> Tốt nhất
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Tốt nhất
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-[1px] bg-rose-500 inline-block"></span> Thấp nhất
+                  <span className="w-2 h-2 rounded-full bg-rose-500 inline-block"></span> Thấp nhất
                 </span>
               </p>
             </div>
@@ -349,7 +349,7 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
                       <button
                         type="button"
                         onClick={() => handleSelectBankToDrill(b.symbol)}
-                        className="text-amber-800 dark:text-[var(--accent-tangerine)] hover:text-amber-700 min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-[3px] transition cursor-pointer"
+                        className="text-amber-800 dark:text-[var(--accent-tangerine)] hover:text-amber-700 min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-[6px] transition cursor-pointer"
                         title={`Phân tích kỹ thuật ${b.symbol}`}
                         aria-label={`Phân tích kỹ thuật ${b.symbol}`}
                       >
@@ -684,7 +684,7 @@ export const PeerComparisonPage: React.FC<PeerComparisonPageProps> = ({ onDrillT
                 <td className="py-2 px-3 text-slate-700 dark:text-slate-300">Xếp hạng định lượng</td>
                 {selectedBanks.map((b) => (
                   <td key={b.symbol} className="py-2 px-3 text-right font-bold">
-                    <span className="px-2 py-0.5 rounded-[2px] bg-amber-50 dark:bg-[var(--accent-tangerine)]/15 text-amber-800 dark:text-[var(--accent-tangerine)] border border-amber-200 dark:border-[var(--accent-tangerine)]/30 text-[11px]">
+                    <span className="px-2 py-0.5 rounded-[6px] bg-amber-50 dark:bg-[var(--accent-tangerine)]/15 text-amber-800 dark:text-[var(--accent-tangerine)] border border-amber-200 dark:border-[var(--accent-tangerine)]/30 text-[11px]">
                       {b.quant_rating || 'THEO DÕI'}
                     </span>
                   </td>

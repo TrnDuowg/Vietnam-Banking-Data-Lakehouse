@@ -80,9 +80,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <button
             type="button"
             onClick={onLaunchTerminal}
-            className="flex items-center space-x-3 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] rounded-[2px]"
+            className="flex items-center space-x-3 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] rounded-[6px]"
           >
-            <div className="w-9 h-9 rounded-[4px] bg-sky-500/10 border border-sky-500/35 flex items-center justify-center text-[var(--text-primary)]">
+            <div className="w-9 h-9 rounded-[8px] bg-sky-500/10 border border-sky-500/35 flex items-center justify-center text-[var(--text-primary)]">
               <BrandLogo className="w-5 h-5" />
             </div>
             <div>
@@ -112,7 +112,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={onLaunchTerminal}
-              className="px-4 py-2 rounded-[3px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.98] text-white dark:text-[#090d11] font-mono-tabular font-bold text-xs transition-all flex items-center space-x-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-[8px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.98] text-white dark:text-[#090d11] font-mono-tabular font-bold text-xs transition-all flex items-center space-x-1.5 cursor-pointer"
             >
               <span>Mở hệ thống</span>
               <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -131,8 +131,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left 7 Cols: Editorial Statement */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--accent-tangerine)] font-mono-tabular text-xs">
-                <span className="w-2 h-2 rounded-[1px] bg-[var(--bull-mint)]" />
+              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--accent-tangerine)] font-mono-tabular text-xs">
+                <span className="w-2 h-2 rounded-full bg-[var(--bull-mint)]" />
                 <span>Dữ liệu thực tế · Cập nhật tự động mỗi ngày</span>
               </div>
 
@@ -152,7 +152,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button
                   type="button"
                   onClick={onLaunchTerminal}
-                  className="px-6 py-3 rounded-[3px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.98] text-white dark:text-[#090d11] font-mono-tabular font-bold text-sm transition-all flex items-center space-x-2 cursor-pointer group"
+                  className="px-6 py-3 rounded-[6px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.98] text-white dark:text-[#090d11] font-mono-tabular font-bold text-sm transition-all flex items-center space-x-2 cursor-pointer group"
                 >
                   <span>Mở trang phân tích</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" strokeWidth={1.75} />
@@ -161,7 +161,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button
                   type="button"
                   onClick={onExploreFinancials}
-                  className="px-5 py-3 rounded-[3px] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] active:scale-[0.98] text-[var(--text-primary)] border border-[var(--border-hairline)] font-mono-tabular font-semibold text-sm transition-all flex items-center space-x-2 cursor-pointer"
+                  className="px-5 py-3 rounded-[6px] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] active:scale-[0.98] text-[var(--text-primary)] border border-[var(--border-hairline)] font-mono-tabular font-semibold text-sm transition-all flex items-center space-x-2 cursor-pointer"
                 >
                   <Landmark className="w-4 h-4 text-[var(--accent-gold)]" strokeWidth={1.75} />
                   <span>Xem dữ liệu báo cáo</span>
@@ -171,30 +171,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {/* Right 5 Cols: Live Lakehouse Spec Console Card */}
             <div className="lg:col-span-5">
-              <div className="workstation-pane rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 overflow-hidden shadow-[0_18px_48px_-24px_rgba(0,0,0,0.65)]">
+              <div className="workstation-pane border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 overflow-hidden shadow-[0_18px_48px_-24px_rgba(0,0,0,0.65)]">
                 <div className="px-4 py-2.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] flex items-center justify-between text-[11px] font-mono-tabular">
                   <div className="flex items-center space-x-2 text-[var(--text-primary)] font-semibold">
                     <Terminal className="w-3.5 h-3.5 text-[var(--accent-tangerine)]" strokeWidth={1.75} />
                     <span>lakehouse.duckdb · read_only=true</span>
                   </div>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-[2px] bg-emerald-500/15 text-[var(--bull-mint)] font-bold">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-[6px] bg-emerald-500/15 text-[var(--bull-mint)] font-bold">
                     ONLINE
                   </span>
                 </div>
 
                 <div className="p-4 space-y-3 font-mono-tabular text-xs">
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="p-2.5 rounded-[2px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
+                    <div className="p-2.5 rounded-[6px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
                       <div className="text-[10px] text-[var(--text-muted)] uppercase">Quy tắc nối bảng</div>
                       <div className="text-[var(--text-primary)] font-bold mt-0.5">As-Of Join (t_event &le; t_bar)</div>
                     </div>
-                    <div className="p-2.5 rounded-[2px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
+                    <div className="p-2.5 rounded-[6px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
                       <div className="text-[10px] text-[var(--text-muted)] uppercase">Độ trễ đánh giá</div>
                       <div className="text-[var(--bull-mint)] font-bold mt-0.5">Đẩy lùi 1 kỳ (t+1)</div>
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-[2px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] space-y-1.5 text-[11px]">
+                  <div className="p-3 rounded-[6px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] space-y-1.5 text-[11px]">
                     <div className="text-[var(--text-muted)] uppercase text-[10px] tracking-wider">
                       5 schema chính trong DuckDB
                     </div>
@@ -299,11 +299,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 return (
                   <div
                     key={stage.step}
-                    className="workstation-pane rounded-[3px] p-5 border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)]/45 transition-colors"
+                    className="workstation-pane p-5 border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)]/45 transition-colors"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2.5">
                       <div className="flex items-center space-x-3">
-                        <span className={`px-2.5 py-1 rounded-[2px] border font-mono-tabular text-[11px] font-bold uppercase ${stage.accentClass}`}>
+                        <span className={`px-2.5 py-1 rounded-[8px] border font-mono-tabular text-[11px] font-bold uppercase ${stage.accentClass}`}>
                           {stage.step} · {stage.tier}
                         </span>
                         <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] font-mono-tabular">
@@ -350,11 +350,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Module 1: Overview (Col 7) */}
             <div
               onClick={onLaunchTerminal}
-              className="md:col-span-7 workstation-pane rounded-[3px] p-5 hover:border-[var(--accent-tangerine)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
+              className="md:col-span-7 workstation-pane p-5 hover:border-[var(--accent-tangerine)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 rounded-[2px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/25">
+                  <div className="p-2 rounded-[6px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/25">
                     <BarChart2 className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -379,11 +379,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Module 2: Verification Lab 65 Models (Col 5) */}
             <div
               onClick={onLaunchTerminal}
-              className="md:col-span-5 workstation-pane rounded-[3px] p-5 hover:border-[var(--bull-mint)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
+              className="md:col-span-5 workstation-pane p-5 hover:border-[var(--bull-mint)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 rounded-[2px] bg-emerald-500/10 text-[var(--bull-mint)] border border-emerald-500/25">
+                  <div className="p-2 rounded-[6px] bg-emerald-500/10 text-[var(--bull-mint)] border border-emerald-500/25">
                     <FlaskConical className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -408,11 +408,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Module 3: Technical Analysis (Col 4) */}
             <div
               onClick={onLaunchTerminal}
-              className="md:col-span-4 workstation-pane rounded-[3px] p-5 hover:border-[var(--bull-mint)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
+              className="md:col-span-4 workstation-pane p-5 hover:border-[var(--bull-mint)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 rounded-[2px] bg-emerald-500/10 text-[var(--bull-mint)] border border-emerald-500/25">
+                  <div className="p-2 rounded-[6px] bg-emerald-500/10 text-[var(--bull-mint)] border border-emerald-500/25">
                     <LineChart className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -437,11 +437,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Module 4: Peer Comparison (Col 8) */}
             <div
               onClick={onLaunchTerminal}
-              className="md:col-span-8 workstation-pane rounded-[3px] p-5 hover:border-[var(--accent-gold)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
+              className="md:col-span-8 workstation-pane p-5 hover:border-[var(--accent-gold)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 rounded-[2px] bg-[var(--accent-gold)]/10 text-[var(--accent-gold)] border border-[var(--accent-gold)]/25">
+                  <div className="p-2 rounded-[6px] bg-[var(--accent-gold)]/10 text-[var(--accent-gold)] border border-[var(--accent-gold)]/25">
                     <GitCompare className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -466,11 +466,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Module 5: Financial Statements (Col 6) */}
             <div
               onClick={onExploreFinancials}
-              className="md:col-span-6 workstation-pane rounded-[3px] p-5 hover:border-[var(--accent-tangerine)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
+              className="md:col-span-6 workstation-pane p-5 hover:border-[var(--accent-tangerine)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 rounded-[2px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/25">
+                  <div className="p-2 rounded-[6px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/25">
                     <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -495,11 +495,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Module 6: News & Event Study (Col 6) */}
             <div
               onClick={onExploreNews}
-              className="md:col-span-6 workstation-pane rounded-[3px] p-5 hover:border-[var(--bull-mint)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
+              className="md:col-span-6 workstation-pane p-5 hover:border-[var(--bull-mint)]/60 transition-colors cursor-pointer group flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 rounded-[2px] bg-emerald-500/10 text-[var(--bull-mint)] border border-emerald-500/25">
+                  <div className="p-2 rounded-[6px] bg-emerald-500/10 text-[var(--bull-mint)] border border-emerald-500/25">
                     <Newspaper className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -538,7 +538,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <button
             type="button"
             onClick={onLaunchTerminal}
-            className="px-7 py-3.5 rounded-[3px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.98] text-white dark:text-[#090d11] font-mono-tabular font-bold text-sm transition-all inline-flex items-center space-x-2.5 cursor-pointer shrink-0 w-fit"
+            className="px-7 py-3.5 rounded-[6px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.98] text-white dark:text-[#090d11] font-mono-tabular font-bold text-sm transition-all inline-flex items-center space-x-2.5 cursor-pointer shrink-0 w-fit"
           >
             <span>Mở trang phân tích</span>
             <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
@@ -609,7 +609,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   href={FEEDBACK_FORM_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] bg-[var(--accent-tangerine)]/12 border border-[var(--accent-tangerine)]/35 text-[var(--accent-tangerine)] hover:bg-[var(--accent-tangerine)] hover:text-white dark:hover:text-[#090d11] font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--accent-tangerine)]/12 border border-[var(--accent-tangerine)]/35 text-[var(--accent-tangerine)] hover:bg-[var(--accent-tangerine)] hover:text-white dark:hover:text-[#090d11] font-semibold transition-colors"
                 >
                   <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Góp ý qua Google Form</span>
@@ -619,7 +619,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <button
                     type="button"
                     onClick={onOpenAboutFeedback}
-                    className="inline-flex items-center px-2.5 py-1 rounded-[3px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                    className="inline-flex items-center px-2.5 py-1 rounded-[8px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
                   >
                     Xem thông tin &amp; liên hệ
                   </button>

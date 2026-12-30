@@ -25,14 +25,14 @@ export const NewsEventStudyDrawerChart: React.FC<NewsEventStudyDrawerChartProps>
     return (
       <section
         aria-label="Đang tải dữ liệu kiểm định sự kiện Event Study"
-        className="workstation-pane rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-4 min-h-[260px] flex flex-col justify-between animate-pulse"
+        className="workstation-pane bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-4 min-h-[260px] flex flex-col justify-between animate-pulse"
       >
         <div className="flex items-center justify-between border-b border-slate-200 dark:border-[var(--border-hairline)] pb-3">
-          <div className="h-4 w-56 rounded-[2px] bg-slate-200 dark:bg-[var(--bg-hover)]" />
-          <div className="h-5 w-32 rounded-[2px] bg-slate-200 dark:bg-[var(--bg-hover)]" />
+          <div className="h-4 w-56 rounded-[6px] bg-slate-200 dark:bg-[var(--bg-hover)]" />
+          <div className="h-5 w-32 rounded-[6px] bg-slate-200 dark:bg-[var(--bg-hover)]" />
         </div>
-        <div className="h-[180px] w-full rounded-[2px] bg-slate-200/70 dark:bg-[var(--bg-hover)] my-3" />
-        <div className="h-8 w-full rounded-[2px] bg-slate-200 dark:bg-[var(--bg-hover)]" />
+        <div className="h-[180px] w-full rounded-[6px] bg-slate-200/70 dark:bg-[var(--bg-hover)] my-3" />
+        <div className="h-8 w-full rounded-[8px] bg-slate-200 dark:bg-[var(--bg-hover)]" />
       </section>
     )
   }
@@ -41,7 +41,7 @@ export const NewsEventStudyDrawerChart: React.FC<NewsEventStudyDrawerChartProps>
     return (
       <section
         aria-label="Lỗi tải dữ liệu kiểm định sự kiện"
-        className="rounded-[2px] border border-rose-500/35 bg-rose-500/5 p-4 min-h-[200px] flex flex-col items-center justify-center text-center gap-3"
+        className="rounded-[12px] border border-rose-500/35 bg-rose-500/5 p-4 min-h-[200px] flex flex-col items-center justify-center text-center gap-3"
       >
         <p className="text-xs text-slate-600 dark:text-[var(--text-secondary)] max-w-md">
           Không thể tải dữ liệu kiểm định kinh tế lượng OLS Event Study cho bài báo này. Nội dung bài viết bên dưới vẫn được giữ nguyên.
@@ -50,7 +50,7 @@ export const NewsEventStudyDrawerChart: React.FC<NewsEventStudyDrawerChartProps>
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-bold bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] hover:brightness-110 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-bold bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] hover:brightness-110 transition cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             Thử tải lại dữ liệu kiểm định
@@ -87,7 +87,7 @@ export const NewsEventStudyDrawerChart: React.FC<NewsEventStudyDrawerChartProps>
   return (
     <section
       aria-label="Kiểm định Phản ứng Giá Cổ phiếu Event Study CAR[-2, +2]"
-      className="rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50/70 dark:bg-[var(--bg-surface-subtle)] p-4 space-y-4"
+      className="rounded-[12px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50/70 dark:bg-[var(--bg-surface-subtle)] p-4 space-y-4"
     >
       {/* Header Strip: Title + CMIS Badge */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[var(--border-hairline)] pb-3">
@@ -104,7 +104,7 @@ export const NewsEventStudyDrawerChart: React.FC<NewsEventStudyDrawerChartProps>
       {data.has_event_study && series.length === 5 ? (
         <div className="space-y-3">
           {/* OLS Parameters Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200 dark:border-[var(--border-hairline)] rounded-[2px] p-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200 dark:border-[var(--border-hairline)] rounded-[6px] p-2.5">
             <div>
               <span className="text-[var(--text-muted)] block">Ngày giao dịch t0</span>
               <span className="font-mono-tabular font-bold text-slate-900 dark:text-[var(--text-primary)] inline-flex items-center gap-1">
@@ -146,7 +146,7 @@ export const NewsEventStudyDrawerChart: React.FC<NewsEventStudyDrawerChartProps>
           </div>
 
           {/* Zero-CLS SVG Dual Bar (AR) + Line (CAR) Chart */}
-          <div className="bg-white dark:bg-[var(--bg-surface)] border border-slate-200 dark:border-[var(--border-hairline)] rounded-[2px] p-3">
+          <div className="bg-white dark:bg-[var(--bg-surface)] border border-slate-200 dark:border-[var(--border-hairline)] rounded-[6px] p-3">
             <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] mb-1">
               <span>Cột: Lợi suất bất thường phiên (ARτ %)</span>
               <span>Đường: Tích lũy CAR[-2, τ] (%)</span>
@@ -262,7 +262,7 @@ export const NewsEventStudyDrawerChart: React.FC<NewsEventStudyDrawerChartProps>
           </div>
         </div>
       ) : (
-        <div className="rounded-[2px] border border-amber-500/35 bg-amber-500/5 p-3.5 flex items-start gap-2.5 min-h-[96px]">
+        <div className="rounded-[12px] border border-amber-500/35 bg-amber-500/5 p-3.5 flex items-start gap-2.5 min-h-[96px]">
           <Info className="w-4 h-4 text-amber-800 dark:text-[var(--accent-gold)] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-xs text-slate-600 dark:text-[var(--text-secondary)] leading-relaxed">
             <p className="font-semibold text-slate-900 dark:text-[var(--text-primary)] mb-0.5">
@@ -287,7 +287,7 @@ export const NewsEventStudyDrawerChart: React.FC<NewsEventStudyDrawerChartProps>
             {data.related_filings.map((f) => (
               <div
                 key={f.filing_id}
-                className="flex items-center justify-between gap-2 px-3 py-2 rounded-[2px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs"
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs"
               >
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-slate-900 dark:text-[var(--text-primary)] truncate" title={f.title}>
@@ -307,7 +307,7 @@ export const NewsEventStudyDrawerChart: React.FC<NewsEventStudyDrawerChartProps>
                       href={f.source_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[3px] bg-[var(--accent-tangerine-soft)] text-orange-700 dark:text-[var(--accent-tangerine)] hover:bg-[var(--accent-tangerine)] hover:text-white dark:text-[#090d11] text-[11px] font-bold transition-colors shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[8px] bg-[var(--accent-tangerine-soft)] text-orange-700 dark:text-[var(--accent-tangerine)] hover:bg-[var(--accent-tangerine)] hover:text-white dark:text-[#090d11] text-[11px] font-bold transition-colors shrink-0"
                     >
                       <span>PDF gốc</span>
                       <ExternalLink className="w-3 h-3" aria-hidden="true" />

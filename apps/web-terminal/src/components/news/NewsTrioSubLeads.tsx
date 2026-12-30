@@ -45,11 +45,11 @@ export const NewsTrioSubLeads: React.FC<NewsTrioSubLeadsProps> = ({
                 onSelectArticle(art)
               }
             }}
-            className="group flex flex-col justify-between workstation-pane rounded-[2px] p-3.5 hover:border-slate-300 dark:hover:border-[var(--border-subtle)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] overflow-hidden"
+            className="group flex flex-col justify-between workstation-pane p-3.5 hover:border-slate-300 dark:hover:border-[var(--border-subtle)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] overflow-hidden"
           >
             <div>
               {/* Thumbnail 16:9 */}
-              <div className="overflow-hidden rounded-[2px] mb-3">
+              <div className="overflow-hidden rounded-[6px] mb-3">
                 <NewsImageWithFallback
                   src={'image_url' in art ? art.image_url : null}
                   alt={art.title}
@@ -80,7 +80,7 @@ export const NewsTrioSubLeads: React.FC<NewsTrioSubLeadsProps> = ({
                       onSelectSymbol?.(sym)
                     }
                   }}
-                  className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-primary)] hover:text-orange-800 dark:hover:text-[var(--accent-tangerine)]"
+                  className="px-1.5 py-0.5 rounded-[8px] text-[10px] font-bold bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-primary)] hover:text-orange-800 dark:hover:text-[var(--accent-tangerine)]"
                 >
                   {sym}
                 </button>
@@ -96,7 +96,7 @@ export const NewsTrioSubLeads: React.FC<NewsTrioSubLeadsProps> = ({
                     target="_blank"
                     rel="noreferrer noopener"
                     onClick={(e) => e.stopPropagation()}
-                    className="p-1 rounded-[2px] text-emerald-700 dark:text-[var(--bull-mint)] hover:bg-emerald-50 dark:hover:bg-[var(--bull-mint-soft)] transition"
+                    className="p-1 rounded-[6px] text-emerald-700 dark:text-[var(--bull-mint)] hover:bg-emerald-50 dark:hover:bg-[var(--bull-mint-soft)] transition"
                     title="Mở bài báo gốc"
                     aria-label={`Mở bài báo gốc: ${art.title}`}
                   >

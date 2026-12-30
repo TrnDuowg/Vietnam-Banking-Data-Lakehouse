@@ -134,7 +134,7 @@ export const OverviewMacroRail: React.FC<OverviewMacroRailProps> = ({ tiled = fa
           </div>
           <span
             title="Ngày quan sát vĩ mô thực tế gần nhất (không tính ngày lịch LOCF tương lai)"
-            className="text-[9.5px] px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-600 dark:text-[var(--text-secondary)]"
+            className="text-[9.5px] px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-600 dark:text-[var(--text-secondary)]"
           >
             {macroAsOfDate ?? 'Chưa cập nhật'}
           </span>
@@ -242,7 +242,7 @@ export const OverviewMacroRail: React.FC<OverviewMacroRailProps> = ({ tiled = fa
             </div>
           </div>
         ) : (
-          <div className="py-2 text-[11px] text-[var(--text-muted)] text-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
+          <div className="py-2 text-[11px] text-[var(--text-muted)] text-center bg-slate-50 dark:bg-[var(--bg-surface-subtle)] rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)]">
             Chưa đủ chuỗi 30 ngày
           </div>
         )}

@@ -103,10 +103,10 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
   return (
     <div className="space-y-4" data-testid="verification-lab-page">
       {/* Top Control Ribbon */}
-      <div className="workstation-pane rounded-[2px] p-3 space-y-3">
+      <div className="workstation-pane p-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-[2px] bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30">
+            <div className="p-2 rounded-[6px] bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30">
               <FlaskConical className="w-5 h-5" />
             </div>
             <div>
@@ -128,7 +128,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
               aria-label="Chọn mã ngân hàng kiểm định"
               value={safeSymbol}
               onChange={(e) => onSelectSymbol(e.target.value)}
-              className="px-2.5 py-1.5 text-xs font-mono font-bold rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+              className="px-2.5 py-1.5 text-xs font-mono font-bold rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
             >
               {ALL_BANK_SYMBOLS.map((sym) => (
                 <option key={sym} value={sym}>
@@ -137,13 +137,13 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
               ))}
             </select>
 
-            <div className="flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] p-0.5 text-[11px] font-mono">
+            <div className="flex items-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] p-0.5 text-[11px] font-mono">
               {TA_ALLOWED_TIMEFRAMES.map((tf) => (
                 <button
                   key={tf}
                   type="button"
                   onClick={() => setTimeframe(tf)}
-                  className={`px-2 py-1 rounded-[2px] cursor-pointer transition ${
+                  className={`px-2 py-1 rounded-[6px] cursor-pointer transition ${
                     timeframe === tf
                       ? 'bg-[var(--accent-tangerine)] text-white font-bold'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -160,7 +160,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
                   key={h}
                   type="button"
                   onClick={() => setHorizon(h)}
-                  className={`px-2 py-1 rounded-[2px] cursor-pointer transition ${
+                  className={`px-2 py-1 rounded-[6px] cursor-pointer transition ${
                     horizon === h
                       ? 'bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] font-bold'
                       : 'text-[var(--text-secondary)]'
@@ -175,7 +175,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
               aria-label="Chọn chế độ thị trường"
               value={regime}
               onChange={(e) => setRegime(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+              className="px-2.5 py-1.5 text-xs rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
             >
               {TA_REGIMES.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -191,7 +191,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
           <button
             type="button"
             onClick={() => setSubTab('scorecard')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer transition ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold cursor-pointer transition ${
               subTab === 'scorecard'
                 ? 'bg-[var(--accent-tangerine)] text-white'
                 : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -205,7 +205,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
             type="button"
             title="Kiểm định giả thuyết so sánh cặp mô hình (Diebold-Mariano với phương sai Newey-West HAC)"
             onClick={() => setSubTab('compare')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer transition ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold cursor-pointer transition ${
               subTab === 'compare'
                 ? 'bg-[var(--accent-tangerine)] text-white'
                 : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -219,7 +219,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
             type="button"
             title="Biểu đồ xoay vòng tương đối, quan hệ nhân quả dẫn dắt (Granger Lead-Lag) và tương quan cặp chuỗi"
             onClick={() => setSubTab('cross-stock')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer transition ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold cursor-pointer transition ${
               subTab === 'cross-stock'
                 ? 'bg-[var(--accent-tangerine)] text-white'
                 : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -233,7 +233,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
             type="button"
             title="Dự báo chuỗi thời gian Walk-Forward (ARIMA, Ridge, LightGBM Quantile, Log-HAR-RV, ACI) đối chứng với Random Walk"
             onClick={() => setSubTab('forecast')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold cursor-pointer transition ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold cursor-pointer transition ${
               subTab === 'forecast'
                 ? 'bg-[var(--accent-tangerine)] text-white'
                 : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -261,7 +261,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
               {(['1H', '30m', '15m', '5m', '1m'].includes(timeframe) || dataAsOf.nBars < 250) && (
                 <>
                   <span className="text-[var(--text-muted)]">·</span>
-                  <span className="px-1.5 py-0.5 rounded-[3px] bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">
+                  <span className="px-1.5 py-0.5 rounded-[6px] bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">
                     Mẫu intraday/ngắn ({dataAsOf.nBars} nến): độ tin cậy thống kê thấp hơn khung ngày (1D)
                   </span>
                 </>
@@ -292,7 +292,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
               label={`Đang nạp kết quả kiểm định 65 mô hình cho ${safeSymbol} (${timeframe})...`}
             />
           ) : isScorecardError || !scorecard ? (
-            <div className="workstation-pane rounded-[2px] p-6 text-center space-y-2">
+            <div className="workstation-pane p-6 text-center space-y-2">
               <div className="text-xs font-bold text-rose-700 dark:text-[var(--bear-coral)]">
                 Chưa thể tải dữ liệu Scorecard cho {safeSymbol}
               </div>
@@ -302,7 +302,7 @@ export const VerificationLabPage: React.FC<VerificationLabPageProps> = ({
               <button
                 type="button"
                 onClick={() => refetchScorecard()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[2px] bg-[var(--accent-tangerine)] text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[8px] bg-[var(--accent-tangerine)] text-white cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Thử lại

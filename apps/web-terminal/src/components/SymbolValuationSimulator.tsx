@@ -30,7 +30,7 @@ export const SymbolValuationSimulator: React.FC<SymbolValuationSimulatorProps> =
     setCustomTargetPb(null)
   }, [symbol])
 
-  const paneClass = tiled ? 'bg-[var(--bg-surface)] p-3' : 'workstation-pane rounded-[2px] p-3'
+  const paneClass = tiled ? 'bg-[var(--bg-surface)] p-3' : 'workstation-pane p-3'
 
   const hasValidInputs =
     typeof closePrice === 'number' &&
@@ -43,9 +43,9 @@ export const SymbolValuationSimulator: React.FC<SymbolValuationSimulatorProps> =
   if (isLoading && !hasValidInputs) {
     return (
       <div className={`${paneClass} animate-pulse space-y-2.5`}>
-        <div className="h-4 w-44 bg-slate-200 dark:bg-[var(--bg-elevated)] rounded-[2px]" />
-        <div className="h-12 w-full bg-slate-100 dark:bg-[var(--bg-surface-subtle)] rounded-[2px]" />
-        <div className="h-24 w-full bg-slate-100 dark:bg-[var(--bg-surface-subtle)] rounded-[2px]" />
+        <div className="h-4 w-44 bg-slate-200 dark:bg-[var(--bg-elevated)] rounded-[6px]" />
+        <div className="h-12 w-full bg-slate-100 dark:bg-[var(--bg-surface-subtle)] rounded-[8px]" />
+        <div className="h-24 w-full bg-slate-100 dark:bg-[var(--bg-surface-subtle)] rounded-[8px]" />
       </div>
     )
   }
@@ -100,18 +100,18 @@ export const SymbolValuationSimulator: React.FC<SymbolValuationSimulatorProps> =
           <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent-tangerine)]" />
           <span>Giả lập định giá P/B</span>
         </div>
-        <span className="px-1.5 py-0.5 rounded-[3px] text-[10px] font-mono font-semibold bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)]">
+        <span className="px-1.5 py-0.5 rounded-[8px] text-[10px] font-mono font-semibold bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)]">
           P/B {currentPb.toFixed(2)}x
         </span>
       </div>
 
       {/* Implied Price Readout */}
-      <div className="p-2.5 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+      <div className="p-2.5 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
         <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-[var(--text-secondary)]">
           <span>Thị giá mục tiêu ước tính</span>
           {scenario && (
             <span
-              className={`px-1.5 py-0.5 rounded-[3px] font-bold font-mono-tabular ${
+              className={`px-1.5 py-0.5 rounded-[8px] font-bold font-mono-tabular ${
                 isUpside
                   ? 'bg-emerald-50 dark:bg-[var(--bull-mint-soft)] text-emerald-700 dark:text-[var(--bull-mint)]'
                   : 'bg-rose-50 dark:bg-[var(--bear-coral-soft)] text-rose-700 dark:text-[var(--bear-coral)]'
@@ -178,7 +178,7 @@ export const SymbolValuationSimulator: React.FC<SymbolValuationSimulatorProps> =
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setCustomTargetPb(preset.value)}
-                className={`py-1 min-h-[24px] px-1 rounded-[3px] text-[10px] font-mono font-semibold transition cursor-pointer border truncate ${
+                className={`py-1 min-h-[24px] px-1 rounded-[8px] text-[10px] font-mono font-semibold transition cursor-pointer border truncate ${
                   isSelected
                     ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] border-transparent font-bold'
                     : 'bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] border-slate-200 dark:border-[var(--border-hairline)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -221,7 +221,7 @@ export const SymbolValuationSimulator: React.FC<SymbolValuationSimulatorProps> =
         type="button"
         disabled={isAtBaseline}
         onClick={() => setCustomTargetPb(basePb)}
-        className="w-full py-1.5 min-h-[26px] px-3 rounded-[3px] bg-[var(--accent-tangerine)] hover:brightness-110 text-white dark:text-[#090d11] disabled:bg-slate-200 dark:disabled:bg-[var(--bg-surface-subtle)] disabled:text-slate-600 dark:disabled:text-[var(--text-secondary)] disabled:border disabled:border-slate-300 dark:disabled:border-[var(--border-hairline)] disabled:hover:brightness-100 disabled:cursor-not-allowed text-[11px] font-mono font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+        className="w-full py-1.5 min-h-[26px] px-3 rounded-[8px] bg-[var(--accent-tangerine)] hover:brightness-110 text-white dark:text-[#090d11] disabled:bg-slate-200 dark:disabled:bg-[var(--bg-surface-subtle)] disabled:text-slate-600 dark:disabled:text-[var(--text-secondary)] disabled:border disabled:border-slate-300 dark:disabled:border-[var(--border-hairline)] disabled:hover:brightness-100 disabled:cursor-not-allowed text-[11px] font-mono font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
       >
         <RotateCcw className="w-3 h-3" />
         <span>Đặt lại P/B thực ({basePb.toFixed(2)}x)</span>

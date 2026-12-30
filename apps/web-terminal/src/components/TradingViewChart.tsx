@@ -550,14 +550,14 @@ export const TradingViewChart = ({
       className={
         tiled
           ? 'bg-[var(--bg-surface)] h-full overflow-hidden text-slate-800 dark:text-[var(--text-primary)] transition-colors flex flex-col'
-          : 'workstation-pane rounded-[2px] overflow-hidden text-slate-800 dark:text-[var(--text-primary)] transition-colors flex flex-col'
+          : 'workstation-pane overflow-hidden text-slate-800 dark:text-[var(--text-primary)] transition-colors flex flex-col'
       }
     >
       {/* Cockpit Top Toolbar (Flush with chart canvas) */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-[var(--border-hairline)] px-3 py-2 bg-[var(--bg-surface-subtle)]/60">
         {/* Title, Badge & Live OHLC Legend */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[2px] text-xs font-semibold bg-amber-50 dark:bg-[var(--accent-tangerine-soft)] text-amber-800 dark:text-[var(--accent-tangerine)] border border-amber-200 dark:border-[var(--accent-tangerine)]/30">
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-xs font-semibold bg-amber-50 dark:bg-[var(--accent-tangerine-soft)] text-amber-800 dark:text-[var(--accent-tangerine)] border border-amber-200 dark:border-[var(--accent-tangerine)]/30">
             <BarChart3 className="w-3.5 h-3.5 text-amber-800 dark:text-[var(--accent-tangerine)]" />
             <span>Biểu đồ nến OHLCV</span>
           </div>
@@ -597,7 +597,7 @@ export const TradingViewChart = ({
                 setCurrentSymbol(e.target.value)
                 onSelectSymbol?.(e.target.value)
               }}
-              className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] rounded-[3px] px-2 py-0.5 text-xs text-slate-800 dark:text-[var(--text-primary)] font-mono-tabular font-semibold focus:outline-none focus:border-[var(--accent-tangerine)] cursor-pointer"
+              className="bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] rounded-[6px] px-2 py-0.5 text-xs text-slate-800 dark:text-[var(--text-primary)] font-mono-tabular font-semibold focus:outline-none focus:border-[var(--accent-tangerine)] cursor-pointer"
             >
               {ALL_BANK_SYMBOLS.map((sym) => (
                 <option key={sym} value={sym}>
@@ -608,7 +608,7 @@ export const TradingViewChart = ({
           )}
 
           {/* Multi-Timeframe Switcher (15m, 1H, 1D, 1W) */}
-          <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] text-[10px] font-bold">
+          <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-[10px] font-bold">
             {[
               { tf: '15m' as const, label: '15m', desc: 'Khung nến 15 phút (Intraday) — Alt+1' },
               { tf: '1H' as const, label: '1H', desc: 'Khung nến 1 giờ — Alt+2' },
@@ -624,7 +624,7 @@ export const TradingViewChart = ({
                   setActiveRange('DEFAULT')
                   setLiveAnnouncement(`Đã chuyển khung nến sang ${label}`)
                 }}
-                className={`px-2 py-0.5 min-h-[24px] rounded-[3px] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
+                className={`px-2 py-0.5 min-h-[24px] rounded-[8px] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
                   timeframe === tf
                     ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                     : 'text-slate-600 hover:text-slate-900 dark:text-[var(--text-secondary)] dark:hover:text-[var(--text-primary)]'
@@ -648,7 +648,7 @@ export const TradingViewChart = ({
                 return next
               })
             }
-            className={`px-2 py-0.5 min-h-[24px] rounded-[3px] border text-[10px] font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
+            className={`px-2 py-0.5 min-h-[24px] rounded-[8px] border text-[10px] font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
               showVwap
                 ? 'border-[var(--accent-tangerine)]/40 bg-[var(--accent-tangerine-soft)] text-amber-800 dark:text-[var(--accent-tangerine)] font-bold'
                 : 'border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -667,7 +667,7 @@ export const TradingViewChart = ({
                 return next
               })
             }
-            className={`px-2 py-0.5 min-h-[24px] rounded-[3px] border text-[10px] font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
+            className={`px-2 py-0.5 min-h-[24px] rounded-[8px] border text-[10px] font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] ${
               showBands
                 ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-400 font-bold'
                 : 'border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -681,7 +681,7 @@ export const TradingViewChart = ({
             type="button"
             onClick={() => handleSelectRange('DEFAULT')}
             title="Khôi phục vùng hiển thị 140 phiên chuẩn"
-            className="px-2 py-0.5 min-h-[24px] rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-[10px] text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] transition cursor-pointer flex items-center gap-1"
+            className="px-2 py-0.5 min-h-[24px] rounded-[6px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-[10px] text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] transition cursor-pointer flex items-center gap-1"
           >
             <RefreshCw className="w-2.5 h-2.5" />
             <span>Khôi phục</span>
@@ -726,7 +726,7 @@ export const TradingViewChart = ({
               aria-pressed={activeRange === opt.key}
               onClick={() => handleSelectRange(opt.key)}
               title={opt.tooltip}
-              className={`px-2 py-0.5 min-h-[24px] rounded-[3px] text-[11px] font-semibold transition cursor-pointer ${
+              className={`px-2 py-0.5 min-h-[24px] rounded-[8px] text-[11px] font-semibold transition cursor-pointer ${
                 activeRange === opt.key
                   ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] border border-transparent font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)]'

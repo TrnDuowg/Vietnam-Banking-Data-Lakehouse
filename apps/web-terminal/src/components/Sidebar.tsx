@@ -416,7 +416,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <span className="u040-group-title">DASHBOARD BI</span>
                       </div>
                       <div className="flex items-center gap-1.5 text-[var(--text-muted)]">
-                        <span className="text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+                        <span className="text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">
                           {dashboardSubItems.length}
                         </span>
                         {isDashboardOpen ? (
@@ -561,7 +561,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {isExpanded && (
             <div className="mt-4 pt-3 border-t border-[var(--border-hairline)] space-y-2.5 px-1">
-              <div className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]/70 p-2.5 space-y-1.5 font-mono-tabular">
+              <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]/70 p-2.5 space-y-1.5 font-mono-tabular">
                 <div className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Phạm vi dữ liệu
                 </div>
@@ -569,8 +569,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="text-[var(--text-secondary)]">Ngân hàng</span>
                   <span className="font-bold text-[var(--text-primary)]">27 mã niêm yết</span>
                 </div>
-                <div className="text-[10px] text-[var(--text-muted)]">
-                  17 HOSE · 2 HNX · 8 UPCoM
+                <div className="flex flex-wrap gap-1 text-[10px] text-[var(--text-muted)]">
+                  <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] whitespace-nowrap">17 HOSE</span>
+                  <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] whitespace-nowrap">2 HNX</span>
+                  <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] whitespace-nowrap">8 UPCoM</span>
                 </div>
                 <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[var(--border-hairline)]">
                   <span className="text-[var(--text-secondary)]">Thống kê</span>
@@ -582,25 +584,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]/50 p-2.5 space-y-1.5 font-mono-tabular">
+              <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]/50 p-2.5 space-y-1.5 font-mono-tabular">
                 <div className="text-[9.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Phím tắt nhanh
                 </div>
                 <div className="flex items-center justify-between text-[10.5px]">
                   <span className="text-[var(--text-secondary)]">Tìm mã nhanh</span>
-                  <kbd className="px-1.5 py-0.5 text-[9.5px] rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
+                  <kbd className="px-1.5 py-0.5 text-[9.5px] rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
                     Ctrl+K
                   </kbd>
                 </div>
                 <div className="flex items-center justify-between text-[10.5px]">
                   <span className="text-[var(--text-secondary)]">Chuyển phân hệ</span>
-                  <kbd className="px-1.5 py-0.5 text-[9.5px] rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
+                  <kbd className="px-1.5 py-0.5 text-[9.5px] rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
                     Alt+1..6
                   </kbd>
                 </div>
                 <div className="flex items-center justify-between text-[10.5px]">
                   <span className="text-[var(--text-secondary)]">Đổi giao diện</span>
-                  <kbd className="px-1.5 py-0.5 text-[9.5px] rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
+                  <kbd className="px-1.5 py-0.5 text-[9.5px] rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
                     Ctrl+⇧+L
                   </kbd>
                 </div>
@@ -647,7 +649,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onMouseEnter={handleFlyoutMouseEnter}
           onMouseLeave={handleFlyoutMouseLeave}
         >
-          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] p-2.5 shadow-2xl min-w-[244px] font-mono">
+          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[12px] p-2.5 shadow-2xl min-w-[244px] font-mono">
             {/* Header */}
             <div className="px-2 py-1.5 mb-1.5 border-b border-[var(--border-hairline)] flex items-center justify-between">
               <div>
@@ -658,7 +660,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   5 phân hệ tài chính và thị trường
                 </div>
               </div>
-              <span className="w-1.5 h-1.5 rounded-[1px] bg-[var(--bull-mint)]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--bull-mint)]" />
             </div>
 
             {/* List of 5 sub-items */}
@@ -675,7 +677,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       setIsRailFlyoutOpen(false)
                       onTabChange(item.id)
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-[2px] text-xs transition cursor-pointer text-left ${
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-[6px] text-xs transition cursor-pointer text-left ${
                       isActive
                         ? 'bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] font-bold border border-[var(--accent-tangerine)]/35'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
@@ -688,11 +690,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                     <div className="flex items-center gap-1.5 shrink-0 ml-2">
                       {item.badge && (
-                        <span className="text-[9px] font-bold px-1 rounded-[2px] bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)]">
+                        <span className="text-[9px] font-bold px-1 rounded-[6px] bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)]">
                           {item.badge}
                         </span>
                       )}
-                      <kbd className="text-[9px] px-1 py-0.5 rounded-[2px] bg-[var(--bg-surface-subtle)] text-[var(--text-muted)] border border-[var(--border-hairline)]">
+                      <kbd className="text-[9px] px-1 py-0.5 rounded-[6px] bg-[var(--bg-surface-subtle)] text-[var(--text-muted)] border border-[var(--border-hairline)]">
                         {item.shortcut}
                       </kbd>
                     </div>
@@ -717,7 +719,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             transform: 'translateY(-50%)',
           }}
         >
-          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[2px] px-3 py-2 shadow-xl whitespace-nowrap min-w-[180px] max-w-[280px]">
+          <div className="bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)] rounded-[12px] px-3 py-2 shadow-xl whitespace-nowrap min-w-[180px] max-w-[280px]">
             {/* Header: Label & Shortcut / Badge */}
             <div className="flex items-center justify-between gap-2.5 mb-1">
               <span className="text-xs font-bold text-[var(--text-primary)] tracking-tight">
@@ -725,12 +727,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
               <div className="flex items-center gap-1">
                 {activeTooltip.badge && (
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-[2px] bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30">
+                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-[6px] bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30">
                     {activeTooltip.badge}
                   </span>
                 )}
                 {activeTooltip.shortcut && (
-                  <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded-[2px] bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)]">
+                  <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)]">
                     {activeTooltip.shortcut}
                   </kbd>
                 )}

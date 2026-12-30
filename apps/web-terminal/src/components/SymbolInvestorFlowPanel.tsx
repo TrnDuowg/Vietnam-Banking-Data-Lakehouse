@@ -36,7 +36,7 @@ export const SymbolInvestorFlowPanel: React.FC<SymbolInvestorFlowPanelProps> = (
 
   if (isLoading) {
     return (
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[3px] p-3 text-xs text-[var(--text-muted)]">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[6px] p-3 text-xs text-[var(--text-muted)]">
         Đang tải dòng tiền Khối ngoại &amp; Tự doanh...
       </div>
     )
@@ -44,14 +44,14 @@ export const SymbolInvestorFlowPanel: React.FC<SymbolInvestorFlowPanelProps> = (
 
   if (!summary || last10.length === 0) {
     return (
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[3px] p-3 text-xs text-[var(--text-muted)]">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[6px] p-3 text-xs text-[var(--text-muted)]">
         Chưa có dữ liệu giao dịch Khối ngoại &amp; Tự doanh cho {symbol}.
       </div>
     )
   }
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[3px] p-3 space-y-2.5">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[6px] p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">

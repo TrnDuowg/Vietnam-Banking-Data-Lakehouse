@@ -64,7 +64,7 @@ export const AboutFeedbackModal: React.FC<AboutFeedbackModalProps> = ({ isOpen, 
         role="dialog"
         aria-modal="true"
         aria-label="Thông tin tác giả, liên hệ và góp ý"
-        className="kestro-modal-enter w-full max-w-lg rounded-[4px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xl overflow-hidden"
+        className="kestro-modal-enter w-full max-w-lg rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
@@ -78,7 +78,7 @@ export const AboutFeedbackModal: React.FC<AboutFeedbackModalProps> = ({ isOpen, 
             type="button"
             onClick={handleClose}
             aria-label="Đóng hộp thoại tác giả và góp ý"
-            className="p-1 rounded-[3px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+            className="p-1 rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -86,7 +86,7 @@ export const AboutFeedbackModal: React.FC<AboutFeedbackModalProps> = ({ isOpen, 
 
         <div className="p-4 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
           {/* Author Card */}
-          <div className="p-3 rounded-[3px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] space-y-2">
+          <div className="p-3 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] space-y-2">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <User className="w-3.5 h-3.5 text-[var(--accent-tangerine)]" aria-hidden="true" />
               <span>Tác giả &amp; Mã nguồn</span>
@@ -107,7 +107,7 @@ export const AboutFeedbackModal: React.FC<AboutFeedbackModalProps> = ({ isOpen, 
                 href={PROJECT_GITHUB_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)]/60 text-[var(--text-primary)] font-mono-tabular text-[11px] font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)]/60 text-[var(--text-primary)] font-mono-tabular text-[11px] font-semibold transition-colors"
               >
                 <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>GitHub Repo</span>
@@ -117,7 +117,7 @@ export const AboutFeedbackModal: React.FC<AboutFeedbackModalProps> = ({ isOpen, 
           </div>
 
           {/* Contact */}
-          <div className="p-3 rounded-[3px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] space-y-2">
+          <div className="p-3 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] space-y-2">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <Mail className="w-3.5 h-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
               <span>Liên hệ trực tiếp</span>
@@ -133,7 +133,7 @@ export const AboutFeedbackModal: React.FC<AboutFeedbackModalProps> = ({ isOpen, 
                 type="button"
                 onClick={handleCopyEmail}
                 aria-label="Sao chép email liên hệ"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-[3px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-mono-tabular text-[11px] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-mono-tabular text-[11px] transition-colors cursor-pointer"
               >
                 {copied ? (
                   <>
@@ -151,7 +151,7 @@ export const AboutFeedbackModal: React.FC<AboutFeedbackModalProps> = ({ isOpen, 
           </div>
 
           {/* Google Form Feedback CTA */}
-          <div className="p-3 rounded-[3px] border border-[var(--accent-tangerine)]/35 bg-[var(--accent-tangerine)]/5 space-y-2.5">
+          <div className="p-3 rounded-[6px] border border-[var(--accent-tangerine)]/35 bg-[var(--accent-tangerine)]/5 space-y-2.5">
             <div className="text-xs font-bold text-[var(--text-primary)]">
               Góp ý &amp; Báo lỗi hệ thống
             </div>
@@ -162,7 +162,7 @@ export const AboutFeedbackModal: React.FC<AboutFeedbackModalProps> = ({ isOpen, 
               href={FEEDBACK_FORM_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[3px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.99] text-white dark:text-[#090d11] font-mono-tabular font-bold text-xs transition-all"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[8px] bg-[var(--accent-tangerine)] hover:brightness-110 active:scale-[0.99] text-white dark:text-[#090d11] font-mono-tabular font-bold text-xs transition-all"
             >
               <span>Mở Google Form góp ý</span>
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

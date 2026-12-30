@@ -280,7 +280,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
     const chunks = highlightMatches(text, query)
     return chunks.map((chunk, i) =>
       chunk.isMatch ? (
-        <mark key={i} className="bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] rounded-[2px] px-0.5">
+        <mark key={i} className="bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] rounded-[6px] px-0.5">
           {chunk.text}
         </mark>
       ) : (
@@ -479,7 +479,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                     type="button"
                     aria-label="Xóa bộ lọc chủ đề"
                     onClick={() => setSelectedCategory('ALL')}
-                    className="hover:text-[var(--bear-coral)] cursor-pointer rounded-[4px]"
+                    className="hover:text-[var(--bear-coral)] cursor-pointer rounded-[6px]"
                   >
                     <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -716,12 +716,12 @@ export const NewsPage: React.FC<NewsPageProps> = ({
             aria-modal="true"
             aria-labelledby="news-modal-article-title"
             onClick={(e) => e.stopPropagation()}
-            className="workstation-pane border border-slate-200 dark:border-[var(--border-subtle)] rounded-[2px] max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto font-mono"
+            className="workstation-pane border border-slate-200 dark:border-[var(--border-subtle)] max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto font-mono"
           >
             {/* Modal Header */}
             <div className="flex items-start justify-between">
               <div>
-                <span className="px-2 py-0.5 rounded-[2px] text-[11px] font-bold bg-[var(--accent-tangerine-soft)] text-orange-700 dark:text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/35 uppercase">
+                <span className="px-2 py-0.5 rounded-[6px] text-[11px] font-bold bg-[var(--accent-tangerine-soft)] text-orange-700 dark:text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/35 uppercase">
                   {selectedArticle.symbol}
                 </span>
                 <time
@@ -738,7 +738,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 type="button"
                 aria-label="Đóng cửa sổ chi tiết bài viết"
                 onClick={() => setSelectedArticle(null)}
-                className="p-1 rounded-[3px] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] text-slate-500 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] transition cursor-pointer"
+                className="p-1 rounded-[8px] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] text-slate-500 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] transition cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -764,7 +764,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
 
             {/* Sapo Summary */}
             {'summary' in selectedArticle && selectedArticle.summary && (
-              <div className="p-3.5 bg-slate-50 dark:bg-[var(--bg-surface-subtle)] rounded-[2px] text-xs text-slate-700 dark:text-[var(--text-secondary)] leading-relaxed border border-slate-200 dark:border-[var(--border-hairline)]">
+              <div className="p-3.5 bg-slate-50 dark:bg-[var(--bg-surface-subtle)] rounded-[12px] text-xs text-slate-700 dark:text-[var(--text-secondary)] leading-relaxed border border-slate-200 dark:border-[var(--border-hairline)]">
                 {selectedArticle.summary}
               </div>
             )}
@@ -814,7 +814,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                     onSelectSymbol(selectedArticle.symbol)
                     setSelectedArticle(null)
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] bg-[var(--accent-tangerine)] hover:brightness-110 text-white dark:text-[#090d11] text-xs font-bold transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[var(--accent-tangerine)] hover:brightness-110 text-white dark:text-[#090d11] text-xs font-bold transition cursor-pointer"
                 >
                   <LineChart className="w-3.5 h-3.5" />
                   <span>Xem phân tích kỹ thuật & BCTC {selectedArticle.symbol}</span>
@@ -829,7 +829,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 }
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[3px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-[var(--bull-mint)] border border-emerald-500/35 text-xs font-semibold transition ml-auto cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[8px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-[var(--bull-mint)] border border-emerald-500/35 text-xs font-semibold transition ml-auto cursor-pointer"
               >
                 <span>Mở bài báo gốc</span>
                 <ExternalLink className="w-3.5 h-3.5" />

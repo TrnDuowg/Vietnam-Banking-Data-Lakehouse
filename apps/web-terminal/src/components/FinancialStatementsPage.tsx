@@ -368,7 +368,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             aria-label="Chọn ngân hàng phân tích báo cáo tài chính"
             value={selectedSymbol}
             onChange={(e) => handleBankChange(e.target.value)}
-            className="bg-white dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-900 dark:text-[var(--text-primary)] font-mono-tabular font-bold rounded-[3px] px-2.5 py-1 text-xs focus:outline-none focus:border-[var(--accent-tangerine)] cursor-pointer"
+            className="bg-white dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-900 dark:text-[var(--text-primary)] font-mono-tabular font-bold rounded-[8px] px-2.5 py-1 text-xs focus:outline-none focus:border-[var(--accent-tangerine)] cursor-pointer"
           >
             {ALL_BANK_SYMBOLS.map((sym) => (
               <option key={sym} value={sym} className="bg-white dark:bg-[var(--bg-canvas)] text-slate-900 dark:text-[var(--text-primary)]">
@@ -380,16 +380,16 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
       </div>
 
       {/* OCR AUDIT LINEAGE BADGE & COLLAPSIBLE DRAWER */}
-      <div className="workstation-pane rounded-[2px] p-3.5 font-mono">
+      <div className="workstation-pane p-3.5 font-mono">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-[2px] bg-[var(--accent-tangerine)]/10 border border-[var(--accent-tangerine)]/30 flex items-center justify-center text-[var(--accent-tangerine)] shrink-0">
+            <div className="w-8 h-8 rounded-[8px] bg-[var(--accent-tangerine)]/10 border border-[var(--accent-tangerine)]/30 flex items-center justify-center text-[var(--accent-tangerine)] shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
               <div className="text-xs font-bold text-slate-900 dark:text-[var(--text-primary)] flex flex-wrap items-center gap-2">
                 <span>Đối chiếu kiểm toán BCTC &amp; trích xuất OCR ({selectedSymbol})</span>
-                <span className="px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--accent-tangerine)] text-[10px] font-mono-tabular font-semibold border border-slate-200 dark:border-[var(--border-hairline)]">
+                <span className="px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--accent-tangerine)] text-[10px] font-mono-tabular font-semibold border border-slate-200 dark:border-[var(--border-hairline)]">
                   {auditSummary.totalOcrPages > 0
                     ? `${auditSummary.totalOcrPages.toLocaleString('vi-VN')} trang OCR (${selectedSymbol})`
                     : 'Chưa có trang OCR riêng'}
@@ -420,7 +420,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
           <button
             type="button"
             onClick={() => setShowLineageDrawer(!showLineageDrawer)}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-[3px] bg-white dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-[var(--accent-tangerine)] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-[8px] bg-white dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-[var(--accent-tangerine)] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition cursor-pointer"
           >
             <span>{showLineageDrawer ? 'Thu gọn đối chiếu BCTC' : 'Xem đối chiếu BCTC & OCR'}</span>
             {showLineageDrawer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -442,14 +442,14 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                 {(lineageData?.camels_traces || []).map((t, idx) => (
                   <div
                     key={idx}
-                    className="p-2.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] bg-white/80 dark:bg-[var(--bg-surface-subtle)] space-y-1.5"
+                    className="p-2.5 rounded-[6px] border border-slate-200 dark:border-[var(--border-hairline)] bg-white/80 dark:bg-[var(--bg-surface-subtle)] space-y-1.5"
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-slate-900 dark:text-[var(--text-primary)] flex items-center gap-1.5 font-mono-tabular">
-                        <span className="w-2 h-2 rounded-[1px] bg-[var(--accent-tangerine)]" />
+                        <span className="w-2 h-2 rounded-full bg-[var(--accent-tangerine)]" />
                         {t.metric_code}: {t.value !== null && t.value !== undefined ? `${t.value}${t.unit}` : '—'}
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface)] text-slate-600 dark:text-[var(--text-secondary)] font-semibold border border-slate-200 dark:border-[var(--border-hairline)] font-mono-tabular">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface)] text-slate-600 dark:text-[var(--text-secondary)] font-semibold border border-slate-200 dark:border-[var(--border-hairline)] font-mono-tabular">
                         {t.source_page != null ? `Trang ${t.source_page}` : 'Chưa gắn số trang'}
                       </span>
                     </div>
@@ -458,7 +458,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                     </div>
                     {t.evidence_snippet && (
                       <div
-                        className="p-1.5 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-canvas)] border border-slate-100 dark:border-[var(--border-hairline)] text-[10px] text-slate-700 dark:text-[var(--text-secondary)] italic truncate"
+                        className="p-1.5 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-canvas)] border border-slate-100 dark:border-[var(--border-hairline)] text-[10px] text-slate-700 dark:text-[var(--text-secondary)] italic truncate"
                         title={t.evidence_snippet}
                       >
                         &ldquo;{t.evidence_snippet}&rdquo;
@@ -489,7 +489,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
       {/* 1A. EXECUTIVE FINANCIAL KPI STRIP (SPEC_16 SECTION 4.4) */}
       {isStatementScope && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Chỉ tiêu tổng quan BCTC">
-          <div className="workstation-pane rounded-[2px] p-3">
+          <div className="workstation-pane p-3">
             <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-[var(--text-secondary)]">
               Tổng tài sản ({executiveKpis.periodLabel})
             </div>
@@ -501,7 +501,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             </div>
           </div>
 
-          <div className="workstation-pane rounded-[2px] p-3">
+          <div className="workstation-pane p-3">
             <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-[var(--text-secondary)]">
               Cho vay khách hàng
             </div>
@@ -527,7 +527,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             )}
           </div>
 
-          <div className="workstation-pane rounded-[2px] p-3">
+          <div className="workstation-pane p-3">
             <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-[var(--text-secondary)]">
               Lợi nhuận sau thuế
             </div>
@@ -551,11 +551,11 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
       )}
 
       {/* 1. REPORT TABS & CONTROLS */}
-      <div className="workstation-pane rounded-[2px] p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="workstation-pane p-3 flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
           aria-label="Phân hệ Báo cáo tài chính"
-          className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono"
+          className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono"
         >
           <button
             role="tab"
@@ -566,7 +566,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             aria-controls="financial-tabpanel-main"
             onClick={() => setActiveTab('RATIOS')}
             onKeyDown={(e) => handleFinancialTabKeyDown(e, 0)}
-            className={`px-2.5 py-1 min-h-[28px] rounded-[3px] transition cursor-pointer ${
+            className={`px-2.5 py-1 min-h-[28px] rounded-[8px] transition cursor-pointer ${
               activeTab === 'RATIOS'
                 ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-semibold'
                 : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -584,7 +584,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             aria-controls="financial-tabpanel-main"
             onClick={() => setActiveTab('BALANCE_SHEET')}
             onKeyDown={(e) => handleFinancialTabKeyDown(e, 1)}
-            className={`px-2.5 py-1 min-h-[28px] rounded-[3px] transition cursor-pointer ${
+            className={`px-2.5 py-1 min-h-[28px] rounded-[8px] transition cursor-pointer ${
               activeTab === 'BALANCE_SHEET'
                 ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-semibold'
                 : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -602,7 +602,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             aria-controls="financial-tabpanel-main"
             onClick={() => setActiveTab('INCOME')}
             onKeyDown={(e) => handleFinancialTabKeyDown(e, 2)}
-            className={`px-2.5 py-1 min-h-[28px] rounded-[3px] transition cursor-pointer ${
+            className={`px-2.5 py-1 min-h-[28px] rounded-[8px] transition cursor-pointer ${
               activeTab === 'INCOME'
                 ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-semibold'
                 : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -620,7 +620,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             aria-controls="financial-tabpanel-main"
             onClick={() => setActiveTab('CASH_FLOW')}
             onKeyDown={(e) => handleFinancialTabKeyDown(e, 3)}
-            className={`px-2.5 py-1 min-h-[28px] rounded-[3px] transition cursor-pointer ${
+            className={`px-2.5 py-1 min-h-[28px] rounded-[8px] transition cursor-pointer ${
               activeTab === 'CASH_FLOW'
                 ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-semibold'
                 : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -638,7 +638,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             aria-controls="financial-tabpanel-main"
             onClick={() => setActiveTab('PDF_VAULT')}
             onKeyDown={(e) => handleFinancialTabKeyDown(e, 4)}
-            className={`px-2.5 py-1 min-h-[28px] rounded-[3px] transition cursor-pointer ${
+            className={`px-2.5 py-1 min-h-[28px] rounded-[8px] transition cursor-pointer ${
               activeTab === 'PDF_VAULT'
                 ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-semibold'
                 : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -656,14 +656,14 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
             aria-controls="financial-tabpanel-main"
             onClick={() => setActiveTab('DIVIDENDS')}
             onKeyDown={(e) => handleFinancialTabKeyDown(e, 5)}
-            className={`px-2.5 py-1 min-h-[28px] rounded-[3px] transition cursor-pointer flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 min-h-[28px] rounded-[8px] transition cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'DIVIDENDS'
                 ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-semibold'
                 : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
             }`}
           >
             <span>Lịch sử Cổ tức</span>
-            <span className="text-[9px] font-bold font-mono-tabular px-1 py-0.2 rounded-[2px] bg-slate-200/80 dark:bg-[var(--bg-canvas)] text-slate-800 dark:text-[var(--accent-gold)] border border-slate-300 dark:border-[var(--border-hairline)]">
+            <span className="text-[9px] font-bold font-mono-tabular px-1 py-0.2 rounded-[6px] bg-slate-200/80 dark:bg-[var(--bg-canvas)] text-slate-800 dark:text-[var(--accent-gold)] border border-slate-300 dark:border-[var(--border-hairline)]">
               {dividendRankingData?.count != null ? `${dividendRankingData.count} mã` : 'ĐHĐCĐ'}
             </span>
           </button>
@@ -672,12 +672,12 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
         <div className="flex flex-wrap items-center gap-2">
           {/* Toggle Phân tích Common-Size vs Số tuyệt đối (Chỉ hiện khi ở tab BCTC) */}
           {(activeTab === 'BALANCE_SHEET' || activeTab === 'INCOME') && (
-            <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono">
+            <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono">
               <button
                 type="button"
                 aria-pressed={!isCommonSize}
                 onClick={() => setIsCommonSize(false)}
-                className={`px-2.5 py-1 min-h-[26px] rounded-[3px] transition cursor-pointer ${
+                className={`px-2.5 py-1 min-h-[26px] rounded-[8px] transition cursor-pointer ${
                   !isCommonSize
                     ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                     : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -689,7 +689,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                 type="button"
                 aria-pressed={isCommonSize}
                 onClick={() => setIsCommonSize(true)}
-                className={`px-2.5 py-1 min-h-[26px] rounded-[3px] transition cursor-pointer ${
+                className={`px-2.5 py-1 min-h-[26px] rounded-[8px] transition cursor-pointer ${
                   isCommonSize
                     ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                     : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -706,12 +706,12 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
           )}
 
           {/* Toggle Chu kỳ: Quý vs Năm */}
-          <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono">
+          <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono">
             <button
               type="button"
               aria-pressed={periodType === 'QUARTERLY'}
               onClick={() => setPeriodType('QUARTERLY')}
-              className={`px-2.5 py-1 min-h-[26px] rounded-[3px] transition cursor-pointer ${
+              className={`px-2.5 py-1 min-h-[26px] rounded-[8px] transition cursor-pointer ${
                 periodType === 'QUARTERLY'
                   ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -723,7 +723,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
               type="button"
               aria-pressed={periodType === 'YEARLY'}
               onClick={() => setPeriodType('YEARLY')}
-              className={`px-2.5 py-1 min-h-[26px] rounded-[3px] transition cursor-pointer ${
+              className={`px-2.5 py-1 min-h-[26px] rounded-[8px] transition cursor-pointer ${
                 periodType === 'YEARLY'
                   ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -736,7 +736,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
           <a
             href={getFinancialsExportXlsxUrl(selectedSymbol, periodType, 12)}
             download={`${selectedSymbol}_BCTC_${periodType}.xlsx`}
-            className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[26px] rounded-[3px] border border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 text-xs font-mono font-semibold transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[26px] rounded-[8px] border border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 text-xs font-mono font-semibold transition"
             title="Xuất toàn bộ 4 sheet (CAMELS, CĐKT, KQKD, LCTT) ra file Excel .xlsx"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
@@ -756,7 +756,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
           role="tabpanel"
           id="financial-tabpanel-main"
           aria-labelledby="financial-tab-pdf"
-          className="workstation-pane rounded-[2px] p-5 space-y-4"
+          className="workstation-pane p-5 space-y-4"
         >
           <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-[var(--border-hairline)]">
             <div>
@@ -767,7 +767,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                 Tệp PDF báo cáo tài chính và ý kiến kiểm toán ({filings.length} tệp)
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] text-[10px] font-mono font-semibold border border-slate-200 dark:border-[var(--border-hairline)]">
+            <span className="px-2 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] text-[10px] font-mono font-semibold border border-slate-200 dark:border-[var(--border-hairline)]">
               Công bố &amp; Kiểm toán
             </span>
           </div>
@@ -787,7 +787,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
               <button
                 type="button"
                 onClick={() => void refetchFilings()}
-                className="inline-flex items-center px-3 py-1.5 rounded-[3px] bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer"
+                className="inline-flex items-center px-3 py-1.5 rounded-[8px] bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/35 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer"
               >
                 Thử lại
               </button>
@@ -801,7 +801,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
               {filings.map((f, idx) => (
                 <div key={f.file_id || idx} className="py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 rounded-[2px] bg-[var(--accent-tangerine)]/10 border border-[var(--accent-tangerine)]/30 flex items-center justify-center text-[var(--accent-tangerine)] shrink-0">
+                    <div className="w-8 h-8 rounded-[8px] bg-[var(--accent-tangerine)]/10 border border-[var(--accent-tangerine)]/30 flex items-center justify-center text-[var(--accent-tangerine)] shrink-0">
                       <FileText className="w-4 h-4" />
                     </div>
                     <div>
@@ -809,7 +809,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                         <span>{formatFilingPeriodLabel(f.period, f.year)}</span>
                         <span className="text-[10px] text-slate-500 dark:text-[var(--text-secondary)] font-normal font-sans truncate max-w-xs">{f.file_name}</span>
                         {f.ocr_pages_count && f.ocr_pages_count > 0 && (
-                          <span className="px-1.5 py-0.2 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] text-[9px] font-mono-tabular font-semibold border border-slate-200 dark:border-[var(--border-hairline)]">
+                          <span className="px-1.5 py-0.2 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] text-[9px] font-mono-tabular font-semibold border border-slate-200 dark:border-[var(--border-hairline)]">
                             {f.ocr_pages_count} trang OCR
                           </span>
                         )}
@@ -820,7 +820,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                         <span>Ngày công bố: {f.publish_date || '—'}</span>
                       </div>
                       {f.evidence_snippet && (
-                        <div className="mt-1.5 p-2 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200/60 dark:border-[var(--border-hairline)] text-[10px] text-slate-600 dark:text-[var(--text-secondary)] italic max-w-2xl">
+                        <div className="mt-1.5 p-2 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200/60 dark:border-[var(--border-hairline)] text-[10px] text-slate-600 dark:text-[var(--text-secondary)] italic max-w-2xl">
                           <span className="font-semibold text-[var(--accent-tangerine)] not-italic mr-1 font-mono">Trích đoạn OCR:</span>
                           &ldquo;{f.evidence_snippet}&rdquo;
                         </div>
@@ -859,7 +859,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                         href={f.source_url}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="p-1.5 rounded-[3px] bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition border border-slate-200 dark:bg-[var(--bg-surface-subtle)] dark:hover:bg-[var(--bg-hover)] dark:text-[var(--text-secondary)] dark:hover:text-[var(--text-primary)] dark:border-[var(--border-hairline)] inline-block"
+                        className="p-1.5 rounded-[8px] bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition border border-slate-200 dark:bg-[var(--bg-surface-subtle)] dark:hover:bg-[var(--bg-hover)] dark:text-[var(--text-secondary)] dark:hover:text-[var(--text-primary)] dark:border-[var(--border-hairline)] inline-block"
                         title="Mở tệp PDF nguồn"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -867,7 +867,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                     ) : (
                       <button
                         type="button"
-                        className="p-1.5 rounded-[3px] bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition border border-slate-200 dark:bg-[var(--bg-surface-subtle)] dark:hover:bg-[var(--bg-hover)] dark:text-[var(--text-secondary)] dark:hover:text-[var(--text-primary)] dark:border-[var(--border-hairline)]"
+                        className="p-1.5 rounded-[8px] bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition border border-slate-200 dark:bg-[var(--bg-surface-subtle)] dark:hover:bg-[var(--bg-hover)] dark:text-[var(--text-secondary)] dark:hover:text-[var(--text-primary)] dark:border-[var(--border-hairline)]"
                         title="Tệp lưu trữ nội bộ"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -917,7 +917,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                 ? 'cf'
                 : 'ratios'
             }`}
-            className="workstation-pane rounded-[2px] p-5 overflow-x-auto"
+            className="workstation-pane p-5 overflow-x-auto"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -944,7 +944,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                     <button
                       type="button"
                       onClick={handleToggleAllGroups}
-                      className="px-2.5 py-1 min-h-[26px] rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-primary)] font-semibold hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)]"
+                      className="px-2.5 py-1 min-h-[26px] rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-primary)] font-semibold hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)]"
                     >
                       {isAllCollapsed ? 'Mở rộng tất cả' : 'Thu gọn tất cả'}
                     </button>
@@ -957,7 +957,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
               <div
                 role="status"
                 aria-live="polite"
-                className="mb-3 px-3 py-2 rounded-[2px] border border-[var(--accent-tangerine)]/35 bg-amber-50/80 dark:bg-[var(--accent-tangerine-soft)] text-[11px] font-mono text-amber-900 dark:text-[var(--accent-tangerine)] flex flex-wrap items-center justify-between gap-2"
+                className="mb-3 px-3 py-2 rounded-[8px] border border-[var(--accent-tangerine)]/35 bg-amber-50/80 dark:bg-[var(--accent-tangerine-soft)] text-[11px] font-mono text-amber-900 dark:text-[var(--accent-tangerine)] flex flex-wrap items-center justify-between gap-2"
               >
                 <span>
                   {activeTab === 'BALANCE_SHEET'
@@ -1088,7 +1088,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                                 aria-label={`${collapsedGroups[row.item_code] ? 'Mở rộng' : 'Thu gọn'} mục ${row.item_name}`}
                                 onClick={() => toggleGroup(row.item_code)}
                                 onKeyDown={(e) => handleTreeGroupKeyDown(e, row.item_code)}
-                                className="p-0.5 min-w-[24px] min-h-[24px] rounded-[2px] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)]"
+                                className="p-0.5 min-w-[24px] min-h-[24px] rounded-[6px] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)]"
                                 title={collapsedGroups[row.item_code] ? 'Mở rộng mục con (→)' : 'Thu gọn mục con (←)'}
                               >
                                 {collapsedGroups[row.item_code] ? (
@@ -1189,7 +1189,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                                 aria-label={`${collapsedGroups[row.item_code] ? 'Mở rộng' : 'Thu gọn'} mục ${row.item_name}`}
                                 onClick={() => toggleGroup(row.item_code)}
                                 onKeyDown={(e) => handleTreeGroupKeyDown(e, row.item_code)}
-                                className="p-0.5 min-w-[24px] min-h-[24px] rounded-[2px] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)]"
+                                className="p-0.5 min-w-[24px] min-h-[24px] rounded-[6px] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] cursor-pointer inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)]"
                                 title={collapsedGroups[row.item_code] ? 'Mở rộng mục con (→)' : 'Thu gọn mục con (←)'}
                               >
                                 {collapsedGroups[row.item_code] ? (
@@ -1283,7 +1283,7 @@ export const FinancialStatementsPage: React.FC<FinancialStatementsPageProps> = (
                                 type="button"
                                 onClick={() => toggleGroup(row.item_code)}
                                 onKeyDown={(e) => handleTreeGroupKeyDown(e, row.item_code)}
-                                className="p-0.5 hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] rounded-[2px] cursor-pointer"
+                                className="p-0.5 hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] rounded-[6px] cursor-pointer"
                                 aria-label={collapsedGroups[row.item_code] ? `Mở rộng ${row.item_name}` : `Thu gọn ${row.item_name}`}
                               >
                                 {collapsedGroups[row.item_code] ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}

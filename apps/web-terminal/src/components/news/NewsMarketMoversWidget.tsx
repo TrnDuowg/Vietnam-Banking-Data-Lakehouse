@@ -25,7 +25,7 @@ export const NewsMarketMoversWidget: React.FC<NewsMarketMoversWidgetProps> = ({
   }, [movers, tab])
 
   return (
-    <div className="workstation-pane rounded-[2px] p-4">
+    <div className="workstation-pane p-4">
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-[var(--border-hairline)]">
         <div className="flex items-center gap-2">
@@ -37,11 +37,11 @@ export const NewsMarketMoversWidget: React.FC<NewsMarketMoversWidgetProps> = ({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 mt-2.5 mb-3 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] p-0.5 rounded-[3px] text-[11px] font-semibold">
+      <div className="flex items-center gap-1 mt-2.5 mb-3 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] p-0.5 rounded-[8px] text-[11px] font-semibold">
         <button
           type="button"
           onClick={() => setTab('gainers')}
-          className={`flex-1 py-1 rounded-[2px] text-center transition cursor-pointer ${
+          className={`flex-1 py-1 rounded-[6px] text-center transition cursor-pointer ${
             tab === 'gainers'
               ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
               : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -52,7 +52,7 @@ export const NewsMarketMoversWidget: React.FC<NewsMarketMoversWidgetProps> = ({
         <button
           type="button"
           onClick={() => setTab('losers')}
-          className={`flex-1 py-1 rounded-[2px] text-center transition cursor-pointer ${
+          className={`flex-1 py-1 rounded-[6px] text-center transition cursor-pointer ${
             tab === 'losers'
               ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
               : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -63,7 +63,7 @@ export const NewsMarketMoversWidget: React.FC<NewsMarketMoversWidgetProps> = ({
         <button
           type="button"
           onClick={() => setTab('volume')}
-          className={`flex-1 py-1 rounded-[2px] text-center transition cursor-pointer ${
+          className={`flex-1 py-1 rounded-[6px] text-center transition cursor-pointer ${
             tab === 'volume'
               ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
               : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -78,7 +78,7 @@ export const NewsMarketMoversWidget: React.FC<NewsMarketMoversWidgetProps> = ({
         {isLoading ? (
           <div className="space-y-2 py-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-7 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] animate-pulse rounded-[2px]" />
+              <div key={i} className="h-7 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] animate-pulse rounded-[8px]" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -94,7 +94,7 @@ export const NewsMarketMoversWidget: React.FC<NewsMarketMoversWidgetProps> = ({
               <div
                 key={m.symbol}
                 onClick={() => onSelectSymbol?.(m.symbol)}
-                className="flex items-center justify-between px-2.5 py-1.5 rounded-[2px] hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition cursor-pointer group"
+                className="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition cursor-pointer group"
               >
                 <div className="flex items-center gap-2">
                   <span className="font-mono font-bold text-xs text-slate-900 dark:text-[var(--text-primary)] group-hover:text-orange-800 dark:group-hover:text-[var(--accent-tangerine)]">
@@ -110,7 +110,7 @@ export const NewsMarketMoversWidget: React.FC<NewsMarketMoversWidgetProps> = ({
                     {(m.close || 0).toLocaleString('vi-VN')}
                   </span>
                   <span
-                    className={`flex items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded-[2px] ${
+                    className={`flex items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded-[6px] ${
                       isPositive
                         ? 'text-emerald-700 dark:text-[var(--bull-mint)] bg-emerald-50 dark:bg-[var(--bull-mint-soft)]'
                         : isNegative

@@ -66,7 +66,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Bảng phím tắt điều hướng Terminal"
-        className="kestro-modal-enter w-full max-w-xl rounded-[4px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xl overflow-hidden"
+        className="kestro-modal-enter w-full max-w-xl rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
@@ -80,7 +80,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng bảng phím tắt"
-            className="p-1 rounded-[3px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            className="p-1 rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -92,7 +92,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
               <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {group.title}
               </div>
-              <div className="divide-y divide-[var(--border-hairline)] border border-[var(--border-hairline)] rounded-[3px]">
+              <div className="divide-y divide-[var(--border-hairline)] border border-[var(--border-hairline)] rounded-[6px]">
                 {group.items.map((item) => (
                   <div
                     key={item.description}
@@ -103,7 +103,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                       {item.keys.map((k) => (
                         <kbd
                           key={k}
-                          className="px-1.5 py-0.5 rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] font-mono text-[11px] font-semibold text-[var(--accent-tangerine)]"
+                          className="px-1.5 py-0.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] font-mono text-[11px] font-semibold text-[var(--accent-tangerine)]"
                         >
                           {k}
                         </kbd>

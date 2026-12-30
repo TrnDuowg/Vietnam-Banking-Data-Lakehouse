@@ -626,7 +626,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
       {/* Market Pulse Strip (Single flat divider bar) */}
       <div className="workstation-pane px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="w-2 h-2 rounded-[1px] bg-[var(--bull-mint)] shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-[var(--bull-mint)] shrink-0" />
           <span className="font-bold text-slate-800 dark:text-[var(--text-primary)] uppercase tracking-wider">
             Độ rộng phiên:
           </span>
@@ -686,7 +686,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 dark:text-[var(--text-primary)]">
                 Phân khúc & Sàn
               </span>
-              <kbd className="px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-[9.5px] font-bold text-slate-600 dark:text-[var(--text-secondary)]">
+              <kbd className="px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-[9.5px] font-bold text-slate-600 dark:text-[var(--text-secondary)]">
                 Ctrl+K
               </kbd>
             </div>
@@ -705,7 +705,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setSegment(seg.id)}
-                    className={`w-full flex items-center justify-between px-2 py-1.5 rounded-[3px] transition cursor-pointer border ${
+                    className={`w-full flex items-center justify-between px-2 py-1.5 rounded-[8px] transition cursor-pointer border ${
                       isActive
                         ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold border-transparent'
                         : 'bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] border-slate-200/70 dark:border-[var(--border-hairline)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -714,7 +714,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                     <span className="flex items-center gap-1.5 truncate">
                       {seg.dot && (
                         <span
-                          className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                             isActive ? 'bg-white dark:bg-[#090d11]' : seg.dot
                           }`}
                           aria-hidden="true"
@@ -735,7 +735,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                   type="button"
                   aria-pressed={selectedExchange === ex}
                   onClick={() => setExchange(ex)}
-                  className={`py-1 min-h-[24px] rounded-[3px] text-center transition cursor-pointer border ${
+                  className={`py-1 min-h-[24px] rounded-[8px] text-center transition cursor-pointer border ${
                     selectedExchange === ex
                       ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold border-transparent'
                       : 'bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-[var(--text-secondary)] border-slate-200/70 dark:border-[var(--border-hairline)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -778,7 +778,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setQuadrant(active ? 'ALL' : q.id)}
-                    className={`w-full flex items-center justify-between px-2 py-1.5 rounded-[3px] transition cursor-pointer border ${
+                    className={`w-full flex items-center justify-between px-2 py-1.5 rounded-[8px] transition cursor-pointer border ${
                       active
                         ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold border-transparent'
                         : 'bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border-slate-200/70 dark:border-[var(--border-hairline)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)]'
@@ -802,7 +802,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="w-full py-1 px-2 rounded-[3px] bg-[var(--bear-coral-soft)] text-rose-700 dark:text-[var(--bear-coral)] border border-[var(--bear-coral)]/30 text-[10.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                  className="w-full py-1 px-2 rounded-[6px] bg-[var(--bear-coral-soft)] text-rose-700 dark:text-[var(--bear-coral)] border border-[var(--bear-coral)]/30 text-[10.5px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>Xóa toàn bộ bộ lọc</span>
@@ -844,7 +844,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                   type="button"
                   aria-expanded={showKpis}
                   onClick={() => setShowKpis((prev) => !prev)}
-                  className="flex items-center gap-1 px-2 py-1 min-h-[24px] rounded-[3px] text-[10.5px] font-mono text-slate-600 hover:text-slate-900 dark:text-[var(--text-secondary)] dark:hover:text-[var(--text-primary)] bg-slate-100 dark:bg-[var(--bg-surface)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-hairline)] transition cursor-pointer"
+                  className="flex items-center gap-1 px-2 py-1 min-h-[24px] rounded-[8px] text-[10.5px] font-mono text-slate-600 hover:text-slate-900 dark:text-[var(--text-secondary)] dark:hover:text-[var(--text-primary)] bg-slate-100 dark:bg-[var(--bg-surface)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-hairline)] transition cursor-pointer"
                   title={showKpis ? 'Thu gọn dải thẻ KPI' : 'Mở rộng dải thẻ KPI'}
                 >
                   <span>{showKpis ? 'Thu gọn KPI' : 'Mở rộng KPI'}</span>
@@ -895,12 +895,12 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           {/* CENTER VISUAL CANVAS: SCATTER vs TREEMAP */}
           <div className="p-3 transition-colors flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 border-b border-slate-200 dark:border-[var(--border-hairline)] pb-2">
-              <div className="flex items-center space-x-1 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono">
+              <div className="flex items-center space-x-1 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-xs font-mono">
                 <button
                   type="button"
                   aria-pressed={macroVisualMode === 'SCATTER'}
                   onClick={() => setMacroVisualMode('SCATTER')}
-                  className={`px-3 py-1 rounded-[3px] transition font-semibold text-xs cursor-pointer ${
+                  className={`px-3 py-1 rounded-[8px] transition font-semibold text-xs cursor-pointer ${
                     macroVisualMode === 'SCATTER'
                       ? 'bg-white text-[var(--accent-tangerine)] dark:bg-[var(--accent-tangerine)] dark:text-[#090d11] dark:font-bold border border-slate-200 dark:border-transparent'
                       : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -912,7 +912,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                   type="button"
                   aria-pressed={macroVisualMode === 'TREEMAP'}
                   onClick={() => setMacroVisualMode('TREEMAP')}
-                  className={`px-3 py-1 rounded-[3px] transition font-semibold text-xs cursor-pointer ${
+                  className={`px-3 py-1 rounded-[8px] transition font-semibold text-xs cursor-pointer ${
                     macroVisualMode === 'TREEMAP'
                       ? 'bg-white text-[var(--accent-tangerine)] dark:bg-[var(--accent-tangerine)] dark:text-[#090d11] dark:font-bold border border-slate-200 dark:border-transparent'
                       : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'

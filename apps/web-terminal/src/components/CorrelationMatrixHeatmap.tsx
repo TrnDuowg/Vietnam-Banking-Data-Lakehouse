@@ -131,17 +131,17 @@ export const CorrelationMatrixHeatmap: React.FC<CorrelationMatrixHeatmapProps> =
       widgetName="Correlation Heatmap"
       onReset={() => refetch()}
     >
-      <div className="workstation-pane rounded-[2px] p-4">
+      <div className="workstation-pane p-4">
         {/* Header Widget */}
         <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-200 dark:border-[var(--border-hairline)]">
           <div className="flex items-center space-x-2">
-            <div className="p-1.5 rounded-[2px] bg-amber-500/10 text-amber-800 dark:text-[var(--accent-tangerine)]">
+            <div className="p-1.5 rounded-[6px] bg-amber-500/10 text-amber-800 dark:text-[var(--accent-tangerine)]">
               <Grid className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <span>Ma trận tương quan biến động giá (Pearson r)</span>
-                <span className="text-[10px] font-mono-tabular font-normal px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-elevated)] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[var(--border-hairline)]">
+                <span className="text-[10px] font-mono-tabular font-normal px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-elevated)] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[var(--border-hairline)]">
                   Pearson r
                 </span>
               </h3>

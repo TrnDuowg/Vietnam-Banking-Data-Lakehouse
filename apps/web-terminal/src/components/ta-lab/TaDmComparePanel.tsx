@@ -130,7 +130,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
   return (
     <div className="space-y-3">
       {/* Selector Bar */}
-      <div className="workstation-pane rounded-[2px] p-3 flex flex-wrap items-end justify-between gap-3 bg-[var(--bg-surface-subtle)]">
+      <div className="workstation-pane p-3 flex flex-wrap items-end justify-between gap-3 bg-[var(--bg-surface-subtle)]">
         <div className="flex flex-wrap items-end gap-2 flex-1 min-w-[280px]">
           <div className="flex-1 min-w-[200px]">
             <label
@@ -143,7 +143,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
               id="dm-model-a"
               value={modelA}
               onChange={(e) => onModelAChange(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+              className="w-full px-2.5 py-1.5 text-xs rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
             >
               {models.map((m) => (
                 <option key={m.model_id} value={m.model_id}>
@@ -158,7 +158,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
             onClick={handleSwap}
             title="Hoán đổi mô hình A và B"
             aria-label="Hoán đổi mô hình A và B"
-            className="px-2.5 py-1.5 rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-tangerine)] cursor-pointer text-[var(--text-secondary)]"
+            className="px-2.5 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-tangerine)] cursor-pointer text-[var(--text-secondary)]"
           >
             <ArrowLeftRight className="w-4 h-4" />
           </button>
@@ -174,7 +174,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
               id="dm-model-b"
               value={modelB}
               onChange={(e) => onModelBChange(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+              className="w-full px-2.5 py-1.5 text-xs rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
             >
               {models.map((m) => (
                 <option key={m.model_id} value={m.model_id}>
@@ -193,7 +193,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
       {isLoading ? (
         <ChartSkeleton heightClass="h-[380px]" label="Đang chạy kiểm định Diebold-Mariano HAC trực tiếp..." />
       ) : isError || !data ? (
-        <div className="workstation-pane rounded-[2px] p-6 text-center space-y-2">
+        <div className="workstation-pane p-6 text-center space-y-2">
           <div className="text-xs font-bold text-rose-700 dark:text-[var(--bear-coral)]">
             Không thể chạy đối chứng cặp mô hình
           </div>
@@ -203,7 +203,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
           <button
             type="button"
             onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[2px] bg-[var(--accent-tangerine)] text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[8px] bg-[var(--accent-tangerine)] text-white cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Thử lại
@@ -214,7 +214,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
           {/* DM Stats & Side-by-Side KPI Comparison */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
             {/* DM HAC Verdict Card */}
-            <div className="lg:col-span-4 workstation-pane rounded-[2px] p-3 flex flex-col justify-between">
+            <div className="lg:col-span-4 workstation-pane p-3 flex flex-col justify-between">
               <div>
                 <div
                   className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]"
@@ -249,7 +249,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
             </div>
 
             {/* Model A KPIs */}
-            <div className="lg:col-span-4 workstation-pane rounded-[2px] p-3 border-l-2 border-l-emerald-500">
+            <div className="lg:col-span-4 workstation-pane p-3 border-l-2 border-l-emerald-500">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="text-xs font-bold text-emerald-700 dark:text-[var(--bull-mint)] truncate">
                   A: {data.model_a.name_vi}
@@ -277,7 +277,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
             </div>
 
             {/* Model B KPIs */}
-            <div className="lg:col-span-4 workstation-pane rounded-[2px] p-3 border-l-2 border-l-orange-500">
+            <div className="lg:col-span-4 workstation-pane p-3 border-l-2 border-l-orange-500">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="text-xs font-bold text-[var(--accent-tangerine)] truncate">
                   B: {data.model_b.name_vi}
@@ -306,7 +306,7 @@ export const TaDmComparePanel: React.FC<TaDmComparePanelProps> = ({
           </div>
 
           {/* Equity Curve Chart */}
-          <div className="workstation-pane rounded-[2px] p-3">
+          <div className="workstation-pane p-3">
             <div className="flex items-center justify-between mb-2 pb-2 border-b border-[var(--border-hairline)]">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 <GitCompare className="w-4 h-4 text-[var(--accent-tangerine)]" />

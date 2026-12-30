@@ -140,7 +140,7 @@ export const OverviewBentoHero: React.FC<OverviewBentoHeroProps> = ({
                 const isNeg = typeof chg === 'number' && chg < 0
                 return (
                   <span
-                    className="ml-2 inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2 py-0.5 rounded-[7px] border border-[var(--kestro-line)] bg-[var(--kestro-card-elevated)]"
+                    className="ml-2 inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2 py-0.5 rounded-[6px] border border-[var(--kestro-line)] bg-[var(--kestro-card-elevated)]"
                     title={`Biến động toàn ngành theo khung ${activeHorizon}`}
                   >
                     {typeof chg === 'number' && (
@@ -173,7 +173,7 @@ export const OverviewBentoHero: React.FC<OverviewBentoHeroProps> = ({
           </div>
 
           {/* 7px Pill Slicers */}
-          <div className="flex items-center gap-1 bg-[var(--kestro-card-elevated)] p-1 rounded-[9px] shadow-[inset_0_0_0_1px_var(--kestro-line)]">
+          <div className="flex items-center gap-1 bg-[var(--kestro-card-elevated)] p-1 rounded-[6px] shadow-[inset_0_0_0_1px_var(--kestro-line)]">
             {horizons.map((h) => {
               const isActive = activeHorizon === h
               return (
@@ -182,7 +182,7 @@ export const OverviewBentoHero: React.FC<OverviewBentoHeroProps> = ({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => onSelectHorizon?.(h)}
-                  className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-[7px] transition-all duration-140 cursor-pointer ${
+                  className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-[8px] transition-all duration-140 cursor-pointer ${
                     isActive
                       ? 'bg-[var(--accent-tangerine)] text-slate-950 font-bold shadow-[0_4px_12px_-4px_var(--accent-tangerine)]'
                       : 'text-[var(--kestro-ink-secondary)] hover:text-[var(--kestro-ink-primary)] hover:bg-[var(--kestro-card-hover)]'
@@ -262,7 +262,7 @@ export const OverviewBentoHero: React.FC<OverviewBentoHeroProps> = ({
                 )}
               </svg>
               {hoverIdx !== null && splineData.pts[hoverIdx] && (
-                <div className="pointer-events-none absolute top-1 right-2 px-2 py-1 rounded-[4px] bg-[var(--bg-surface)]/95 border border-[var(--border-hairline)] text-[11px] font-mono shadow-sm">
+                <div className="pointer-events-none absolute top-1 right-2 px-2 py-1 rounded-[6px] bg-[var(--bg-surface)]/95 border border-[var(--border-hairline)] text-[11px] font-mono shadow-sm">
                   <span className="text-[var(--text-muted)] mr-1.5">{splineData.pts[hoverIdx].date}</span>
                   <strong className="text-[var(--accent-tangerine)]">
                     {Math.round(splineData.pts[hoverIdx].val).toLocaleString('vi-VN')} tỷ
@@ -271,7 +271,7 @@ export const OverviewBentoHero: React.FC<OverviewBentoHeroProps> = ({
               )}
             </>
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-xs font-mono text-[var(--text-muted)] border border-dashed border-[var(--kestro-line)] rounded-[4px]">
+            <div className="w-full h-full flex items-center justify-center text-xs font-mono text-[var(--text-muted)] border border-dashed border-[var(--kestro-line)] rounded-[6px]">
               Đang tải chuỗi vốn hóa thực tế từ Lakehouse...
             </div>
           )}

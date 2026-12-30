@@ -267,7 +267,7 @@ export default function TaMultiModelCompareChart({
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-md border border-border bg-muted/40 p-0.5">
+        <div className="flex items-center gap-1 rounded-[8px] border border-border bg-muted/40 p-0.5">
           <button
             type="button"
             onClick={() => setViewMode('scatter')}
@@ -294,7 +294,7 @@ export default function TaMultiModelCompareChart({
       </div>
 
       {rows.length === 0 ? (
-        <div className="h-[260px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border rounded-md">
+        <div className="h-[260px] flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border rounded-[8px]">
           Chưa có dữ liệu cho mã và khung thời gian này.
         </div>
       ) : (

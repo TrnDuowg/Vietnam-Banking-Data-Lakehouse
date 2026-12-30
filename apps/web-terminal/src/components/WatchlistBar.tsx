@@ -38,13 +38,13 @@ export const WatchlistBar: React.FC<WatchlistBarProps> = ({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[3px] text-[11px]">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[8px] text-[11px]">
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           aria-pressed={onlyWatchlist}
           onClick={onToggleOnlyWatchlist}
-          className={`inline-flex items-center gap-1 px-2 py-1 rounded-[3px] font-semibold border cursor-pointer transition ${
+          className={`inline-flex items-center gap-1 px-2 py-1 rounded-[8px] font-semibold border cursor-pointer transition ${
             onlyWatchlist
               ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] border-transparent'
               : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:text-[var(--text-primary)]'
@@ -59,7 +59,7 @@ export const WatchlistBar: React.FC<WatchlistBarProps> = ({
             key={sym}
             type="button"
             onClick={() => onSelectSymbol?.(sym)}
-            className="px-1.5 py-0.5 rounded-[2px] font-mono font-semibold bg-[var(--bg-surface-subtle)] text-[var(--text-primary)] border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)] cursor-pointer"
+            className="px-1.5 py-0.5 rounded-[6px] font-mono font-semibold bg-[var(--bg-surface-subtle)] text-[var(--text-primary)] border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)] cursor-pointer"
           >
             {sym}
           </button>
@@ -79,7 +79,7 @@ export const WatchlistBar: React.FC<WatchlistBarProps> = ({
           type="button"
           onClick={handleExport}
           title="Xuất danh sách theo dõi & ghi chú ra JSON"
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] cursor-pointer"
         >
           <Download className="w-3 h-3" aria-hidden="true" />
           Xuất JSON
@@ -88,7 +88,7 @@ export const WatchlistBar: React.FC<WatchlistBarProps> = ({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           title="Nhập lại danh sách theo dõi từ file JSON"
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] cursor-pointer"
         >
           <Upload className="w-3 h-3" aria-hidden="true" />
           Nhập JSON

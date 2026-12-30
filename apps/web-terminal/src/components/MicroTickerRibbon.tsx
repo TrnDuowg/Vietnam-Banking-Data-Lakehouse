@@ -35,7 +35,7 @@ export const MicroTickerRibbon: React.FC<MicroTickerRibbonProps> = ({ onSelectSy
   return (
     <nav
       aria-label="Dải thị giá trực tiếp 8 ngân hàng hàng đầu"
-      className="hidden lg:flex items-center divide-x divide-[var(--border-hairline)] border-x border-[var(--border-hairline)] h-7 overflow-hidden font-mono text-xs shrink-0 select-none bg-[var(--bg-surface-subtle)]"
+      className="hidden lg:flex items-center divide-x divide-[var(--border-hairline)] border border-[var(--border-hairline)] rounded-[8px] h-7 overflow-hidden font-mono text-xs shrink-0 select-none bg-[var(--bg-surface-subtle)]"
     >
       {hasMultiplePages && (
         <button

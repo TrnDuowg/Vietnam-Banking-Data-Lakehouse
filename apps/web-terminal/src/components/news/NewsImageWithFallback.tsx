@@ -51,11 +51,11 @@ export const NewsImageWithFallback: React.FC<NewsImageWithFallbackProps> = ({
   if (!src || hasError) {
     return (
       <div
-        className={`${widthClass} ${aspectClass} rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col items-center justify-center p-3 relative overflow-hidden select-none ${className}`}
+        className={`${widthClass} ${aspectClass} rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] flex flex-col items-center justify-center p-3 relative overflow-hidden select-none ${className}`}
       >
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ff8a3d_1px,transparent_1px)] [background-size:12px_12px]" />
         <div className="relative z-10 flex flex-col items-center space-y-1.5 text-center">
-          <div className="w-9 h-9 rounded-[2px] bg-[var(--accent-tangerine-soft)] border border-[var(--accent-tangerine)]/35 flex items-center justify-center text-orange-800 dark:text-[var(--accent-tangerine)]">
+          <div className="w-9 h-9 rounded-[8px] bg-[var(--accent-tangerine-soft)] border border-[var(--accent-tangerine)]/35 flex items-center justify-center text-orange-800 dark:text-[var(--accent-tangerine)]">
             <Landmark className="w-5 h-5" />
           </div>
           <span className="font-mono font-bold text-xs tracking-wider text-slate-700 dark:text-[var(--text-primary)]">
@@ -71,7 +71,7 @@ export const NewsImageWithFallback: React.FC<NewsImageWithFallbackProps> = ({
 
   return (
     <div
-      className={`${widthClass} ${aspectClass} rounded-[2px] overflow-hidden bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] relative ${className}`}
+      className={`${widthClass} ${aspectClass} rounded-[8px] overflow-hidden bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] relative ${className}`}
     >
       {!loaded && (
         <div className="absolute inset-0 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] animate-pulse flex items-center justify-center">

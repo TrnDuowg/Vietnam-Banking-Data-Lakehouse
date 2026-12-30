@@ -86,7 +86,7 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
           <span className="uppercase tracking-wider">
             {isFiltered ? `ĐỊNH GIÁ P/B (${count} MÃ)` : 'ĐỊNH GIÁ P/B NGÀNH'}
           </span>
-          <span className="rounded-[7px] bg-black/20 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono backdrop-blur-sm">
+          <span className="rounded-[6px] bg-black/20 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono backdrop-blur-sm">
             {medianPe !== null ? `P/E ${medianPe.toFixed(1)}x` : 'P/E —'}
           </span>
         </div>
@@ -97,7 +97,7 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
           </div>
           {isFiltered && pbDelta !== null ? (
             <span
-              className={`rounded-[7px] px-2 py-0.5 text-[10.5px] font-bold font-mono ${
+              className={`rounded-[8px] px-2 py-0.5 text-[10.5px] font-bold font-mono ${
                 pbDelta < 0
                   ? 'bg-emerald-500/20 text-emerald-300'
                   : 'bg-amber-500/20 text-amber-200'
@@ -106,7 +106,7 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
               {pbDelta > 0 ? `+${pbDelta.toFixed(2)}x` : `${pbDelta.toFixed(2)}x`}
             </span>
           ) : (
-            <span className="rounded-[7px] bg-black/15 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono">
+            <span className="rounded-[6px] bg-black/15 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono">
               Trung vị {count} mã
             </span>
           )}
@@ -148,7 +148,7 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
           <span className="uppercase tracking-wider">
             {isFiltered ? 'GTGD TẬP CHỌN' : 'THANH KHOẢN PHIÊN'}
           </span>
-          <span className="rounded-[7px] bg-black/20 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono backdrop-blur-sm">
+          <span className="rounded-[6px] bg-black/20 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono backdrop-blur-sm">
             {turnoverSharePct > 0 ? `${turnoverSharePct.toFixed(1)}% ngành` : 'Toàn ngành'}
           </span>
         </div>
@@ -158,7 +158,7 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
             {estTurnoverTy > 0 ? Math.round(estTurnoverTy).toLocaleString('vi-VN') : '—'}{' '}
             <span className="text-xs font-semibold opacity-75">TỶ</span>
           </div>
-          <span className="rounded-[7px] bg-black/15 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono">
+          <span className="rounded-[6px] bg-black/15 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono">
             {totalVolumeM > 0 ? `${totalVolumeM.toFixed(1)}M CP` : '—'}
           </span>
         </div>
@@ -197,7 +197,7 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
           <span className="uppercase tracking-wider">
             {isFiltered ? `ROE (${count} MÃ)` : 'SINH LỜI ROE'}
           </span>
-          <span className="rounded-[7px] bg-black/20 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono backdrop-blur-sm">
+          <span className="rounded-[6px] bg-black/20 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono backdrop-blur-sm">
             {bctcPeriod || 'TTM'}
           </span>
         </div>
@@ -208,7 +208,7 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
           </div>
           {isFiltered && roeDelta !== null ? (
             <span
-              className={`rounded-[7px] px-2 py-0.5 text-[10.5px] font-bold font-mono ${
+              className={`rounded-[8px] px-2 py-0.5 text-[10.5px] font-bold font-mono ${
                 roeDelta >= 0
                   ? 'bg-emerald-500/20 text-emerald-300'
                   : 'bg-rose-500/20 text-rose-300'
@@ -217,7 +217,7 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
               {roeDelta >= 0 ? `+${roeDelta.toFixed(1)}%` : `${roeDelta.toFixed(1)}%`}
             </span>
           ) : (
-            <span className="rounded-[7px] bg-black/15 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono">
+            <span className="rounded-[6px] bg-black/15 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono">
               {highRoeCount}/{count} ROE ≥ 18%
             </span>
           )}
@@ -253,7 +253,7 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
 
         <div className="flex items-center justify-between text-[11px] font-mono font-semibold tracking-wider opacity-90">
           <span className="uppercase tracking-wider">CHẤT LƯỢNG TÀI SẢN</span>
-          <span className="rounded-[7px] bg-black/20 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono backdrop-blur-sm">
+          <span className="rounded-[6px] bg-black/20 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono backdrop-blur-sm">
             LLR {typeof medianLlr === 'number' ? `${medianLlr.toFixed(1)}%` : '—'}
           </span>
         </div>
@@ -262,14 +262,14 @@ export const OverviewJewelKpis: React.FC<OverviewJewelKpisProps> = ({
           <div className="text-2xl font-bold font-mono tracking-tight tabular-nums">
             {typeof medianNpl === 'number' ? `${medianNpl.toFixed(2)}%` : '—'}
           </div>
-          <span className="rounded-[7px] bg-black/15 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono">
+          <span className="rounded-[6px] bg-black/15 dark:bg-white/10 px-2 py-0.5 text-[10px] font-mono">
             LDR {typeof medianLdr === 'number' ? `${medianLdr.toFixed(1)}%` : '—'}
           </span>
         </div>
 
         <div className="pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-[11px] font-mono opacity-90">
           <span>Tỷ lệ Vốn CSH / Tổng TS</span>
-          <span className="rounded-[7px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 text-[10px] font-bold font-mono tabular-nums">
+          <span className="rounded-[6px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 text-[10px] font-bold font-mono tabular-nums">
             {avgEquityRatio !== null ? `${avgEquityRatio.toFixed(1)}%` : '—'}
           </span>
         </div>

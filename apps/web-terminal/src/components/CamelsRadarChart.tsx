@@ -179,7 +179,7 @@ export const CamelsRadarChart: React.FC<CamelsRadarChartProps> = ({ selectedBank
               type="button"
               aria-expanded={showAuditDrawer}
               onClick={() => setShowAuditDrawer(!showAuditDrawer)}
-              className="flex items-center gap-1 px-2 py-0.5 min-h-[24px] rounded-[3px] bg-amber-50 dark:bg-[var(--accent-tangerine)]/15 text-amber-800 dark:text-[var(--accent-tangerine)] hover:bg-amber-100 dark:hover:bg-[var(--accent-tangerine)]/25 text-[10px] font-mono-tabular font-semibold border border-amber-200 dark:border-[var(--accent-tangerine)]/30 transition cursor-pointer whitespace-nowrap shrink-0"
+              className="flex items-center gap-1 px-2 py-0.5 min-h-[24px] rounded-[6px] bg-amber-50 dark:bg-[var(--accent-tangerine)]/15 text-amber-800 dark:text-[var(--accent-tangerine)] hover:bg-amber-100 dark:hover:bg-[var(--accent-tangerine)]/25 text-[10px] font-mono-tabular font-semibold border border-amber-200 dark:border-[var(--accent-tangerine)]/30 transition cursor-pointer whitespace-nowrap shrink-0"
             >
               <FileText className="w-3 h-3 shrink-0" />
               <span>{showAuditDrawer ? 'Đóng thuyết minh' : `Bằng chứng OCR (${primaryBank.symbol})`}</span>
@@ -194,7 +194,7 @@ export const CamelsRadarChart: React.FC<CamelsRadarChartProps> = ({ selectedBank
 
       {/* CAMELS Audit & Ground Truth Evidence Drawer */}
       {showAuditDrawer && primaryBank && (
-        <div className="mb-3 p-3 rounded-[2px] border border-amber-200/80 dark:border-[var(--accent-tangerine)]/30 bg-amber-50/40 dark:bg-[var(--bg-elevated)] space-y-2.5 font-mono-tabular text-xs">
+        <div className="mb-3 p-3 rounded-[6px] border border-amber-200/80 dark:border-[var(--accent-tangerine)]/30 bg-amber-50/40 dark:bg-[var(--bg-elevated)] space-y-2.5 font-mono-tabular text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-800 dark:text-slate-200">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-[var(--bull-mint)]" />
@@ -207,7 +207,7 @@ export const CamelsRadarChart: React.FC<CamelsRadarChartProps> = ({ selectedBank
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {/* C - Capital */}
-            <div className="p-2 rounded-[2px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
+            <div className="p-2 rounded-[6px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
               <div className="text-[10px] font-bold text-amber-800 dark:text-[var(--accent-tangerine)]">C • An toàn vốn</div>
               <div className="text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">
                 {capitalLabel}
@@ -218,7 +218,7 @@ export const CamelsRadarChart: React.FC<CamelsRadarChartProps> = ({ selectedBank
             </div>
 
             {/* A - Asset Quality */}
-            <div className="p-2 rounded-[2px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
+            <div className="p-2 rounded-[6px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
               <div className="text-[10px] font-bold text-emerald-700 dark:text-[var(--bull-mint)]">A • Chất lượng tài sản</div>
               <div className="text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">
                 NPL: {nplValue != null ? `${nplValue.toFixed(2)}%` : 'Chưa công bố'}
@@ -229,7 +229,7 @@ export const CamelsRadarChart: React.FC<CamelsRadarChartProps> = ({ selectedBank
             </div>
 
             {/* M - Management */}
-            <div className="p-2 rounded-[2px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
+            <div className="p-2 rounded-[6px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
               <div className="text-[10px] font-bold text-amber-800 dark:text-[var(--accent-gold)]">M • Kiểm toán & Quản trị</div>
               <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5">
                 {governanceSummary.auditorLabel}
@@ -240,7 +240,7 @@ export const CamelsRadarChart: React.FC<CamelsRadarChartProps> = ({ selectedBank
             </div>
 
             {/* E - Earnings */}
-            <div className="p-2 rounded-[2px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
+            <div className="p-2 rounded-[6px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
               <div className="text-[10px] font-bold text-amber-800 dark:text-[var(--accent-gold)]">E • Hiệu quả sinh lời</div>
               <div className="text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">
                 NIM: {primaryBank.nim != null ? `${primaryBank.nim.toFixed(2)}%` : '—'} • ROE: {primaryBank.roe != null ? `${primaryBank.roe.toFixed(1)}%` : '—'}
@@ -251,7 +251,7 @@ export const CamelsRadarChart: React.FC<CamelsRadarChartProps> = ({ selectedBank
             </div>
 
             {/* L - Liquidity */}
-            <div className="p-2 rounded-[2px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
+            <div className="p-2 rounded-[6px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
               <div className="text-[10px] font-bold text-sky-700 dark:text-[#38bdf8]">L • Thanh khoản</div>
               <div className="text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">
                 LDR: {primaryBank.ldr != null ? `${primaryBank.ldr.toFixed(1)}%` : '—'}
@@ -262,7 +262,7 @@ export const CamelsRadarChart: React.FC<CamelsRadarChartProps> = ({ selectedBank
             </div>
 
             {/* S - Sensitivity */}
-            <div className="p-2 rounded-[2px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
+            <div className="p-2 rounded-[6px] bg-white dark:bg-[var(--bg-surface)] border border-slate-200/80 dark:border-[var(--border-hairline)]">
               <div className="text-[10px] font-bold text-rose-700 dark:text-[var(--bear-coral)]">S • Độ nhạy & Xếp hạng</div>
               <div className="text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">
                 Điểm Quant: {primaryBank.quant_score != null ? `${primaryBank.quant_score.toFixed(1)}/100` : 'Chưa chấm điểm'}

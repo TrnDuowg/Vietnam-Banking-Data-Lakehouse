@@ -153,11 +153,11 @@ export const DrawdownUnderwaterChart: React.FC<DrawdownUnderwaterChartProps> = (
       widgetName="Underwater Drawdown"
       onReset={() => refetch()}
     >
-      <div className="workstation-pane rounded-[2px] p-4">
+      <div className="workstation-pane p-4">
         {/* Header Widget */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-200 dark:border-[var(--border-hairline)]">
           <div className="flex items-center space-x-2 min-w-0">
-            <div className="p-1.5 rounded-[2px] bg-rose-500/10 text-rose-700 dark:text-[var(--bear-coral)] shrink-0">
+            <div className="p-1.5 rounded-[6px] bg-rose-500/10 text-rose-700 dark:text-[var(--bear-coral)] shrink-0">
               <ArrowDownRight className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -165,7 +165,7 @@ export const DrawdownUnderwaterChart: React.FC<DrawdownUnderwaterChartProps> = (
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                   Đo lường mức sụt giảm từ đỉnh (Maximum Drawdown - MDD)
                 </h3>
-                <span className="text-[10px] font-mono-tabular font-normal px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-elevated)] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[var(--border-hairline)] whitespace-nowrap shrink-0">
+                <span className="text-[10px] font-mono-tabular font-normal px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-elevated)] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[var(--border-hairline)] whitespace-nowrap shrink-0">
                   Peak-to-Trough % (Từ {startDate})
                 </span>
               </div>

@@ -76,7 +76,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
   }
 
   return (
-    <div className="workstation-pane rounded-[2px] overflow-hidden">
+    <div className="workstation-pane overflow-hidden">
       {/* Toolbar */}
       <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -88,7 +88,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm mô hình / mã ID..."
               aria-label="Tìm mô hình kỹ thuật"
-              className="pl-8 pr-2.5 py-1 text-xs rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-tangerine)] w-48"
+              className="pl-8 pr-2.5 py-1 text-xs rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-tangerine)] w-48"
             />
           </div>
 
@@ -96,7 +96,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
             aria-label="Lọc theo trường phái TA"
             value={selectedSchoolId}
             onChange={(e) => onSchoolChange(e.target.value)}
-            className="px-2 py-1 text-xs rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-tangerine)]"
+            className="px-2 py-1 text-xs rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-tangerine)]"
           >
             <option value="ALL">Tất cả 10 trường phái ({rows.length})</option>
             {schools.map((s) => (
@@ -110,7 +110,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
             aria-label="Lọc theo kết quả kiểm định"
             value={verdictFilter}
             onChange={(e) => setVerdictFilter(e.target.value)}
-            className="px-2 py-1 text-xs rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-tangerine)]"
+            className="px-2 py-1 text-xs rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-tangerine)]"
           >
             <option value="ALL">Mọi kết luận</option>
             <option value="VERIFIED_SURVIVOR">Đáng tin cậy (Vượt kiểm định)</option>
@@ -119,13 +119,13 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
             <option value="INSUFFICIENT_DATA">Ít lệnh (Thiếu mẫu)</option>
           </select>
 
-          <div className="flex items-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-[11px]">
+          <div className="flex items-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-[11px]">
             {(['ALL', 'BUY', 'SELL'] as const).map((sig) => (
               <button
                 key={sig}
                 type="button"
                 onClick={() => setSignalFilter(sig)}
-                className={`px-2 py-0.5 rounded-[2px] cursor-pointer transition ${
+                className={`px-2 py-0.5 rounded-[6px] cursor-pointer transition ${
                   signalFilter === sig
                     ? 'bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] font-bold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -154,7 +154,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
           <button
             type="button"
             onClick={resetFilters}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[2px] bg-[var(--accent-tangerine)] text-white cursor-pointer hover:opacity-90"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[8px] bg-[var(--accent-tangerine)] text-white cursor-pointer hover:opacity-90"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Khôi phục bộ lọc mặc định
@@ -254,7 +254,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                   >
                     <td className="py-1.5 px-3 text-left max-w-[260px]">
                       <div className="flex items-center gap-1.5">
-                        <span className="px-1 py-0.2 text-[9px] font-mono font-bold rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--accent-tangerine)] shrink-0">
+                        <span className="px-1 py-0.2 text-[9px] font-mono font-bold rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--accent-tangerine)] shrink-0">
                           {row.school_code}
                         </span>
                         <span className="font-semibold text-[var(--text-primary)] truncate" title={row.name_vi}>
@@ -268,15 +268,15 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
 
                     <td className="py-1.5 px-2 text-center whitespace-nowrap">
                       {row.last_signal > 0 ? (
-                        <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] bg-emerald-500/12 text-emerald-700 dark:text-[var(--bull-mint)]">
+                        <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[6px] bg-emerald-500/12 text-emerald-700 dark:text-[var(--bull-mint)]">
                           +1 (Tăng)
                         </span>
                       ) : row.last_signal < 0 ? (
-                        <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] bg-rose-500/12 text-rose-700 dark:text-[var(--bear-coral)]">
+                        <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[6px] bg-rose-500/12 text-rose-700 dark:text-[var(--bear-coral)]">
                           -1 (Giảm)
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.5 text-[10px] font-mono rounded-[2px] bg-slate-500/10 text-[var(--text-muted)]">
+                        <span className="px-1.5 py-0.5 text-[10px] font-mono rounded-[6px] bg-slate-500/10 text-[var(--text-muted)]">
                           0 (Trung tính)
                         </span>
                       )}
@@ -334,7 +334,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                     </td>
 
                     <td className="py-1.5 px-2 text-center whitespace-nowrap">
-                      <span className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] ${badge.className}`}>
+                      <span className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[6px] ${badge.className}`}>
                         {badge.shortVi}
                       </span>
                     </td>
@@ -347,7 +347,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                           onClick={() => onInspectModel(row.model_id, row)}
                           title="Xem công thức hộp trắng & cạm bẫy"
                           aria-label={`Chi tiết ${row.model_id}`}
-                          className="p-1 rounded-[2px] border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)] hover:text-[var(--accent-tangerine)] transition cursor-pointer disabled:opacity-40"
+                          className="p-1 rounded-[6px] border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)] hover:text-[var(--accent-tangerine)] transition cursor-pointer disabled:opacity-40"
                         >
                           <Info className="w-3.5 h-3.5" />
                         </button>
@@ -356,7 +356,7 @@ export const TaScorecardTable: React.FC<TaScorecardTableProps> = ({
                           onClick={() => onSendToCompare(row.model_id)}
                           title="Nạp vào So Sánh Diebold-Mariano"
                           aria-label={`So sánh ${row.model_id}`}
-                          className="p-1 rounded-[2px] border border-[var(--border-hairline)] hover:border-sky-500 hover:text-sky-600 transition cursor-pointer"
+                          className="p-1 rounded-[6px] border border-[var(--border-hairline)] hover:border-sky-500 hover:text-sky-600 transition cursor-pointer"
                         >
                           <GitCompare className="w-3.5 h-3.5" />
                         </button>

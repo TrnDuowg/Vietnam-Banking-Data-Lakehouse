@@ -58,24 +58,27 @@ export const SymbolVolumeFlowWidget: React.FC<SymbolVolumeFlowWidgetProps> = ({
       className={
         tiled
           ? 'bg-[var(--bg-surface)] p-3 flex flex-col justify-between gap-2.5 flex-1'
-          : 'workstation-pane rounded-[2px] p-3 flex flex-col justify-between gap-2.5'
+          : 'workstation-pane p-3 flex flex-col justify-between gap-2.5'
       }
     >
       {/* Header & Window Switcher */}
-      <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[var(--border-hairline)]">
-        <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-[var(--text-primary)]">
-          <Activity className="w-3.5 h-3.5 text-[var(--bull-mint)]" />
-          <span>Dòng tiền phiên gần đây</span>
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[var(--border-hairline)]">
+        <div
+          title="Dòng tiền phiên gần đây"
+          className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-[var(--text-primary)] whitespace-nowrap min-w-0"
+        >
+          <Activity className="w-3.5 h-3.5 text-[var(--bull-mint)] shrink-0" />
+          <span className="truncate">Dòng tiền gần đây</span>
         </div>
 
-        <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] text-[10px] font-mono">
+        <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-[10px] font-mono shrink-0">
           {([5, 10, 20] as const).map((w) => (
             <button
               key={w}
               type="button"
               aria-pressed={windowBars === w}
               onClick={() => setWindowBars(w)}
-              className={`px-1.5 py-0.5 min-h-[24px] rounded-[3px] font-semibold transition cursor-pointer ${
+              className={`px-1.5 py-0.5 min-h-[24px] rounded-[6px] font-semibold transition cursor-pointer ${
                 windowBars === w
                   ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -104,7 +107,7 @@ export const SymbolVolumeFlowWidget: React.FC<SymbolVolumeFlowWidgetProps> = ({
               </span>
             </div>
 
-            <div className="w-full h-2 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden flex border border-slate-200 dark:border-[var(--border-hairline)]">
+            <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden flex border border-slate-200 dark:border-[var(--border-hairline)]">
               <div
                 style={{ width: `${Math.max(0, Math.min(100, flow.upSharePct))}%` }}
                 className="h-full bg-[var(--bull-mint)] transition-all duration-300"
@@ -116,19 +119,19 @@ export const SymbolVolumeFlowWidget: React.FC<SymbolVolumeFlowWidgetProps> = ({
             </div>
 
             <div className="grid grid-cols-3 gap-1.5 pt-1 text-[10px] font-mono">
-              <div className="p-1.5 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+              <div className="p-1.5 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
                 <div className="text-[var(--text-muted)] uppercase">KL tăng</div>
                 <div className="font-bold font-mono-tabular text-emerald-700 dark:text-[var(--bull-mint)] mt-0.5">
                   {formatVolumeCompact(flow.upVolume)}
                 </div>
               </div>
-              <div className="p-1.5 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+              <div className="p-1.5 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
                 <div className="text-[var(--text-muted)] uppercase">KL giảm</div>
                 <div className="font-bold font-mono-tabular text-rose-700 dark:text-[var(--bear-coral)] mt-0.5">
                   {formatVolumeCompact(flow.downVolume)}
                 </div>
               </div>
-              <div className="p-1.5 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
+              <div className="p-1.5 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)]">
                 <div className="text-[var(--text-muted)] uppercase">Cán cân</div>
                 <div
                   className={`font-bold font-mono-tabular mt-0.5 ${
@@ -155,7 +158,7 @@ export const SymbolVolumeFlowWidget: React.FC<SymbolVolumeFlowWidgetProps> = ({
               {tapeRows.map((row) => (
                 <div
                   key={row.date}
-                  className="relative flex items-center justify-between px-1.5 py-1 rounded-[2px] text-[11px] font-mono overflow-hidden bg-slate-50/70 dark:bg-[var(--bg-surface-subtle)]"
+                  className="relative flex items-center justify-between px-1.5 py-1 rounded-[6px] text-[11px] font-mono overflow-hidden bg-slate-50/70 dark:bg-[var(--bg-surface-subtle)]"
                 >
                   <div
                     style={{ width: `${row.depthPct}%` }}

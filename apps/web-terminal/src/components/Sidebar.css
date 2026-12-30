@@ -53,7 +53,7 @@
   width: 42px;
   height: 42px;
   flex: none;
-  border-radius: 2px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -143,7 +143,7 @@
   height: 28px;
   border: 1px solid var(--border-hairline);
   padding: 0;
-  border-radius: 3px;
+  border-radius: 8px;
   background: var(--bg-surface-subtle);
   color: var(--text-muted);
   display: grid;
@@ -215,7 +215,7 @@
   right: 2px;
   top: 0;
   height: 44px;
-  border-radius: 2px;
+  border-radius: 8px;
   background: var(--accent-tangerine-soft);
   border: 1px solid rgba(234, 88, 12, 0.35);
   transform: translateY(var(--y, 0px));
@@ -237,7 +237,7 @@
   top: 8px;
   bottom: 8px;
   width: 3px;
-  border-radius: 0 2px 2px 0;
+  border-radius: 99px;
   background: var(--accent-tangerine);
 }
 
@@ -251,7 +251,7 @@
   height: 44px;
   padding: 0 0 0 14px;
   border: 0;
-  border-radius: 2px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   text-align: left;
@@ -329,7 +329,7 @@
   bottom: 4px;
   padding: 0 4px;
   height: 16px;
-  border-radius: 3px;
+  border-radius: 6px;
   background: var(--bg-surface);
   border: 1px solid var(--accent-tangerine);
   color: var(--accent-tangerine);
@@ -363,7 +363,7 @@
   gap: 10px;
   height: 46px;
   padding: 0 6px;
-  border-radius: 2px;
+  border-radius: 10px;
   background: var(--bg-surface-subtle);
   border: 1px solid var(--border-hairline);
   cursor: pointer;
@@ -414,7 +414,7 @@
 .u040-footer-dot {
   width: 6px;
   height: 6px;
-  border-radius: 1px;
+  border-radius: 99px;
   background: var(--bull-mint);
   margin-bottom: 2px;
 }
@@ -470,7 +470,7 @@
   height: 36px;
   padding: 0 8px 0 12px;
   border: 0;
-  border-radius: 2px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -528,7 +528,7 @@
   height: 34px;
   padding: 0 8px;
   border: 0;
-  border-radius: 2px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   text-align: left;
@@ -560,7 +560,7 @@
   color: var(--accent-tangerine);
   font-weight: 700;
   border-left: 3px solid var(--accent-tangerine);
-  border-radius: 2px;
+  border-radius: 8px;
 }
 
 :root[data-theme="dark"] .u040-sub-it.is-active,
@@ -570,13 +570,13 @@
   background: var(--accent-tangerine-soft);
   color: var(--accent-tangerine);
   border-left: 3px solid var(--accent-tangerine);
-  border-radius: 2px;
+  border-radius: 8px;
 }
 
 .u040-sub-bullet {
   width: 4px;
   height: 4px;
-  border-radius: 1px;
+  border-radius: 99px;
   background: var(--text-muted);
   flex: none;
   transition: transform 0.2s, background-color 0.2s;

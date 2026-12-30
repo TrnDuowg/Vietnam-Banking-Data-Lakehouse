@@ -39,8 +39,8 @@ describe('AllocationBreakdownBar Component (SPEC_16 Section 4.4)', () => {
     expect(screen.getByText(/Tài sản Có khác/i)).toBeInTheDocument()
     expect(screen.getByText('5.0%')).toBeInTheDocument()
 
-    expect(container.querySelectorAll('.rounded-full').length).toBe(0)
-    expect(container.querySelectorAll('.rounded-\\[1px\\]').length).toBeGreaterThanOrEqual(4)
+    expect(container.querySelectorAll('.rounded-\\[1px\\]').length).toBe(0)
+    expect(container.querySelectorAll('.rounded-full').length).toBeGreaterThanOrEqual(4)
   })
 
   it('splits CASA vs Term deposits in FUNDING mode only when positive real casaPct is supplied', () => {

@@ -39,7 +39,7 @@ export const NewsRatesWidget: React.FC<NewsRatesWidgetProps> = ({
   ]
 
   return (
-    <div className="workstation-pane rounded-[2px] p-4">
+    <div className="workstation-pane p-4">
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-[var(--border-hairline)]">
         <div className="flex items-center gap-2">
@@ -58,11 +58,11 @@ export const NewsRatesWidget: React.FC<NewsRatesWidgetProps> = ({
       </div>
 
       {/* Switcher */}
-      <div className="flex items-center gap-1 mt-2.5 mb-3 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] p-0.5 rounded-[3px] text-[11px] font-semibold">
+      <div className="flex items-center gap-1 mt-2.5 mb-3 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] p-0.5 rounded-[8px] text-[11px] font-semibold">
         <button
           type="button"
           onClick={() => setView('deposit')}
-          className={`flex-1 py-1 rounded-[2px] text-center transition cursor-pointer ${
+          className={`flex-1 py-1 rounded-[6px] text-center transition cursor-pointer ${
             view === 'deposit'
               ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
               : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -73,7 +73,7 @@ export const NewsRatesWidget: React.FC<NewsRatesWidgetProps> = ({
         <button
           type="button"
           onClick={() => setView('fx')}
-          className={`flex-1 py-1 rounded-[2px] text-center transition cursor-pointer ${
+          className={`flex-1 py-1 rounded-[6px] text-center transition cursor-pointer ${
             view === 'fx'
               ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
               : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -87,7 +87,7 @@ export const NewsRatesWidget: React.FC<NewsRatesWidgetProps> = ({
       {isLoading ? (
         <div className="space-y-2 py-2 animate-pulse">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-6 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] rounded-[2px]" />
+            <div key={i} className="h-6 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] rounded-[8px]" />
           ))}
         </div>
       ) : view === 'deposit' ? (
@@ -101,7 +101,7 @@ export const NewsRatesWidget: React.FC<NewsRatesWidgetProps> = ({
             return (
               <div
                 key={row.label}
-                className="grid grid-cols-12 items-center px-2 py-1.5 rounded-[2px] hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition font-mono-tabular"
+                className="grid grid-cols-12 items-center px-2 py-1.5 rounded-[8px] hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition font-mono-tabular"
               >
                 <span className="col-span-8 text-slate-700 dark:text-[var(--text-secondary)] truncate">
                   {row.label}
@@ -136,7 +136,7 @@ export const NewsRatesWidget: React.FC<NewsRatesWidgetProps> = ({
             return (
               <div
                 key={fx.label}
-                className="grid grid-cols-12 items-center px-2 py-1.5 rounded-[2px] hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition font-mono-tabular"
+                className="grid grid-cols-12 items-center px-2 py-1.5 rounded-[8px] hover:bg-slate-50 dark:hover:bg-[var(--bg-hover)] transition font-mono-tabular"
               >
                 <span className="col-span-7 font-semibold text-slate-800 dark:text-[var(--text-primary)]">
                   {fx.label}

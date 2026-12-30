@@ -313,7 +313,7 @@ export const WaterfallStatementChart: React.FC<WaterfallStatementChartProps> = (
 
   if (isLoading) {
     return (
-      <div className="workstation-pane rounded-[2px] p-4 animate-pulse h-80 flex items-center justify-center">
+      <div className="workstation-pane p-4 animate-pulse h-80 flex items-center justify-center">
         <span className="text-xs font-mono text-slate-500">Đang tải biểu đồ phân rã lợi nhuận...</span>
       </div>
     )
@@ -321,23 +321,23 @@ export const WaterfallStatementChart: React.FC<WaterfallStatementChartProps> = (
 
   if (!waterfallSteps.length) {
     return (
-      <div className="workstation-pane rounded-[2px] p-4 text-center text-xs font-mono text-slate-500 h-64 flex items-center justify-center">
+      <div className="workstation-pane p-4 text-center text-xs font-mono text-slate-500 h-64 flex items-center justify-center">
         Chưa có đủ số liệu KQKD để dựng biểu đồ phân rã cho {symbol}.
       </div>
     )
   }
 
   return (
-    <div className="workstation-pane rounded-[2px] p-4">
+    <div className="workstation-pane p-4">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3 border-b border-slate-100 dark:border-[var(--border-hairline)] pb-2.5">
         <div className="flex items-center space-x-2">
-          <div className="p-1.5 rounded-[2px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)]">
+          <div className="p-1.5 rounded-[6px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)]">
             <BarChart3 className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-xs font-bold text-slate-900 dark:text-[var(--text-primary)] uppercase tracking-wider font-mono flex items-center gap-1.5">
               Phân rã lợi nhuận thuần (TOI → LNST)
-              <span className="text-[10px] px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--accent-tangerine)] border border-slate-200 dark:border-[var(--border-hairline)] font-semibold">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--accent-tangerine)] border border-slate-200 dark:border-[var(--border-hairline)] font-semibold">
                 {symbol}
               </span>
             </h3>
@@ -357,7 +357,7 @@ export const WaterfallStatementChart: React.FC<WaterfallStatementChartProps> = (
               aria-label="Chọn kỳ báo cáo tài chính phân tích Waterfall"
               value={activePeriod}
               onChange={(e) => setSelectedPeriod(e.target.value)}
-              className="bg-white dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-900 dark:text-[var(--text-primary)] font-mono-tabular text-xs rounded-[3px] px-2 py-1 focus:outline-none focus:border-[var(--accent-tangerine)] cursor-pointer"
+              className="bg-white dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-900 dark:text-[var(--text-primary)] font-mono-tabular text-xs rounded-[6px] px-2 py-1 focus:outline-none focus:border-[var(--accent-tangerine)] cursor-pointer"
             >
               {availablePeriods.map((p) => (
                 <option key={p} value={p}>
@@ -385,15 +385,15 @@ export const WaterfallStatementChart: React.FC<WaterfallStatementChartProps> = (
       <div className="mt-2 pt-2 border-t border-slate-100 dark:border-[var(--border-hairline)] flex flex-wrap items-center justify-between text-[10px] font-mono text-slate-500 dark:text-[var(--text-secondary)] gap-2">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-[1px] bg-[var(--accent-tangerine)]" />
+            <span className="w-2 h-2 rounded-full bg-[var(--accent-tangerine)]" />
             Thu nhập hoạt động
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-[1px] bg-[var(--bear-coral)]" />
+            <span className="w-2 h-2 rounded-full bg-[var(--bear-coral)]" />
             Chi phí (OPEX / Dự phòng / Thuế)
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-[1px] bg-[var(--bull-mint)]" />
+            <span className="w-2 h-2 rounded-full bg-[var(--bull-mint)]" />
             Lợi nhuận ròng sau thuế
           </span>
         </div>

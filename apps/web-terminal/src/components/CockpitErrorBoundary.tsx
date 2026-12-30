@@ -39,9 +39,9 @@ export class CockpitErrorBoundary extends Component<Props, State> {
       const widgetTitle = this.props.widgetName || 'Phân hệ dữ liệu'
       return (
         <div
-          className={`w-full ${this.props.fallbackHeight || 'min-h-[220px]'} workstation-pane rounded-xs border border-rose-200 dark:border-rose-500/30 p-4 flex flex-col items-center justify-center text-center font-mono text-xs`}
+          className={`w-full ${this.props.fallbackHeight || 'min-h-[220px]'} workstation-pane rounded-[8px] border border-rose-200 dark:border-rose-500/30 p-4 flex flex-col items-center justify-center text-center font-mono text-xs`}
         >
-          <div className="w-9 h-9 rounded-xs bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-400 flex items-center justify-center mb-2.5">
+          <div className="w-9 h-9 rounded-[8px] bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-400 flex items-center justify-center mb-2.5">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div className="font-bold text-slate-900 dark:text-slate-100 text-sm mb-1">{widgetTitle} tạm thời gián đoạn</div>
@@ -50,7 +50,7 @@ export class CockpitErrorBoundary extends Component<Props, State> {
           </p>
           <button
             onClick={this.handleRetry}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40 text-[11px] font-bold transition shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40 text-[11px] font-bold transition shadow-xs cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Thử lại kết nối</span>

@@ -260,7 +260,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       className={
         tiled
           ? 'bg-[var(--bg-surface)] p-3 space-y-2 transition-colors'
-          : 'workstation-pane rounded-[2px] p-3.5 space-y-2.5 transition-colors'
+          : 'workstation-pane p-3.5 space-y-2.5 transition-colors'
       }
       aria-label="Bảng Screener định giá 27 ngân hàng"
     >
@@ -271,7 +271,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider font-mono text-slate-900 dark:text-[var(--text-primary)]">
               Screener Định Giá & Hiệu Suất 27 Ngân Hàng
             </h2>
-            <span className="text-[10px] font-mono-tabular px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-700 dark:text-[var(--text-secondary)]">
+            <span className="text-[10px] font-mono-tabular px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-700 dark:text-[var(--text-secondary)]">
               {processedItems.length}/{countDenominator} mã
             </span>
           </div>
@@ -283,7 +283,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           {!isExternal && (
             <>
-              <div className="flex bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono">
+              <div className="flex bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono">
                 {[
                   { id: 'ALL' as const, label: 'Tất cả' },
                   { id: 'BIG4' as const, label: 'Quốc doanh' },
@@ -294,7 +294,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                     key={seg.id}
                     type="button"
                     onClick={() => setInternalSegment(seg.id)}
-                    className={`px-2 py-0.5 rounded-[3px] transition cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-[8px] transition cursor-pointer ${
                       internalSegment === seg.id
                         ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                         : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -304,13 +304,13 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   </button>
                 ))}
               </div>
-              <div className="flex bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono">
+              <div className="flex bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono">
                 {['ALL', 'HOSE', 'HNX', 'UPCOM'].map((ex) => (
                   <button
                     key={ex}
                     type="button"
                     onClick={() => setInternalExchange(ex)}
-                    className={`px-2 py-0.5 rounded-[3px] transition cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-[8px] transition cursor-pointer ${
                       internalExchange === ex
                         ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                         : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -331,13 +331,13 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               placeholder="Tìm mã hoặc tên ngân hàng..."
               value={draftSearch}
               onChange={(e) => setDraftSearch(e.target.value)}
-              className="pl-8 pr-7 py-1.5 rounded-[3px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs text-slate-900 dark:text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] w-48 sm:w-56 font-mono transition-colors"
+              className="pl-8 pr-7 py-1.5 rounded-[8px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs text-slate-900 dark:text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] w-48 sm:w-56 font-mono transition-colors"
             />
             {draftSearch && (
               <button
                 type="button"
                 onClick={() => setSearchValueImmediate('')}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-slate-700 dark:hover:text-[var(--text-primary)] p-1 min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-[3px] cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-slate-700 dark:hover:text-[var(--text-primary)] p-1 min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-[6px] cursor-pointer"
                 title="Xóa tìm kiếm"
                 aria-label="Xóa tìm kiếm"
               >
@@ -350,7 +350,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             <button
               type="button"
               onClick={onExportCsv}
-              className="px-2.5 py-1.5 rounded-[3px] bg-slate-50 hover:bg-slate-100 dark:bg-[var(--bg-surface-subtle)] dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs text-slate-700 dark:text-[var(--text-primary)] font-mono transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="px-2.5 py-1.5 rounded-[8px] bg-slate-50 hover:bg-slate-100 dark:bg-[var(--bg-surface-subtle)] dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs text-slate-700 dark:text-[var(--text-primary)] font-mono transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
               title={`Xuất ${processedItems.length} ngân hàng đang lọc ra tệp CSV`}
             >
               <Download className="w-3.5 h-3.5 text-[var(--accent-tangerine)]" aria-hidden="true" />
@@ -374,7 +374,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               setSortPreset('quant_score', 'desc')
               onResetFilters?.()
             }}
-            className={`px-2.5 py-1 rounded-[3px] text-[11px] transition cursor-pointer border ${
+            className={`px-2.5 py-1 rounded-[8px] text-[11px] transition cursor-pointer border ${
               effectiveSortKey === 'quant_score' && selectedQuadrant === 'ALL'
                 ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold border-transparent'
                 : 'bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] border-slate-200 dark:border-[var(--border-hairline)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)]'
@@ -386,7 +386,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             type="button"
             aria-pressed={effectiveSortKey === 'daily_change_pct' && effectiveSortOrder === 'desc'}
             onClick={() => setSortPreset('daily_change_pct', 'desc')}
-            className={`px-2.5 py-1 rounded-[3px] text-[11px] transition cursor-pointer border ${
+            className={`px-2.5 py-1 rounded-[8px] text-[11px] transition cursor-pointer border ${
               effectiveSortKey === 'daily_change_pct' && effectiveSortOrder === 'desc'
                 ? 'bg-[var(--bull-mint)] text-white dark:text-[#090d11] font-bold border-transparent'
                 : 'bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-emerald-700 dark:text-[var(--bull-mint)] border-slate-200 dark:border-[var(--border-hairline)] hover:bg-[var(--bull-mint-soft)]'
@@ -398,7 +398,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             type="button"
             aria-pressed={effectiveSortKey === 'daily_change_pct' && effectiveSortOrder === 'asc'}
             onClick={() => setSortPreset('daily_change_pct', 'asc')}
-            className={`px-2.5 py-1 rounded-[3px] text-[11px] transition cursor-pointer border ${
+            className={`px-2.5 py-1 rounded-[8px] text-[11px] transition cursor-pointer border ${
               effectiveSortKey === 'daily_change_pct' && effectiveSortOrder === 'asc'
                 ? 'bg-[var(--bear-coral)] text-white dark:text-[#090d11] font-bold border-transparent'
                 : 'bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-rose-700 dark:text-[var(--bear-coral)] border-slate-200 dark:border-[var(--border-hairline)] hover:bg-[var(--bear-coral-soft)]'
@@ -410,7 +410,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             type="button"
             aria-pressed={effectiveSortKey === 'volume'}
             onClick={() => setSortPreset('volume', 'desc')}
-            className={`px-2.5 py-1 rounded-[3px] text-[11px] transition cursor-pointer border ${
+            className={`px-2.5 py-1 rounded-[8px] text-[11px] transition cursor-pointer border ${
               effectiveSortKey === 'volume'
                 ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold border-transparent'
                 : 'bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-secondary)] border-slate-200 dark:border-[var(--border-hairline)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)]'
@@ -419,7 +419,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             Thanh khoản cao
           </button>
           <div
-            className="inline-flex items-center rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 ml-1"
+            className="inline-flex items-center rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 ml-1"
             role="group"
             aria-label="Khung thời gian biến động giá"
           >
@@ -429,7 +429,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 type="button"
                 aria-pressed={changeHorizon === h}
                 onClick={() => setChangeHorizon(h)}
-                className={`px-1.5 py-0.5 rounded-[2px] text-[10.5px] font-mono font-semibold cursor-pointer ${
+                className={`px-1.5 py-0.5 rounded-[6px] text-[10.5px] font-mono font-semibold cursor-pointer ${
                   changeHorizon === h
                     ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11]'
                     : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -443,7 +443,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             <button
               type="button"
               onClick={() => onSelectQuadrant(selectedQuadrant === 'Q1' ? 'ALL' : 'Q1')}
-              className={`px-2.5 py-1 rounded-[3px] text-[11px] transition cursor-pointer border ${
+              className={`px-2.5 py-1 rounded-[8px] text-[11px] transition cursor-pointer border ${
                 selectedQuadrant === 'Q1'
                   ? 'bg-[var(--accent-gold)] text-white dark:text-[#090d11] font-bold border-transparent'
                   : 'bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-amber-800 dark:text-[var(--accent-gold)] border-slate-200 dark:border-[var(--border-hairline)] hover:bg-[var(--accent-gold-soft)]'
@@ -458,7 +458,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           <button
             type="button"
             onClick={onResetFilters}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[var(--bear-coral-soft)] text-rose-700 dark:text-[var(--bear-coral)] border border-[var(--bear-coral)]/30 text-[11px] font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[var(--bear-coral-soft)] text-rose-700 dark:text-[var(--bear-coral)] border border-[var(--bear-coral)]/30 text-[11px] font-semibold cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             <span>Đặt lại lọc</span>
@@ -478,7 +478,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           onPrimaryCta={onResetFilters}
         />
       ) : (
-        <div className="overflow-x-auto max-h-[580px] overflow-y-auto border border-slate-200 dark:border-[var(--border-hairline)] rounded-[2px]">
+        <div className="overflow-x-auto max-h-[580px] overflow-y-auto border border-slate-200 dark:border-[var(--border-hairline)] rounded-[6px]">
           <table className="w-full text-left text-xs font-mono border-collapse">
             <thead className="sticky top-0 bg-slate-50 dark:bg-[var(--bg-surface)] z-10 border-b border-slate-200 dark:border-[var(--border-hairline)]">
               <tr className="text-slate-600 dark:text-[var(--text-secondary)] text-[10px] font-bold tracking-wider uppercase select-none">
@@ -719,7 +719,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                       {/* 2. Ngân hàng */}
                       <td className="py-0.5 px-2 text-left">
                         <div className="flex items-center gap-1.5">
-                          <div className="w-5 h-5 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] flex items-center justify-center font-mono font-bold text-[9.5px] text-slate-700 dark:text-[var(--text-secondary)] group-hover:bg-[var(--accent-tangerine)] group-hover:text-white dark:group-hover:text-[#090d11] transition-colors shrink-0">
+                          <div className="w-5 h-5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] flex items-center justify-center font-mono font-bold text-[9.5px] text-slate-700 dark:text-[var(--text-secondary)] group-hover:bg-[var(--accent-tangerine)] group-hover:text-white dark:group-hover:text-[#090d11] transition-colors shrink-0">
                             {b.symbol.slice(0, 2)}
                           </div>
                           <div className="min-w-0">
@@ -731,13 +731,13 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                                   e.stopPropagation()
                                   onSelectSymbol?.(b.symbol)
                                 }}
-                                className="font-bold text-xs leading-[14px] text-slate-900 dark:text-[var(--text-primary)] group-hover:text-[var(--accent-tangerine)] hover:underline transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-tangerine)] rounded-[2px]"
+                                className="font-bold text-xs leading-[14px] text-slate-900 dark:text-[var(--text-primary)] group-hover:text-[var(--accent-tangerine)] hover:underline transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-tangerine)] rounded-[6px]"
                               >
                                 {b.symbol}
                               </button>
                               {quadrantTag && (
                                 <span
-                                  className={`text-[8.5px] leading-[12px] font-bold px-1 rounded-[2px] border ${quadrantTag.style}`}
+                                  className={`text-[8.5px] leading-[12px] font-bold px-1 rounded-[6px] border ${quadrantTag.style}`}
                                   title={quadrantTag.title}
                                 >
                                   {quadrantTag.id}
@@ -753,7 +753,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
 
                       {/* 3. Sàn */}
                       <td className="py-0.5 px-1.5 text-center">
-                        <span className="px-1.5 py-0.5 rounded-[2px] text-[9.5px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-600 dark:text-[var(--text-secondary)]">
+                        <span className="px-1.5 py-0.5 rounded-[8px] text-[9.5px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-slate-600 dark:text-[var(--text-secondary)]">
                           {b.exchange}
                         </span>
                       </td>
@@ -766,7 +766,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                       {/* 5. Biến động (%) */}
                       <td className="py-0.5 px-2 text-right">
                         <span
-                          className={`inline-block px-1.5 py-0.5 rounded-[2px] text-[10.5px] font-bold border ${
+                          className={`inline-block px-1.5 py-0.5 rounded-[6px] text-[10.5px] font-bold border ${
                             activeChangePct == null
                               ? 'bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-[var(--text-muted)] border-slate-200 dark:border-[var(--border-hairline)]'
                               : isPositive
@@ -940,7 +940,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                           <button
                             type="button"
                             onClick={() => setQuickLookBank(b)}
-                            className="p-1 rounded-[3px] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] text-slate-500 hover:text-[var(--accent-tangerine)] cursor-pointer"
+                            className="p-1 rounded-[6px] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] text-slate-500 hover:text-[var(--accent-tangerine)] cursor-pointer"
                             title={`Xem nhanh ${b.symbol}`}
                             aria-label={`Xem nhanh ${b.symbol}`}
                           >
@@ -949,7 +949,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                           <button
                             type="button"
                             onClick={() => onSelectSymbol?.(b.symbol)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[24px] rounded-[3px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] hover:bg-[var(--accent-tangerine)] text-slate-700 dark:text-[var(--text-primary)] hover:text-white dark:hover:text-[#090d11] border border-slate-200 dark:border-[var(--border-hairline)] text-[10.5px] font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[24px] rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] hover:bg-[var(--accent-tangerine)] text-slate-700 dark:text-[var(--text-primary)] hover:text-white dark:hover:text-[#090d11] border border-slate-200 dark:border-[var(--border-hairline)] text-[10.5px] font-semibold cursor-pointer"
                             title={`Mở trạm phân tích kỹ thuật ${b.symbol}`}
                             aria-label={`Mở trạm phân tích kỹ thuật ${b.symbol}`}
                           >
@@ -960,7 +960,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                             <button
                               type="button"
                               onClick={() => onOpenFinancials(b.symbol)}
-                              className="p-1 rounded-[3px] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] text-slate-500 hover:text-[var(--accent-tangerine)] transition cursor-pointer"
+                              className="p-1 rounded-[6px] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] text-slate-500 hover:text-[var(--accent-tangerine)] transition cursor-pointer"
                               title={`Xem BCTC ${b.symbol}`}
                               aria-label={`Xem BCTC ${b.symbol}`}
                             >
@@ -1009,7 +1009,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={`Xem nhanh ${quickLookBank.symbol} - ${quickLookBank.bank_name}`}
-            className="kestro-modal-enter w-full max-w-md rounded-[4px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xl overflow-hidden"
+            className="kestro-modal-enter w-full max-w-md rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
@@ -1018,7 +1018,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   <span className="text-sm font-bold font-mono text-[var(--accent-tangerine)]">
                     {quickLookBank.symbol}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-mono border border-[var(--border-hairline)] text-[var(--text-secondary)]">
+                  <span className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-mono border border-[var(--border-hairline)] text-[var(--text-secondary)]">
                     {quickLookBank.exchange}
                   </span>
                 </div>
@@ -1030,33 +1030,33 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 type="button"
                 onClick={() => setQuickLookBank(null)}
                 aria-label={`Đóng xem nhanh ${quickLookBank.symbol}`}
-                className="p-1 rounded-[3px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                className="p-1 rounded-[6px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             <div className="p-4 grid grid-cols-2 gap-2.5 text-xs">
-              <div className="p-2.5 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
+              <div className="p-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
                 <div className="text-[10px] uppercase text-[var(--text-muted)]">Giá đóng cửa</div>
                 <div className="text-sm font-bold font-mono-tabular text-[var(--text-primary)] mt-0.5">
                   {quickLookBank.close != null ? quickLookBank.close.toLocaleString('vi-VN') : '—'}
                 </div>
               </div>
-              <div className="p-2.5 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
+              <div className="p-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
                 <div className="text-[10px] uppercase text-[var(--text-muted)]">Định giá P/B</div>
                 <div className="text-sm font-bold font-mono-tabular text-[var(--text-primary)] mt-0.5">
                   {quickLookBank.pb != null ? quickLookBank.pb.toFixed(2) : '—'}
                 </div>
               </div>
-              <div className="p-2.5 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
+              <div className="p-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
                 <div className="text-[10px] uppercase text-[var(--text-muted)]">ROE / NIM</div>
                 <div className="text-sm font-bold font-mono-tabular text-[var(--text-primary)] mt-0.5">
                   {quickLookBank.roe != null ? `${quickLookBank.roe.toFixed(1)}%` : '—'} /{' '}
                   {quickLookBank.nim != null ? `${quickLookBank.nim.toFixed(2)}%` : '—'}
                 </div>
               </div>
-              <div className="p-2.5 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
+              <div className="p-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
                 <div className="text-[10px] uppercase text-[var(--text-muted)]">Nợ xấu (NPL) · CASA</div>
                 <div className="text-sm font-bold font-mono-tabular text-[var(--text-primary)] mt-0.5">
                   {quickLookBank.npl != null ? `${quickLookBank.npl.toFixed(2)}%` : '—'} ·{' '}
@@ -1074,7 +1074,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                     setQuickLookBank(null)
                     onOpenFinancials(sym)
                   }}
-                  className="px-3 py-1.5 rounded-[3px] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                  className="px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                 >
                   Xem BCTC
                 </button>
@@ -1086,7 +1086,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   setQuickLookBank(null)
                   onSelectSymbol?.(sym)
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] text-xs font-bold hover:opacity-90"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] text-xs font-bold hover:opacity-90"
               >
                 <span>Mở phân tích mã</span>
                 <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />

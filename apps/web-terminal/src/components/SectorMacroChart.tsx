@@ -131,7 +131,7 @@ export const SectorMacroChart: React.FC<SectorMacroChartProps> = ({
             <span className="text-[11px] font-semibold text-slate-500 dark:text-[var(--text-secondary)] uppercase tracking-wider">
               Phân khúc:
             </span>
-            <div className="flex items-center space-x-1 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
+            <div className="flex items-center space-x-1 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)]">
               {[
                 { id: 'ALL' as const, label: `Tất cả (${segmentCounts.all})` },
                 { id: 'BIG4' as const, label: `Quốc doanh (${segmentCounts.big4})`, dot: 'bg-emerald-500' },
@@ -144,13 +144,13 @@ export const SectorMacroChart: React.FC<SectorMacroChartProps> = ({
                   onClick={() => onSelectSegment(selectedSegment === seg.id && seg.id !== 'ALL' ? 'ALL' : seg.id)}
                   aria-pressed={selectedSegment === seg.id}
                   title={`Lọc phân khúc ${seg.label} trên toàn dashboard`}
-                  className={`flex items-center space-x-1 px-2.5 py-1 rounded-[3px] text-xs font-medium transition cursor-pointer ${
+                  className={`flex items-center space-x-1 px-2.5 py-1 rounded-[8px] text-xs font-medium transition cursor-pointer ${
                     selectedSegment === seg.id
                       ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold border border-[var(--accent-tangerine)]'
                       : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  {seg.dot && <span className={`w-1.5 h-1.5 rounded-[1px] ${seg.dot}`} aria-hidden="true" />}
+                  {seg.dot && <span className={`w-1.5 h-1.5 rounded-full ${seg.dot}`} aria-hidden="true" />}
                   <span>{seg.label}</span>
                 </button>
               ))}
@@ -161,7 +161,7 @@ export const SectorMacroChart: React.FC<SectorMacroChartProps> = ({
 
       {/* SCATTER PLOT (P/B vs ROE) */}
       <div className="relative">
-        <div className="w-full overflow-hidden rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] p-2 transition-colors">
+        <div className="w-full overflow-hidden rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] p-2 transition-colors">
             <svg
               role="img"
               aria-label="Biểu đồ phân tán định giá P/B và hiệu quả sinh lời ROE 4 vùng của 27 ngân hàng"
@@ -593,13 +593,13 @@ export const SectorMacroChart: React.FC<SectorMacroChartProps> = ({
 
           {/* Hover Floating Details Card (Report Tooltip Card) */}
           {hoveredBank && (
-            <div className="absolute top-4 right-4 bg-white/95 dark:bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-slate-200 dark:border-[var(--border-subtle)] p-3 rounded-[2px] shadow-xl font-mono text-xs z-20 min-w-[260px] text-slate-900 dark:text-[var(--text-primary)] transition-colors">
+            <div className="absolute top-4 right-4 bg-white/95 dark:bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-slate-200 dark:border-[var(--border-subtle)] p-3 rounded-[12px] shadow-xl font-mono text-xs z-20 min-w-[260px] text-slate-900 dark:text-[var(--text-primary)] transition-colors">
               <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-[var(--border-hairline)]">
                 <div className="flex items-center space-x-1.5">
                   <span className="font-bold text-slate-900 dark:text-[var(--text-primary)] text-sm">{hoveredBank.symbol}</span>
                   <span className="text-[10px] text-[var(--text-muted)]">({hoveredBank.exchange})</span>
                 </div>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-[2px] bg-[var(--accent-tangerine-soft)] text-orange-700 dark:text-[var(--accent-tangerine)] font-semibold border border-[var(--accent-tangerine)]/30">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-[6px] bg-[var(--accent-tangerine-soft)] text-orange-700 dark:text-[var(--accent-tangerine)] font-semibold border border-[var(--accent-tangerine)]/30">
                   {hoveredBank.segment}
                 </span>
               </div>
@@ -643,7 +643,7 @@ export const SectorMacroChart: React.FC<SectorMacroChartProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectSymbol(hoveredBank.symbol)}
-                  className="px-2 py-0.5 rounded-[3px] bg-[var(--accent-tangerine)] hover:opacity-90 text-white dark:text-[#090d11] font-bold flex items-center gap-1 transition cursor-pointer"
+                  className="px-2 py-0.5 rounded-[6px] bg-[var(--accent-tangerine)] hover:opacity-90 text-white dark:text-[#090d11] font-bold flex items-center gap-1 transition cursor-pointer"
                 >
                   <span>Khoan sâu</span>
                 </button>
@@ -658,37 +658,37 @@ export const SectorMacroChart: React.FC<SectorMacroChartProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectSegment && onSelectSegment(selectedSegment === 'BIG4' ? 'ALL' : 'BIG4')}
-                className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-[3px] transition cursor-pointer border ${
+                className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-[8px] transition cursor-pointer border ${
                   selectedSegment === 'BIG4'
                     ? 'bg-emerald-50 dark:bg-[var(--bull-mint-soft)] text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-[var(--bull-mint)]/40 font-bold'
                     : 'border-transparent text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] hover:border-slate-300 dark:hover:border-[var(--border-hairline)]'
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-[1px] bg-emerald-500 inline-block" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
                 <span>Nhóm Quốc Doanh</span>
               </button>
               <button
                 type="button"
                 onClick={() => onSelectSegment && onSelectSegment(selectedSegment === 'TOP_PRIVATE' ? 'ALL' : 'TOP_PRIVATE')}
-                className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-[3px] transition cursor-pointer border ${
+                className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-[8px] transition cursor-pointer border ${
                   selectedSegment === 'TOP_PRIVATE'
                     ? 'bg-orange-50 dark:bg-[var(--accent-tangerine-soft)] text-orange-700 dark:text-[var(--accent-tangerine)] border-orange-300 dark:border-[var(--accent-tangerine)]/40 font-bold'
                     : 'border-transparent text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] hover:border-slate-300 dark:hover:border-[var(--border-hairline)]'
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-[1px] bg-[var(--accent-tangerine)] inline-block" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-tangerine)] inline-block" />
                 <span>TMCP Đầu Ngành</span>
               </button>
               <button
                 type="button"
                 onClick={() => onSelectSegment && onSelectSegment(selectedSegment === 'MID_SMALL' ? 'ALL' : 'MID_SMALL')}
-                className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-[3px] transition cursor-pointer border ${
+                className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-[8px] transition cursor-pointer border ${
                   selectedSegment === 'MID_SMALL'
                     ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-500/40 font-bold'
                     : 'border-transparent text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)] hover:border-slate-300 dark:hover:border-[var(--border-hairline)]'
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-[1px] bg-sky-400 inline-block" />
+                <span className="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block" />
                 <span>Quy mô Vừa & Nhỏ</span>
               </button>
             </div>

@@ -73,7 +73,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
         {/* 1. TOP STATS CARDS */}
         {stats && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="workstation-pane rounded-[2px] p-3 flex items-center justify-between">
+            <div className="workstation-pane p-3 flex items-center justify-between">
               <div>
                 <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
                   Ngân hàng có lịch sử cổ tức
@@ -85,12 +85,12 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                   Dữ liệu NQ ĐHĐCĐ & HĐQT
                 </div>
               </div>
-              <div className="w-9 h-9 rounded-[2px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-[8px] bg-[var(--accent-tangerine)]/10 text-[var(--accent-tangerine)] flex items-center justify-center shrink-0">
                 <Building2 className="w-4 h-4" />
               </div>
             </div>
 
-            <div className="workstation-pane rounded-[2px] p-3 flex items-center justify-between">
+            <div className="workstation-pane p-3 flex items-center justify-between">
               <div>
                 <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
                   Cổ tức cổ phiếu cao nhất
@@ -102,12 +102,12 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                   Mã dẫn đầu: <strong className="text-slate-800 dark:text-[var(--text-primary)]">{stats.topStockSymbol}</strong>
                 </div>
               </div>
-              <div className="w-9 h-9 rounded-[2px] bg-[var(--bull-mint)]/10 text-emerald-700 dark:text-[var(--bull-mint)] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-[8px] bg-[var(--bull-mint)]/10 text-emerald-700 dark:text-[var(--bull-mint)] flex items-center justify-center shrink-0">
                 <TrendingUp className="w-4 h-4" />
               </div>
             </div>
 
-            <div className="workstation-pane rounded-[2px] p-3 flex items-center justify-between">
+            <div className="workstation-pane p-3 flex items-center justify-between">
               <div>
                 <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
                   Cổ tức tiền mặt cao nhất
@@ -119,12 +119,12 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                   Mã dẫn đầu: <strong className="text-slate-800 dark:text-[var(--text-primary)]">{stats.topCashSymbol}</strong>
                 </div>
               </div>
-              <div className="w-9 h-9 rounded-[2px] bg-[var(--accent-gold)]/10 text-amber-800 dark:text-[var(--accent-gold)] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-[8px] bg-[var(--accent-gold)]/10 text-amber-800 dark:text-[var(--accent-gold)] flex items-center justify-center shrink-0">
                 <Coins className="w-4 h-4" />
               </div>
             </div>
 
-            <div className="workstation-pane rounded-[2px] p-3 flex items-center justify-between">
+            <div className="workstation-pane p-3 flex items-center justify-between">
               <div>
                 <div className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
                   Tỷ lệ chi trả trung bình
@@ -136,7 +136,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                   Mệnh giá chuẩn 10.000 đ
                 </div>
               </div>
-              <div className="w-9 h-9 rounded-[2px] bg-[var(--accent-gold)]/10 text-amber-800 dark:text-[var(--accent-gold)] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-[8px] bg-[var(--accent-gold)]/10 text-amber-800 dark:text-[var(--accent-gold)] flex items-center justify-center shrink-0">
                 <Percent className="w-4 h-4" />
               </div>
             </div>
@@ -146,14 +146,14 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
         {/* 2. MAIN 2-COLUMN ASYMMETRIC GRID */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
           {/* CỘT TRÁI (col-span-7): BẢNG XẾP HẠNG CỔ TỨC TOÀN NGÀNH */}
-          <div className="lg:col-span-7 workstation-pane rounded-[2px] p-3.5 flex flex-col justify-between min-h-[520px]">
+          <div className="lg:col-span-7 workstation-pane p-3.5 flex flex-col justify-between min-h-[520px]">
             <div>
               {/* Header & Search */}
               <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-[var(--border-hairline)]">
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-[var(--text-primary)] flex items-center gap-2">
                     <span>Bảng Xếp Hạng Chi Trả Cổ Tức Mới Nhất</span>
-                    <span className="text-[10px] font-normal px-1.5 py-0.2 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-500 border border-slate-200 dark:border-[var(--border-hairline)]">
+                    <span className="text-[10px] font-normal px-1.5 py-0.2 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-500 border border-slate-200 dark:border-[var(--border-hairline)]">
                       ĐHĐCĐ & HĐQT
                     </span>
                   </h3>
@@ -169,7 +169,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                     placeholder="Lọc mã hoặc tên..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-8 pr-2.5 py-1 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs text-slate-900 dark:text-[var(--text-primary)] placeholder-slate-400 focus:outline-none focus:border-[var(--accent-tangerine)] w-36 sm:w-48 font-mono"
+                    className="pl-8 pr-2.5 py-1 rounded-[6px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] border border-slate-200 dark:border-[var(--border-hairline)] text-xs text-slate-900 dark:text-[var(--text-primary)] placeholder-slate-400 focus:outline-none focus:border-[var(--accent-tangerine)] w-36 sm:w-48 font-mono"
                   />
                 </div>
               </div>
@@ -187,7 +187,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                   <button
                     type="button"
                     onClick={() => void refetchRanking()}
-                    className="px-3 py-1 rounded-[2px] border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
+                    className="px-3 py-1 rounded-[8px] border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
                   >
                     Thử lại
                   </button>
@@ -197,7 +197,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                   Không tìm thấy ngân hàng phù hợp với từ khóa "{searchQuery}".
                 </div>
               ) : (
-                <div className="overflow-x-auto max-h-[460px] overflow-y-auto border border-slate-200 dark:border-[var(--border-hairline)] rounded-[2px]">
+                <div className="overflow-x-auto max-h-[460px] overflow-y-auto border border-slate-200 dark:border-[var(--border-hairline)] rounded-[6px]">
                   <table className="w-full text-xs">
                     <thead className="sticky top-0 bg-slate-50 dark:bg-[var(--bg-surface-subtle)] z-10 border-b border-slate-200 dark:border-[var(--border-hairline)] text-[10px] font-bold tracking-wider uppercase text-slate-500 select-none">
                       <tr>
@@ -228,7 +228,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                                   {b.symbol}
                                 </span>
                                 {isSelected && (
-                                  <span className="w-1.5 h-1.5 rounded-[1px] bg-[var(--accent-tangerine)]" />
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-tangerine)]" />
                                 )}
                               </div>
                               <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[150px]">
@@ -257,7 +257,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                               )}
                             </td>
                             <td className="py-2 px-3 text-right font-mono-tabular">
-                              <span className="px-1.5 py-0.5 rounded-[2px] text-[11px] font-bold bg-amber-50 dark:bg-[var(--accent-gold)]/15 text-amber-800 dark:text-[var(--accent-gold)] border border-amber-200 dark:border-[var(--accent-gold)]/30">
+                              <span className="px-1.5 py-0.5 rounded-[6px] text-[11px] font-bold bg-amber-50 dark:bg-[var(--accent-gold)]/15 text-amber-800 dark:text-[var(--accent-gold)] border border-amber-200 dark:border-[var(--accent-gold)]/30">
                                 {b.total_rate.toFixed(1)}%
                               </span>
                             </td>
@@ -280,14 +280,14 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
           </div>
 
           {/* CỘT PHẢI (col-span-5): DÒNG THỜI GIAN LỊCH SỬ CỦA NGÂN HÀNG ĐANG CHỌN */}
-          <div className="lg:col-span-5 workstation-pane rounded-[2px] p-3.5 flex flex-col justify-between min-h-[520px]">
+          <div className="lg:col-span-5 workstation-pane p-3.5 flex flex-col justify-between min-h-[520px]">
             <div>
               {/* Header */}
               <div className="pb-2.5 mb-2.5 border-b border-slate-100 dark:border-[var(--border-hairline)] flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-[var(--text-primary)] flex items-center gap-1.5">
                     <span>Lịch Sử Cổ Tức {selectedSymbol}</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-[2px] bg-amber-50 dark:bg-[var(--accent-tangerine)]/15 text-amber-800 dark:text-[var(--accent-tangerine)] border border-amber-200 dark:border-[var(--accent-tangerine)]/30">
+                    <span className="text-[10px] px-1.5 py-0.2 rounded-[6px] bg-amber-50 dark:bg-[var(--accent-tangerine)]/15 text-amber-800 dark:text-[var(--accent-tangerine)] border border-amber-200 dark:border-[var(--accent-tangerine)]/30">
                       {history.length} niên độ
                     </span>
                   </h3>
@@ -296,7 +296,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                   </p>
                 </div>
 
-                <div className="p-1 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-slate-400 text-xs font-bold px-2 border border-slate-200 dark:border-[var(--border-hairline)]">
+                <div className="p-1 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-600 dark:text-slate-400 text-xs font-bold px-2 border border-slate-200 dark:border-[var(--border-hairline)]">
                   {selectedSymbol}
                 </div>
               </div>
@@ -314,29 +314,29 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                   <button
                     type="button"
                     onClick={() => void refetchHistory()}
-                    className="px-3 py-1 rounded-[2px] border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
+                    className="px-3 py-1 rounded-[8px] border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
                   >
                     Thử lại
                   </button>
                 </div>
               ) : history.length === 0 ? (
                 <div className="py-14 text-center text-xs space-y-3 px-4">
-                  <div className="w-10 h-10 rounded-[2px] mx-auto flex items-center justify-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-[var(--text-muted)] border border-slate-200 dark:border-[var(--border-hairline)]">
+                  <div className="w-10 h-10 rounded-[8px] mx-auto flex items-center justify-center bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-[var(--text-muted)] border border-slate-200 dark:border-[var(--border-hairline)]">
                     <Landmark className="w-5 h-5" />
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center justify-center gap-1.5 flex-wrap">
                       <span className="font-bold text-slate-800 dark:text-slate-200">{selectedSymbol}</span>
                       {isRetainProfitCAR ? (
-                        <span className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
+                        <span className="px-2 py-0.5 rounded-[6px] text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
                           Giữ lại 100% LN (CAR Basel II)
                         </span>
                       ) : isPendingAGM ? (
-                        <span className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                        <span className="px-2 py-0.5 rounded-[8px] text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
                           Chưa công bố nghị quyết ĐHĐCĐ
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        <span className="px-2 py-0.5 rounded-[8px] text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                           Không ghi nhận chi trả cổ tức
                         </span>
                       )}
@@ -349,7 +349,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                         : `Chưa ghi nhận nghị quyết công bố tỷ lệ cổ tức cho mã ${selectedSymbol} trong hồ sơ công bố thông tin.`}
                     </p>
                   </div>
-                  <div className="inline-flex items-center gap-1 text-[10px] text-[var(--text-muted)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)]">
+                  <div className="inline-flex items-center gap-1 text-[10px] text-[var(--text-muted)] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)]">
                     <FileText className="w-3 h-3 text-[var(--text-muted)]" />
                     <span>Nguồn: Hồ sơ công bố thông tin & BCTC kiểm toán</span>
                   </div>
@@ -359,7 +359,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                   {history.map((h, idx) => (
                     <div
                       key={idx}
-                      className="p-3 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50/60 dark:bg-[var(--bg-surface-subtle)]/70 space-y-2"
+                      className="p-3 rounded-[6px] border border-slate-200 dark:border-[var(--border-hairline)] bg-slate-50/60 dark:bg-[var(--bg-surface-subtle)]/70 space-y-2"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-1.5">
@@ -369,7 +369,7 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
                           </span>
                         </div>
                         {h.total_rate && (
-                          <span className="px-2 py-0.5 rounded-[2px] text-[11px] font-bold font-mono-tabular bg-amber-50 dark:bg-[var(--accent-gold)]/15 text-amber-800 dark:text-[var(--accent-gold)] border border-amber-200 dark:border-[var(--accent-gold)]/30">
+                          <span className="px-2 py-0.5 rounded-[6px] text-[11px] font-bold font-mono-tabular bg-amber-50 dark:bg-[var(--accent-gold)]/15 text-amber-800 dark:text-[var(--accent-gold)] border border-amber-200 dark:border-[var(--accent-gold)]/30">
                             Tổng {h.total_rate}%
                           </span>
                         )}
@@ -377,14 +377,14 @@ export const DividendTrackerWidget: React.FC<DividendTrackerWidgetProps> = ({
 
                       {/* Cash vs Stock Breakdown */}
                       <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="p-2 rounded-[2px] bg-white dark:bg-[var(--bg-canvas)] border border-slate-200 dark:border-[var(--border-hairline)]">
+                        <div className="p-2 rounded-[6px] bg-white dark:bg-[var(--bg-canvas)] border border-slate-200 dark:border-[var(--border-hairline)]">
                           <div className="text-[10px] text-slate-500 uppercase">Tiền mặt</div>
                           <div className="font-bold text-emerald-700 dark:text-[var(--bull-mint)] font-mono-tabular mt-0.5">
                             {h.cash_rate ? `${h.cash_rate}%` : '0%'}
                           </div>
                         </div>
 
-                        <div className="p-2 rounded-[2px] bg-white dark:bg-[var(--bg-canvas)] border border-slate-200 dark:border-[var(--border-hairline)]">
+                        <div className="p-2 rounded-[6px] bg-white dark:bg-[var(--bg-canvas)] border border-slate-200 dark:border-[var(--border-hairline)]">
                           <div className="text-[10px] text-slate-500 uppercase">Cổ phiếu</div>
                           <div className="font-bold text-amber-800 dark:text-[var(--accent-tangerine)] font-mono-tabular mt-0.5">
                             {h.stock_rate ? `${h.stock_rate}%` : '0%'}

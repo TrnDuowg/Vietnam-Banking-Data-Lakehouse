@@ -233,11 +233,11 @@ export const PeerPerformanceChart: React.FC<PeerPerformanceChartProps> = ({
   }, [perfData, symbols, isLight, showVnIndex, idxData])
 
   return (
-    <div className="workstation-pane rounded-[2px] p-4 flex flex-col h-full">
+    <div className="workstation-pane p-4 flex flex-col h-full">
       {/* Title & Horizon Slicers */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-200 dark:border-[var(--border-hairline)] pb-2.5">
         <div className="flex items-center space-x-2">
-          <div className="p-1.5 rounded-[2px] bg-amber-500/10 text-amber-800 dark:text-[var(--accent-tangerine)]">
+          <div className="p-1.5 rounded-[6px] bg-amber-500/10 text-amber-800 dark:text-[var(--accent-tangerine)]">
             <TrendingUp className="w-4 h-4" />
           </div>
           <div>
@@ -256,7 +256,7 @@ export const PeerPerformanceChart: React.FC<PeerPerformanceChartProps> = ({
             type="button"
             aria-pressed={showVnIndex}
             onClick={() => setShowVnIndex((v) => !v)}
-            className={`px-2 py-1 rounded-[3px] text-[10px] font-mono font-semibold border cursor-pointer transition ${
+            className={`px-2 py-1 rounded-[8px] text-[10px] font-mono font-semibold border cursor-pointer transition ${
               showVnIndex
                 ? 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900 border-transparent'
                 : 'bg-slate-100 dark:bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
@@ -267,12 +267,12 @@ export const PeerPerformanceChart: React.FC<PeerPerformanceChartProps> = ({
         {hideHorizonSelector ? (
           <div className="flex items-center gap-1.5 font-mono-tabular text-[10px]">
             <span className="text-[var(--text-muted)]">Khung:</span>
-            <span className="px-2 py-0.5 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-[var(--bull-mint)] font-bold border border-emerald-200 dark:border-emerald-800/40">
+            <span className="px-2 py-0.5 rounded-[6px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-[var(--bull-mint)] font-bold border border-emerald-200 dark:border-emerald-800/40">
               {selectedHorizon} (Mốc Base 100)
             </span>
           </div>
         ) : (
-          <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-elevated)] p-0.5 rounded-[3px] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono-tabular">
+          <div className="flex items-center bg-slate-100 dark:bg-[var(--bg-elevated)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-[11px] font-mono-tabular">
             {timeHorizons.map((h) => (
               <button
                 key={h.label}
@@ -280,7 +280,7 @@ export const PeerPerformanceChart: React.FC<PeerPerformanceChartProps> = ({
                 aria-pressed={selectedHorizon === h.label}
                 onClick={() => handleHorizonClick(h.label)}
                 title={`${h.title}\n${h.desc}`}
-                className={`px-2.5 py-1 min-h-[24px] rounded-[3px] transition-all duration-150 cursor-pointer ${
+                className={`px-2.5 py-1 min-h-[24px] rounded-[8px] transition-all duration-150 cursor-pointer ${
                   selectedHorizon === h.label
                     ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-[var(--bg-hover)]'

@@ -60,11 +60,11 @@ export const NewsLeadStoryCard: React.FC<NewsLeadStoryCardProps> = ({
       aria-labelledby={`lead-title-${article.article_id}`}
       onClick={() => onSelectArticle(article)}
       onKeyDown={handleKeyDown}
-      className="group relative workstation-pane rounded-[2px] hover:border-slate-300 dark:hover:border-[var(--border-subtle)] transition-all duration-300 p-4 sm:p-5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] overflow-hidden"
+      className="group relative workstation-pane hover:border-slate-300 dark:hover:border-[var(--border-subtle)] transition-all duration-300 p-4 sm:p-5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] overflow-hidden"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         {/* 60% LEFT COLUMN: COVER IMAGE WITH EAGER LCP LOADING */}
-        <div className="lg:col-span-7 overflow-hidden rounded-[2px] relative">
+        <div className="lg:col-span-7 overflow-hidden rounded-[6px] relative">
           <NewsImageWithFallback
             src={'image_url' in article ? article.image_url : null}
             alt={article.title}
@@ -74,16 +74,16 @@ export const NewsLeadStoryCard: React.FC<NewsLeadStoryCardProps> = ({
             className="w-full object-cover transition-transform duration-500 group-hover:scale-102"
           />
           <div className="absolute top-3 left-3 flex items-center gap-1.5 z-10">
-            <span className="px-2.5 py-1 rounded-[2px] text-[11px] font-bold tracking-wider uppercase bg-[var(--accent-tangerine)] text-white dark:text-[#090d11]">
+            <span className="px-2.5 py-1 rounded-[8px] text-[11px] font-bold tracking-wider uppercase bg-[var(--accent-tangerine)] text-white dark:text-[#090d11]">
               TIÊU ĐIỂM
             </span>
             {isTrending && (
-              <span className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold tracking-wider uppercase bg-[var(--accent-gold)] text-white dark:text-[#090d11]">
+              <span className="px-2 py-0.5 rounded-[6px] text-[10px] font-bold tracking-wider uppercase bg-[var(--accent-gold)] text-white dark:text-[#090d11]">
                 NỔI BẬT
               </span>
             )}
             {isBreaking && (
-              <span className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold tracking-wider uppercase bg-[var(--bear-coral)] text-[#090d11] animate-pulse">
+              <span className="px-2 py-0.5 rounded-[6px] text-[10px] font-bold tracking-wider uppercase bg-[var(--bear-coral)] text-[#090d11] animate-pulse">
                 TIN NÓNG
               </span>
             )}
@@ -95,7 +95,7 @@ export const NewsLeadStoryCard: React.FC<NewsLeadStoryCardProps> = ({
           <div>
             {/* Meta badges row */}
             <div className="flex flex-wrap items-center gap-2 mb-2.5">
-              <span className="text-[11px] font-semibold text-orange-700 dark:text-[var(--accent-tangerine)] bg-[var(--accent-tangerine-soft)] px-2 py-0.5 rounded-[2px] border border-[var(--accent-tangerine)]/30">
+              <span className="text-[11px] font-semibold text-orange-700 dark:text-[var(--accent-tangerine)] bg-[var(--accent-tangerine-soft)] px-2 py-0.5 rounded-[6px] border border-[var(--accent-tangerine)]/30">
                 {topicLabel}
               </span>
               <NewsCmisGaugeBadge cmisScore={article.cmis_score} compact />
@@ -143,13 +143,13 @@ export const NewsLeadStoryCard: React.FC<NewsLeadStoryCardProps> = ({
                       e.stopPropagation()
                       onSelectSymbol?.(sym)
                     }}
-                    className="px-2 py-0.5 rounded-[2px] text-[11px] font-mono font-bold bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-primary)] hover:bg-[var(--accent-tangerine-soft)] hover:text-orange-700 dark:hover:text-[var(--accent-tangerine)] transition border border-slate-200 dark:border-[var(--border-hairline)] cursor-pointer"
+                    className="px-2 py-0.5 rounded-[8px] text-[11px] font-mono font-bold bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-[var(--text-primary)] hover:bg-[var(--accent-tangerine-soft)] hover:text-orange-700 dark:hover:text-[var(--accent-tangerine)] transition border border-slate-200 dark:border-[var(--border-hairline)] cursor-pointer"
                   >
                     {sym}
                   </button>
                 ))
               ) : (
-                <span className="px-2 py-0.5 rounded-[2px] text-[11px] font-mono text-[var(--text-muted)] bg-slate-100 dark:bg-[var(--bg-surface-subtle)]">
+                <span className="px-2 py-0.5 rounded-[8px] text-[11px] font-mono text-[var(--text-muted)] bg-slate-100 dark:bg-[var(--bg-surface-subtle)]">
                   TOÀN NGÀNH
                 </span>
               )}
@@ -169,7 +169,7 @@ export const NewsLeadStoryCard: React.FC<NewsLeadStoryCardProps> = ({
                   target="_blank"
                   rel="noreferrer noopener"
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-emerald-700 dark:text-[var(--bull-mint)] bg-emerald-50 dark:bg-[var(--bull-mint-soft)] border border-emerald-200 dark:border-[var(--bull-mint)]/35 hover:bg-emerald-100 dark:hover:bg-[var(--bull-mint)]/20 transition cursor-pointer font-semibold"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-emerald-700 dark:text-[var(--bull-mint)] bg-emerald-50 dark:bg-[var(--bull-mint-soft)] border border-emerald-200 dark:border-[var(--bull-mint)]/35 hover:bg-emerald-100 dark:hover:bg-[var(--bull-mint)]/20 transition cursor-pointer font-semibold"
                   title="Mở bài báo gốc trong tab mới"
                 >
                   <span>Báo gốc</span>

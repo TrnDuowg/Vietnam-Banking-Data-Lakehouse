@@ -96,7 +96,7 @@ export const LakehouseStatusPopover: React.FC<LakehouseStatusPopoverProps> = ({
       role="dialog"
       aria-modal="false"
       aria-label="Trạng thái đồng bộ dữ liệu Lakehouse"
-      className="fixed right-2 top-12 z-[75] w-[min(320px,calc(100vw-16px))] rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-xl font-mono text-xs text-[var(--text-primary)] select-none"
+      className="fixed right-2 top-12 z-[75] w-[min(320px,calc(100vw-16px))] rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-xl font-mono text-xs text-[var(--text-primary)] select-none"
     >
       {/* Header */}
       <div className="px-3 py-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] flex items-center justify-between gap-2">
@@ -109,7 +109,7 @@ export const LakehouseStatusPopover: React.FC<LakehouseStatusPopoverProps> = ({
 
         <div className="flex items-center gap-1.5 shrink-0">
           <span
-            className={`px-1.5 py-0.5 rounded-[2px] text-[9.5px] font-bold border ${
+            className={`px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-bold border ${
               pulseError
                 ? 'bg-[var(--bear-coral-soft)] text-rose-700 dark:text-[var(--bear-coral)] border-[var(--bear-coral)]/30'
                 : isSyncing
@@ -123,7 +123,7 @@ export const LakehouseStatusPopover: React.FC<LakehouseStatusPopoverProps> = ({
             type="button"
             onClick={() => onClose(true)}
             aria-label="Đóng bảng trạng thái Lakehouse"
-            className="p-0.5 rounded-[2px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+            className="p-0.5 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -133,7 +133,7 @@ export const LakehouseStatusPopover: React.FC<LakehouseStatusPopoverProps> = ({
       {/* Body */}
       <div className="p-3 space-y-2 text-[11px]">
         {pulseError ? (
-          <div className="p-2 rounded-[2px] bg-[var(--bear-coral-soft)] border border-[var(--bear-coral)]/30 text-rose-700 dark:text-[var(--bear-coral)] flex items-start gap-2">
+          <div className="p-2 rounded-[6px] bg-[var(--bear-coral-soft)] border border-[var(--bear-coral)]/30 text-rose-700 dark:text-[var(--bear-coral)] flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <div className="font-bold">Mất kết nối tới DuckDB Serving</div>
@@ -189,7 +189,7 @@ export const LakehouseStatusPopover: React.FC<LakehouseStatusPopoverProps> = ({
         <button
           type="button"
           onClick={handleManualRefresh}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-[2px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-hairline)] text-[10.5px] font-semibold text-[var(--text-primary)] transition cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border-hairline)] text-[10.5px] font-semibold text-[var(--text-primary)] transition cursor-pointer"
         >
           <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>{pulseError ? 'Thử lại' : 'Làm mới'}</span>

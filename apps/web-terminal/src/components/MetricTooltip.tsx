@@ -152,7 +152,7 @@ export const MetricTooltip: React.FC<MetricTooltipProps> = ({
           e.stopPropagation()
           setIsOpen((prev) => !prev)
         }}
-        className="text-[var(--text-muted)] hover:text-[var(--accent-tangerine)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-[3px] cursor-pointer"
+        className="text-[var(--text-muted)] hover:text-[var(--accent-tangerine)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-tangerine)] min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-[6px] cursor-pointer"
       >
         <HelpCircle className="w-3.5 h-3.5 inline opacity-85 hover:opacity-100" aria-hidden="true" />
       </button>
@@ -161,7 +161,7 @@ export const MetricTooltip: React.FC<MetricTooltipProps> = ({
         <div
           id={tooltipId}
           role="tooltip"
-          className={`absolute z-50 w-72 p-3 bg-white dark:bg-[var(--bg-surface)] border border-slate-200 dark:border-[var(--border-hairline)] rounded-[2px] shadow-2xl text-left pointer-events-auto transition-all duration-150 ${
+          className={`absolute z-50 w-72 p-3 bg-white dark:bg-[var(--bg-surface)] border border-slate-200 dark:border-[var(--border-hairline)] rounded-[6px] shadow-2xl text-left pointer-events-auto transition-all duration-150 ${
             side === 'top'
               ? 'bottom-full mb-2 before:content-[\'\'] before:absolute before:inset-x-0 before:-bottom-2 before:h-2'
               : 'top-full mt-2 before:content-[\'\'] before:absolute before:inset-x-0 before:-top-2 before:h-2'
@@ -192,7 +192,7 @@ export const MetricTooltip: React.FC<MetricTooltipProps> = ({
           </p>
 
           {/* Guideline */}
-          <div className="flex items-start gap-1.5 text-[10px] text-slate-600 dark:text-[var(--text-secondary)] leading-snug mb-2 font-sans font-normal normal-case bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-1.5 rounded-[2px] border border-slate-100 dark:border-[var(--border-hairline)]">
+          <div className="flex items-start gap-1.5 text-[10px] text-slate-600 dark:text-[var(--text-secondary)] leading-snug mb-2 font-sans font-normal normal-case bg-slate-50 dark:bg-[var(--bg-surface-subtle)] p-1.5 rounded-[6px] border border-slate-100 dark:border-[var(--border-hairline)]">
             <Lightbulb className="w-3 h-3 text-[var(--accent-gold)] shrink-0 mt-0.5" aria-hidden="true" />
             <p>
               <strong className="text-slate-800 dark:text-[var(--text-primary)] font-semibold">Ý nghĩa:</strong> {explainer.guideline}

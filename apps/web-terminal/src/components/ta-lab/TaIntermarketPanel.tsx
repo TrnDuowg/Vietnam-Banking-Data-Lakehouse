@@ -176,7 +176,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
 
   if (isError || !data) {
     return (
-      <div className="workstation-pane rounded-[2px] p-6 text-center space-y-2">
+      <div className="workstation-pane p-6 text-center space-y-2">
         <div className="text-xs font-bold text-rose-700 dark:text-[var(--bear-coral)]">
           Không thể tải phân tích liên cổ phiếu ({timeframe})
         </div>
@@ -186,7 +186,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
         <button
           type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[2px] bg-[var(--accent-tangerine)] text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-[8px] bg-[var(--accent-tangerine)] text-white cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Thử lại
@@ -199,7 +199,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
     <div className="space-y-3">
       {/* Row 1: JdK RRG 4-Quadrant (2:1 Cockpit Ratio) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <div className="lg:col-span-8 workstation-pane rounded-[2px] p-3">
+        <div className="lg:col-span-8 workstation-pane p-3">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-[var(--border-hairline)]">
             <div
               className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]"
@@ -233,7 +233,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
         </div>
 
         {/* Quadrant Summary List */}
-        <div className="lg:col-span-4 workstation-pane rounded-[2px] p-3 flex flex-col">
+        <div className="lg:col-span-4 workstation-pane p-3 flex flex-col">
           <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] pb-2 mb-2 border-b border-[var(--border-hairline)]">
             Vị Thế 27 Ngân Hàng (Bấm để xem)
           </div>
@@ -253,7 +253,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="font-mono font-bold text-[var(--text-primary)]">{item.symbol}</span>
                     <span
-                      className="text-[10px] font-mono px-1 rounded-[2px]"
+                      className="text-[10px] font-mono px-1 rounded-[6px]"
                       style={{ color: QUADRANT_COLORS[qKey] ?? '#64748b' }}
                     >
                       {qKey}
@@ -272,7 +272,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
       {/* Row 2: Big-4 Lead-Lag Table + Pair Ratio Bollinger Spreads */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* Big-4 Lead-Lag */}
-        <div className="lg:col-span-7 workstation-pane rounded-[2px] overflow-hidden">
+        <div className="lg:col-span-7 workstation-pane overflow-hidden">
           <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] flex flex-wrap items-center justify-between gap-2">
             <div
               className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]"
@@ -287,7 +287,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
                   key={l}
                   type="button"
                   onClick={() => setLeaderFilter(l)}
-                  className={`px-2 py-0.5 rounded-[2px] font-mono cursor-pointer transition ${
+                  className={`px-2 py-0.5 rounded-[6px] font-mono cursor-pointer transition ${
                     leaderFilter === l
                       ? 'bg-[var(--accent-tangerine)] text-white font-bold'
                       : 'border border-[var(--border-hairline)] text-[var(--text-secondary)]'
@@ -346,7 +346,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
         </div>
 
         {/* Pair Spreads Mean Reversion */}
-        <div className="lg:col-span-5 workstation-pane rounded-[2px] overflow-hidden">
+        <div className="lg:col-span-5 workstation-pane overflow-hidden">
           <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
             <ArrowLeftRight className="w-4 h-4 text-emerald-600" />
             Giao Dịch Cặp Ngân Hàng (Log-Ratio Z-Score)
@@ -382,7 +382,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
                         {pair.current_zscore.toFixed(2)}
                       </td>
                       <td className="py-1.5 px-2 text-center font-mono text-[10px]">
-                        <span className="px-1.5 py-0.5 rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
+                        <span className="px-1.5 py-0.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
                           {pair.signal_direction}
                         </span>
                       </td>

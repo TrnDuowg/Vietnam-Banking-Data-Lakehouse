@@ -172,7 +172,7 @@ export const ValuationBandChart: React.FC<ValuationBandChartProps> = ({ symbol }
       widgetName="Valuation Band P/B"
       onReset={() => refetch()}
     >
-      <div className="workstation-pane rounded-[2px] p-3.5 transition-colors">
+      <div className="workstation-pane p-3.5 transition-colors">
         {/* Header Widget */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2 border-b border-slate-100 dark:border-[var(--border-hairline)]">
           <div className="min-w-0">
@@ -180,7 +180,7 @@ export const ValuationBandChart: React.FC<ValuationBandChartProps> = ({ symbol }
               <h3 className="text-xs font-bold uppercase tracking-wider font-mono text-slate-900 dark:text-[var(--text-primary)]">
                 Valuation Band P/B Lịch Sử 5 Năm
               </h3>
-              <span className="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded-[3px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-500 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)] whitespace-nowrap shrink-0">
+              <span className="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-500 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)] whitespace-nowrap shrink-0">
                 ±1σ / ±2σ Bands
               </span>
             </div>
@@ -230,7 +230,7 @@ export const ValuationBandChart: React.FC<ValuationBandChartProps> = ({ symbol }
             <button
               type="button"
               onClick={() => refetch()}
-              className="mt-2 px-3 py-1 bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] rounded-[3px] text-xs font-bold cursor-pointer"
+              className="mt-2 px-3 py-1 bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] rounded-[8px] text-xs font-bold cursor-pointer"
             >
               Thử lại
             </button>

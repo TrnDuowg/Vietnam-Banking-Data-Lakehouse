@@ -42,7 +42,7 @@ export const BulletBenchmarkWidget: React.FC<BulletBenchmarkWidgetProps> = ({
       widgetName="Bullet Benchmark"
       onReset={() => refetch()}
     >
-      <div className="workstation-pane rounded-[2px] p-3.5 transition-colors">
+      <div className="workstation-pane p-3.5 transition-colors">
         {/* Header Widget */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100 dark:border-[var(--border-hairline)]">
           <div className="min-w-0">
@@ -50,7 +50,7 @@ export const BulletBenchmarkWidget: React.FC<BulletBenchmarkWidgetProps> = ({
               <h3 className="text-xs font-bold uppercase tracking-wider font-mono text-slate-900 dark:text-[var(--text-primary)]">
                 Tứ Phân Vị Vận Hành & An Toàn Vốn (Bullet Benchmark)
               </h3>
-              <span className="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded-[3px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-500 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)] whitespace-nowrap shrink-0">
+              <span className="text-[10px] font-mono font-normal px-1.5 py-0.5 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-surface-subtle)] text-slate-500 dark:text-[var(--text-secondary)] border border-slate-200 dark:border-[var(--border-hairline)] whitespace-nowrap shrink-0">
                 27 Ngân Hàng
               </span>
             </div>
@@ -109,7 +109,7 @@ export const BulletBenchmarkWidget: React.FC<BulletBenchmarkWidgetProps> = ({
                       <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                         {val.toFixed(2)}{m.unit}
                       </span>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded-[3px] font-semibold whitespace-nowrap ${
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-[8px] font-semibold whitespace-nowrap ${
                         isTopQuartile
                           ? 'bg-emerald-500/10 dark:bg-[var(--bull-mint-soft)] text-emerald-700 dark:text-[var(--bull-mint)] border border-emerald-500/20'
                           : isOutperforming
@@ -132,7 +132,7 @@ export const BulletBenchmarkWidget: React.FC<BulletBenchmarkWidgetProps> = ({
                   </div>
 
                   {/* Bullet Bar Graphic */}
-                  <div className="relative h-4 rounded-[2px] bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden flex">
+                  <div className="relative h-4 rounded-[8px] bg-slate-100 dark:bg-[var(--bg-canvas)] overflow-hidden flex">
                     {/* Q1 zone */}
                     <div
                       style={{ width: `${q1Pct}%` }}
@@ -162,7 +162,7 @@ export const BulletBenchmarkWidget: React.FC<BulletBenchmarkWidgetProps> = ({
                     {/* Value Marker indicator */}
                     <div
                       style={{ left: `calc(${valPct}% - 4px)` }}
-                      className="absolute top-0.5 bottom-0.5 w-2 rounded-[2px] bg-[var(--accent-tangerine)] z-20 ring-1 ring-white dark:ring-[var(--bg-canvas)]"
+                      className="absolute top-0.5 bottom-0.5 w-2 rounded-full bg-[var(--accent-tangerine)] z-20 ring-1 ring-white dark:ring-[var(--bg-canvas)]"
                       title={`${symbol}: ${val.toFixed(2)}${m.unit}`}
                     />
                   </div>

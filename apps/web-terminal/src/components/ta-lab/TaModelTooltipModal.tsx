@@ -36,21 +36,21 @@ export const TaModelTooltipModal: React.FC<TaModelTooltipModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl workstation-pane bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-[3px] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+        className="w-full max-w-2xl workstation-pane bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="px-1.5 py-0.5 text-[10px] font-mono-tabular font-bold rounded-[2px] bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30">
+              <span className="px-1.5 py-0.5 text-[10px] font-mono-tabular font-bold rounded-[6px] bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30">
                 {model.school_code} • {model.school_name_vi}
               </span>
               <span className="text-[10px] font-mono-tabular text-[var(--text-muted)]">
                 {model.model_id}
               </span>
               {badge && (
-                <span className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] ${badge.className}`}>
+                <span className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[6px] ${badge.className}`}>
                   {badge.labelVi}
                 </span>
               )}
@@ -64,7 +64,7 @@ export const TaModelTooltipModal: React.FC<TaModelTooltipModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng chi tiết mô hình"
-            className="p-1 rounded-[2px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+            className="p-1 rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -75,14 +75,14 @@ export const TaModelTooltipModal: React.FC<TaModelTooltipModalProps> = ({
           {/* Causal & Execution Metadata Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div
-              className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)]"
+              className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)]"
               title="Warmup tối thiểu trước khi bắt đầu tính tín hiệu"
             >
               <div className="text-[10px] text-[var(--text-muted)] uppercase">Số nến khởi động</div>
               <div className="font-mono-tabular font-bold text-sm">{model.warmup_bars} nến</div>
             </div>
             <div
-              className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)]"
+              className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)]"
               title="Đảm bảo nhân quả (Causal — Zero Lookahead Bias)"
             >
               <div className="text-[10px] text-[var(--text-muted)] uppercase">Kiểm tra nhân quả</div>
@@ -92,7 +92,7 @@ export const TaModelTooltipModal: React.FC<TaModelTooltipModalProps> = ({
               </div>
             </div>
             <div
-              className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)]"
+              className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)]"
               title={model.requires_cross_stock ? 'Cross-Stock (tính trên 27 mã ngân hàng)' : 'Single-Asset (tính riêng từng mã)'}
             >
               <div className="text-[10px] text-[var(--text-muted)] uppercase">Phạm vi dữ liệu</div>
@@ -100,7 +100,7 @@ export const TaModelTooltipModal: React.FC<TaModelTooltipModalProps> = ({
                 {model.requires_cross_stock ? 'Toàn ngành (27 mã)' : 'Từng mã riêng'}
               </div>
             </div>
-            <div className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)]">
+            <div className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)]">
               <div className="text-[10px] text-[var(--text-muted)] uppercase">Nhóm tín hiệu</div>
               <div className="font-mono font-bold text-xs mt-0.5">{model.category}</div>
             </div>
@@ -108,7 +108,7 @@ export const TaModelTooltipModal: React.FC<TaModelTooltipModalProps> = ({
 
           {/* Live Scorecard Snapshot if selected from table */}
           {scoreRow && (
-            <div className="p-3 rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
+            <div className="p-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
                 Kết quả kiểm định thực nghiệm ({scoreRow.symbol} • {scoreRow.timeframe} • H={scoreRow.horizon} • {scoreRow.regime})
               </div>
@@ -149,7 +149,7 @@ export const TaModelTooltipModal: React.FC<TaModelTooltipModalProps> = ({
               <Code2 className="w-3.5 h-3.5 text-[var(--accent-tangerine)]" />
               Công thức toán học hộp trắng (Whitebox Formula)
             </div>
-            <pre className="p-2.5 rounded-[2px] border border-[var(--border-hairline)] bg-slate-950 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap break-words">
+            <pre className="p-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-slate-950 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap break-words">
               {model.formula_summary}
             </pre>
           </div>
@@ -164,7 +164,7 @@ export const TaModelTooltipModal: React.FC<TaModelTooltipModalProps> = ({
           </div>
 
           {/* Pitfalls Warning */}
-          <div className="p-2.5 rounded-[2px] border border-amber-500/35 bg-amber-500/10">
+          <div className="p-2.5 rounded-[6px] border border-amber-500/35 bg-amber-500/10">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-[var(--warn-amber)] mb-1">
               <AlertTriangle className="w-3.5 h-3.5" />
               Cạm bẫy & Giới hạn thị trường Việt Nam (Pitfalls)

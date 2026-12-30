@@ -201,7 +201,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
     <div className="space-y-3">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* Left: AST Sandbox Form (2:1 Ratio -> 5 cols + 7 cols) */}
-        <form onSubmit={handleRun} className="lg:col-span-5 workstation-pane rounded-[2px] p-3 space-y-3">
+        <form onSubmit={handleRun} className="lg:col-span-5 workstation-pane p-3 space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border-hairline)]">
             <div
               className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]"
@@ -234,7 +234,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
                       setGridText(p.gridJson)
                       setParseError(null)
                     }}
-                    className={`px-2 py-1 text-[11px] rounded-[2px] border cursor-pointer transition ${
+                    className={`px-2 py-1 text-[11px] rounded-[6px] border cursor-pointer transition ${
                       isSelected
                         ? 'border-[var(--accent-tangerine)] bg-[var(--accent-tangerine-soft)] text-[var(--accent-tangerine)] font-semibold'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] hover:border-[var(--accent-tangerine)]'
@@ -246,7 +246,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
               })}
             </div>
             {activePreset && (
-              <div className="mt-2 p-2 rounded-[2px] bg-[var(--bg-surface-subtle)] text-[11px] space-y-0.5">
+              <div className="mt-2 p-2 rounded-[6px] bg-[var(--bg-surface-subtle)] text-[11px] space-y-0.5">
                 <div className="text-[var(--text-primary)]">{activePreset.descriptionVi}</div>
                 <div className="text-[10px] font-mono text-[var(--text-muted)]">
                   Tham số: {activePreset.paramHintVi}
@@ -264,7 +264,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
               rows={3}
               value={formulaExpr}
               onChange={(e) => setFormulaExpr(e.target.value)}
-              className="w-full p-2 font-mono text-xs rounded-[2px] border border-[var(--border-hairline)] bg-slate-950 text-emerald-300 focus:outline-none focus:border-[var(--accent-tangerine)]"
+              className="w-full p-2 font-mono text-xs rounded-[6px] border border-[var(--border-hairline)] bg-slate-950 text-emerald-300 focus:outline-none focus:border-[var(--accent-tangerine)]"
             />
           </div>
 
@@ -288,7 +288,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
               rows={4}
               value={gridText}
               onChange={(e) => setGridText(e.target.value)}
-              className="w-full p-2 font-mono text-xs rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-tangerine)]"
+              className="w-full p-2 font-mono text-xs rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-tangerine)]"
             />
           </div>
 
@@ -301,7 +301,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
                 id="ast-horizon"
                 value={localHorizon}
                 onChange={(e) => setLocalHorizon(Number(e.target.value))}
-                className="w-full px-2 py-1.5 text-xs font-mono rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+                className="w-full px-2 py-1.5 text-xs font-mono rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
               >
                 {TA_HORIZONS.map((h) => (
                   <option key={h} value={h}>
@@ -322,7 +322,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
                 step={5}
                 value={costBps}
                 onChange={(e) => setCostBps(Number(e.target.value))}
-                className="w-full px-2 py-1.5 text-xs font-mono-tabular rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+                className="w-full px-2 py-1.5 text-xs font-mono-tabular rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
               />
             </div>
           </div>
@@ -330,7 +330,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
           {(parseError || serverError) && (
             <div
               role="alert"
-              className="p-2.5 rounded-[2px] border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-[var(--bear-coral)] text-xs flex items-start gap-2"
+              className="p-2.5 rounded-[6px] border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-[var(--bear-coral)] text-xs flex items-start gap-2"
             >
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{parseError || serverError}</span>
@@ -341,7 +341,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
             type="submit"
             disabled={evaluateMutation.isPending}
             title="Chạy backtest lịch sử và kiểm định Hansen SPA, CSCV PBO chống khớp quá mức"
-            className="w-full py-2 px-3 rounded-[2px] bg-[var(--accent-tangerine)] text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer disabled:opacity-50"
+            className="w-full py-2 px-3 rounded-[8px] bg-[var(--accent-tangerine)] text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer disabled:opacity-50"
           >
             <Play className="w-3.5 h-3.5" />
             {evaluateMutation.isPending
@@ -351,7 +351,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
         </form>
 
         {/* Right: Results Card & Grid Table */}
-        <div className="lg:col-span-7 workstation-pane rounded-[2px] p-3 flex flex-col">
+        <div className="lg:col-span-7 workstation-pane p-3 flex flex-col">
           {!result ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6 space-y-2">
               <Terminal className="w-8 h-8 text-[var(--accent-tangerine)] opacity-75" />
@@ -377,7 +377,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
                   </div>
                 </div>
                 {verdictStyle && (
-                  <span className={`px-2 py-1 text-xs font-mono font-bold rounded-[2px] ${verdictStyle.className}`}>
+                  <span className={`px-2 py-1 text-xs font-mono font-bold rounded-[6px] ${verdictStyle.className}`}>
                     {verdictStyle.labelVi} ({result.verdict})
                   </span>
                 )}
@@ -385,34 +385,34 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
 
               {/* Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 font-mono-tabular text-right">
-                <div className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-left">
+                <div className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-left">
                   <div className="text-[10px] text-[var(--text-muted)]">Số Lệnh</div>
                   <div className="text-sm font-bold">{result.n_trades}</div>
                 </div>
-                <div className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
+                <div className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
                   <div className="text-[10px] text-[var(--text-muted)]">WinRate</div>
                   <div className="text-sm font-bold">{formatPct(result.win_rate)}</div>
                 </div>
-                <div className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
+                <div className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
                   <div className="text-[10px] text-[var(--text-muted)]">Kỳ Vọng</div>
                   <div className="text-sm font-bold">{formatSignedBps(result.expectancy_bps)} bps</div>
                 </div>
-                <div className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
+                <div className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
                   <div className="text-[10px] text-[var(--text-muted)]">Sharpe</div>
                   <div className="text-sm font-bold">{result.sharpe_annualized.toFixed(2)}</div>
                 </div>
-                <div className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
+                <div className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
                   <div className="text-[10px] text-[var(--text-muted)]">Hansen SPA</div>
                   <div className="text-sm font-bold">{formatPValue(result.spa_p_value)}</div>
                 </div>
-                <div className="p-2 rounded-[2px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
+                <div className="p-2 rounded-[6px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)]">
                   <div className="text-[10px] text-[var(--text-muted)]">CSCV PBO</div>
                   <div className="text-sm font-bold">{formatPct(result.cscv_pbo, 0)}</div>
                 </div>
               </div>
 
               {/* Grid Breakdown Table */}
-              <div className="max-h-[260px] overflow-auto border border-[var(--border-hairline)] rounded-[2px]">
+              <div className="max-h-[260px] overflow-auto border border-[var(--border-hairline)] rounded-[6px]">
                 <table className="w-full text-xs border-collapse">
                   <thead className="sticky top-0 bg-[var(--bg-surface-subtle)] border-b border-[var(--border-hairline)] text-[10px] uppercase text-[var(--text-muted)]">
                     <tr>
@@ -453,7 +453,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
       {runCards.length > 0 && (
         <div
           data-testid="ta-studio-run-cards"
-          className="workstation-pane rounded-[2px] p-3 space-y-2.5"
+          className="workstation-pane p-3 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">
             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
@@ -463,7 +463,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
             <button
               type="button"
               onClick={() => setRunCards([])}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded-[2px] text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-[var(--bear-coral)] cursor-pointer transition"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded-[6px] text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-[var(--bear-coral)] cursor-pointer transition"
             >
               <Trash2 className="w-3 h-3" />
               Xóa lịch sử
@@ -476,7 +476,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
               return (
                 <div
                   key={card.id}
-                  className="p-2.5 rounded-[2px] bg-[var(--bg-surface-subtle)] flex flex-col justify-between gap-2"
+                  className="p-2.5 rounded-[6px] bg-[var(--bg-surface-subtle)] flex flex-col justify-between gap-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -494,7 +494,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
                         {card.formulaExpr}
                       </div>
                     </div>
-                    <span className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[2px] shrink-0 ${cardVerdict.className}`}>
+                    <span className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-[6px] shrink-0 ${cardVerdict.className}`}>
                       {cardVerdict.labelVi}
                     </span>
                   </div>
@@ -528,7 +528,7 @@ export const TaFormulaStudioPanel: React.FC<TaFormulaStudioPanelProps> = ({
                         setCostBps(card.costBps)
                         setParseError(null)
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-sans font-semibold rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)] cursor-pointer transition"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-sans font-semibold rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)] cursor-pointer transition"
                     >
                       <RotateCcw className="w-3 h-3" />
                       Nạp lại

@@ -36,23 +36,23 @@ export const NewsBreakingTicker: React.FC<NewsBreakingTickerProps> = ({ onSelect
     >
       {/* Left: Breaking Tag & Active Article */}
       <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
-        <div className="flex items-center gap-1.5 shrink-0 px-2 py-0.5 rounded-[2px] bg-rose-500/15 border border-rose-500/35 text-rose-700 dark:text-[var(--bear-coral)] font-bold tracking-wider text-[11px]">
+        <div className="flex items-center gap-1.5 shrink-0 px-2 py-0.5 rounded-[6px] bg-rose-500/15 border border-rose-500/35 text-rose-700 dark:text-[var(--bear-coral)] font-bold tracking-wider text-[11px]">
           <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-[1px] bg-rose-400 opacity-75" />
-            <span className="relative inline-flex rounded-[1px] h-2 w-2 bg-[var(--bear-coral)]" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-[6px] bg-rose-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--bear-coral)]" />
           </span>
           <span>MỚI NHẤT</span>
         </div>
 
         {isLoading ? (
-          <div className="h-4 w-72 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] animate-pulse rounded-[2px]" />
+          <div className="h-4 w-72 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] animate-pulse rounded-[6px]" />
         ) : activeArticle ? (
           <div className="flex items-center gap-2 min-w-0 truncate">
             <span className="text-slate-500 dark:text-[var(--text-secondary)] shrink-0 flex items-center gap-1 font-semibold font-mono-tabular">
               <Clock className="w-3 h-3 text-[var(--text-muted)]" />
               {activeArticle.publish_time_str}
             </span>
-            <span className="px-1.5 py-0.2 rounded-[2px] bg-[var(--accent-tangerine-soft)] text-orange-700 dark:text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30 shrink-0 font-bold text-[10px]">
+            <span className="px-1.5 py-0.2 rounded-[6px] bg-[var(--accent-tangerine-soft)] text-orange-700 dark:text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/30 shrink-0 font-bold text-[10px]">
               {activeArticle.symbol}
             </span>
             <button
@@ -78,7 +78,7 @@ export const NewsBreakingTicker: React.FC<NewsBreakingTickerProps> = ({ onSelect
               key={idx}
               onClick={() => setCurrentIndex(idx)}
               aria-label={`Tin ${idx + 1} trên ${items.length}`}
-              className={`h-1.5 rounded-[1px] transition-all cursor-pointer ${
+              className={`h-1.5 rounded-full transition-all cursor-pointer ${
                 idx === currentIndex
                   ? 'w-4 bg-[var(--accent-tangerine)]'
                   : 'w-1.5 bg-slate-300 dark:bg-[var(--bg-hover)] hover:bg-slate-400 dark:hover:bg-[var(--text-muted)]'

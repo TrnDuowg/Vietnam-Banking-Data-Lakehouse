@@ -567,10 +567,10 @@ export const BankCommandPalette: React.FC<BankCommandPaletteProps> = ({
           height: 440px;
           display: flex;
           flex-direction: column;
-          border-radius: 2px;
+          border-radius: 12px;
           background: var(--ux-surface);
           box-shadow: 0 0 0 1px var(--ux-line), 0 20px 40px -12px var(--ux-shadow-strong);
-          clip-path: inset(0 0 0 0 round 2px);
+          clip-path: inset(0 0 0 0 round 12px);
           transition: clip-path .22s var(--ux-ease), box-shadow .18s;
           z-index: 80;
         }
@@ -597,7 +597,7 @@ export const BankCommandPalette: React.FC<BankCommandPaletteProps> = ({
         .u046.is-closed .u046-pal {
           width: 100%;
           height: 32px;
-          clip-path: inset(0 0 calc(100% - 32px) 0 round 2px);
+          clip-path: inset(0 0 calc(100% - 32px) 0 round 8px);
           box-shadow: 0 0 0 1px var(--ux-line-2);
           transition: clip-path .18s var(--ux-ease), box-shadow .18s;
         }
@@ -639,7 +639,7 @@ export const BankCommandPalette: React.FC<BankCommandPaletteProps> = ({
           align-items: center;
           min-height: 22px;
           padding: 0 5px;
-          border-radius: 3px;
+          border-radius: 6px;
           background: var(--ux-surface-2);
           box-shadow: inset 0 -1px 0 var(--ux-line-2);
           font-size: 9.5px;
@@ -670,7 +670,7 @@ export const BankCommandPalette: React.FC<BankCommandPaletteProps> = ({
           right: 6px;
           top: 0;
           height: 46px;
-          border-radius: 2px;
+          border-radius: 8px;
           background: var(--ux-accent-soft);
           box-shadow: inset 3px 0 0 var(--ux-accent);
           transform: translateY(var(--y, 0));
@@ -699,7 +699,7 @@ export const BankCommandPalette: React.FC<BankCommandPaletteProps> = ({
           gap: 10px;
           height: 46px;
           padding: 0 10px;
-          border-radius: 2px;
+          border-radius: 8px;
           font-size: 12.5px;
           font-weight: 600;
           color: var(--ux-ink-2);
@@ -713,7 +713,7 @@ export const BankCommandPalette: React.FC<BankCommandPaletteProps> = ({
           width: 24px;
           height: 24px;
           flex: none;
-          border-radius: 3px;
+          border-radius: 6px;
           display: grid;
           place-items: center;
           color: #ffffff;

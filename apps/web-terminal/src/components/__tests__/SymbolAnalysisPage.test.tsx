@@ -204,7 +204,7 @@ describe('SymbolAnalysisPage - Empty State & Selection Deck', () => {
     expect(screen.getByText(/TS:\s*880\.0K Tỷ/i)).toBeInTheDocument()
 
     // Real Session Volume Flow widget
-    expect(screen.getByText(/Dòng tiền phiên gần đây/i)).toBeInTheDocument()
+    expect(screen.getByText(/Dòng tiền gần đây/i)).toBeInTheDocument()
   })
 
   it('hiển thị Chưa công bố thay vì bịa đặt và Việt hóa ý kiến kiểm toán UNQUALIFIED trên Tab 3', async () => {

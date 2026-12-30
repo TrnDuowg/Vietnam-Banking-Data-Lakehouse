@@ -56,7 +56,7 @@ export const NewsMlBadge: React.FC<NewsMlBadgeProps> = ({
   return (
     <span
       title={`Mô hình TF-IDF + Ridge (${carTxt}${noiseTxt}${topicTxt})`}
-      className={`inline-flex items-center gap-1 rounded-[2px] border font-mono-tabular font-semibold ${
+      className={`inline-flex items-center gap-1 rounded-[6px] border font-mono-tabular font-semibold ${
         compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'
       } ${colorClass}`}
     >

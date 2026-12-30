@@ -21,15 +21,15 @@ export const MoversWidget: React.FC<Props> = ({
   tiled = false,
 }) => {
   const [activeTab, setActiveTab] = useState<'gainers' | 'losers' | 'volume'>('gainers')
-  const shellClass = tiled ? 'bg-[var(--bg-surface)]' : 'workstation-pane rounded-[2px]'
+  const shellClass = tiled ? 'bg-[var(--bg-surface)]' : 'workstation-pane'
 
   if (loading || !movers) {
     return (
       <div className={`${shellClass} p-2.5 animate-pulse`}>
-        <div className="h-4 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] rounded-[2px] w-2/3 mb-2.5" />
+        <div className="h-4 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] rounded-full w-2/3 mb-2.5" />
         <div className="space-y-1.5">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-9 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] rounded-[2px]" />
+            <div key={i} className="h-9 bg-slate-100 dark:bg-[var(--bg-surface-subtle)] rounded-[8px]" />
           ))}
         </div>
       </div>
@@ -59,12 +59,12 @@ export const MoversWidget: React.FC<Props> = ({
             </span>
           </div>
 
-          <div className="flex bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[2px] border border-slate-200 dark:border-[var(--border-hairline)] text-[10px]">
+          <div className="flex bg-slate-100 dark:bg-[var(--bg-surface-subtle)] p-0.5 rounded-[8px] border border-slate-200 dark:border-[var(--border-hairline)] text-[10px]">
             <button
               type="button"
               aria-pressed={activeTab === 'gainers'}
               onClick={() => setActiveTab('gainers')}
-              className={`px-1.5 py-0.5 min-h-[24px] rounded-[3px] transition cursor-pointer ${
+              className={`px-1.5 py-0.5 min-h-[24px] rounded-[8px] transition cursor-pointer ${
                 activeTab === 'gainers'
                   ? 'bg-[var(--bull-mint)] text-white dark:text-[#090d11] font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -76,7 +76,7 @@ export const MoversWidget: React.FC<Props> = ({
               type="button"
               aria-pressed={activeTab === 'losers'}
               onClick={() => setActiveTab('losers')}
-              className={`px-1.5 py-0.5 min-h-[24px] rounded-[3px] transition cursor-pointer ${
+              className={`px-1.5 py-0.5 min-h-[24px] rounded-[8px] transition cursor-pointer ${
                 activeTab === 'losers'
                   ? 'bg-[var(--bear-coral)] text-white dark:text-[#090d11] font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -88,7 +88,7 @@ export const MoversWidget: React.FC<Props> = ({
               type="button"
               aria-pressed={activeTab === 'volume'}
               onClick={() => setActiveTab('volume')}
-              className={`px-1.5 py-0.5 min-h-[24px] rounded-[3px] transition cursor-pointer ${
+              className={`px-1.5 py-0.5 min-h-[24px] rounded-[8px] transition cursor-pointer ${
                 activeTab === 'volume'
                   ? 'bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-bold'
                   : 'text-slate-600 dark:text-[var(--text-secondary)] hover:text-slate-900 dark:hover:text-[var(--text-primary)]'
@@ -114,7 +114,7 @@ export const MoversWidget: React.FC<Props> = ({
                   key={item.symbol}
                   type="button"
                   onClick={() => onSelectSymbol?.(item.symbol)}
-                  className="w-full text-left flex items-center justify-between px-2 py-1.5 rounded-[2px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] border border-slate-200/70 dark:border-[var(--border-hairline)] transition cursor-pointer group"
+                  className="w-full text-left flex items-center justify-between px-2 py-1.5 rounded-[8px] bg-slate-50 dark:bg-[var(--bg-surface-subtle)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] border border-slate-200/70 dark:border-[var(--border-hairline)] transition cursor-pointer group"
                 >
                   <div className="min-w-0 pr-1">
                     <div className="flex items-center gap-1.5">
@@ -131,7 +131,7 @@ export const MoversWidget: React.FC<Props> = ({
                   </div>
 
                   <span
-                    className={`text-[11px] font-semibold font-mono-tabular inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] border shrink-0 ${
+                    className={`text-[11px] font-semibold font-mono-tabular inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[6px] border shrink-0 ${
                       isGainer
                         ? 'text-emerald-700 dark:text-[var(--bull-mint)] bg-emerald-50 dark:bg-[var(--bull-mint-soft)] border-emerald-200 dark:border-[var(--bull-mint)]/30'
                         : isLoser
