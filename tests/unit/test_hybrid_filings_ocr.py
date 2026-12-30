@@ -9,7 +9,7 @@ Verifies:
 
 import re
 import pytest
-from apps.data_pipelines.cli_09_hybrid_filings_ocr import (
+from apps.data_pipelines.cli_07_extract_filings_ocr import (
     query_unprocessed_candidates,
 )
 from src.layer2_silver_curation.filings_ocr.gemini_vision_extractor import (
@@ -49,6 +49,6 @@ def test_query_unprocessed_candidates_threshold():
 
 
 def test_cli_naming_pattern():
-    """Verify cli_09_hybrid_filings_ocr.py conforms to the architecture naming standard."""
-    fname = "cli_09_hybrid_filings_ocr.py"
+    """Verify cli_07_extract_filings_ocr.py conforms to the architecture naming standard."""
+    fname = "cli_07_extract_filings_ocr.py"
     assert re.match(r"^cli_\d{2}_[a-z0-9_]+\.py$", fname)

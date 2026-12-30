@@ -49,7 +49,7 @@
 ### 🔵 C3.1: Ngăn chặn Tuyệt đối Phình to Git & Lệnh Cấm Dữ Liệu Ảo (Zero Git Bloat & Zero-Synthetic Policy)
 * **Quy tắc Vàng (Supreme Invariant):**
   * **0% Synthetic Data:** Nghiêm cấm tuyệt đối sử dụng các hàm toán học giả lập (`math.sin`, `math.cos`, `random`, `Faker`) để tự sinh dữ liệu nến giá, tin tức, chỉ số vĩ mô hay số liệu BCTC trong `src/` và `apps/`. Toàn bộ dữ liệu của 27 ngân hàng phải là dữ liệu thật 100% thu thập từ HOSE/HNX/UPCOM, SBV, WorldBank và BCTC gốc.
-  * **Kiểm toán Pháp y 12 Tiêu chí:** Bắt buộc duy trì kết quả **0 vi phạm** khi chạy kiểm toán toàn diện `apps/data_pipelines/cli_05_forensic_lakehouse_audit.py`.
+  * **Kiểm toán Pháp y 12 Tiêu chí:** Bắt buộc duy trì kết quả **0 vi phạm** khi chạy kiểm toán toàn diện `apps/data_pipelines/cli_13_forensic_lakehouse_audit.py`.
   * **Zero Git Bloat:** Toàn bộ dữ liệu vật lý được lưu tách biệt tại `storage/` (5 vùng Medallion Parquet nén ZSTD). Nghiêm cấm commit file Parquet, file PDF BCTC gốc, hoặc log checkpoint vào Git repository.
   * **Zero Plaintext Secrets:** Cấm commit file `.env` chứa mật khẩu thật lên Git. Sử dụng dynamic cryptographic token fallback cho API auth.
 

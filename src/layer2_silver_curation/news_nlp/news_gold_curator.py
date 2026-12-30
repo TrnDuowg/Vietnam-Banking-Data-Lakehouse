@@ -1,18 +1,10 @@
-"""CLI 07: Curate and Segregate News Signals for Gold Analytical Layer.
+"""Shared Gold news curation and quarantine anti-leakage engine.
 
-Delegates all noise filtering and 6-topic MDM classification to the single shared core
-`src.layer2_silver_curation.news_nlp.news_rules` (parity with `cli_21`).
+Delegates noise filtering and 6-topic MDM classification to `news_rules.py`.
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import duckdb
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
 
 from config.paths import (
     DUCKDB_LAKEHOUSE_PATH,
@@ -30,7 +22,8 @@ GOLD_NEWS_PQ = GOLD_FACTS_DIR / "gold_fact_news_signals.parquet"
 
 
 def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
-    print("[*] Starting News Signals Curation Pipeline (CLI 07 - unified news_rules)...")
+    """Curate news signals from Silver Parquet into Gold Fact & Quarantine with anti-join purge."""
+    print("[*] Starting News Signals Curation Pipeline (unified news_rules)...")
     con = duckdb.connect()
     q_cnt = 0
     gold_cnt = 0
@@ -136,7 +129,6 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
     con.execute(prep_sql)
 
     try:
-        # Apply single-source-of-truth Python rules from `news_rules.py`
         candidates_df = con.execute("SELECT * FROM raw_unified_news").fetchdf()
         classified_df = classify_news_dataframe(candidates_df)
         classified_df["is_noise"] = classified_df["noise_reason"].notna().astype(int)
@@ -146,7 +138,6 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
         con.execute("CREATE OR REPLACE TEMP TABLE categorized_news AS SELECT * FROM categorized_news_df")
         print(f"[+] Classified {len(classified_df):,} candidate rows using unified news_rules.py")
 
-        # Export Quarantined News Articles (11-column schema aligned with cli_03)
         esc_sqlite = str(SQLITE_OPERATIONAL_PATH).replace("\\", "/")
         has_sqlite = SQLITE_OPERATIONAL_PATH.exists()
         if has_sqlite:
@@ -217,7 +208,6 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
         q_cnt = con.execute(f"SELECT count(*) FROM read_parquet('{QUARANTINE_NEWS_PQ.as_posix()}')").fetchone()[0]
         print(f"[+] Quarantined noise articles: {q_cnt} rows saved to {QUARANTINE_NEWS_PQ.name}")
 
-        # Purge quarantined articles from Silver Enriched & Ticker Mentions (Zero Quarantine Leakage)
         for pq_path in (SILVER_ENRICHED_PQ, SILVER_MENTIONS_PQ):
             tmp_pq = pq_path.with_suffix(".clean.parquet")
             con.execute(
@@ -233,7 +223,6 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
             )
             tmp_pq.replace(pq_path)
 
-        # Export Gold Fact News Signals (Strict Anti-Join with Quarantine)
         gold_export_sql = f"""
         COPY (
             WITH deduped AS (
@@ -315,7 +304,3 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
         "gold.fact_news_signals": int(gold_cnt),
         "quarantine.news_articles": int(q_cnt),
     }
-
-
-if __name__ == "__main__":
-    run_news_curation()

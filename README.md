@@ -65,7 +65,7 @@ Tầng lưu trữ Lakehouse tách riêng khỏi mã nguồn để repo gọn nh�
 flowchart TB
     Sources["Nguồn công khai: Entrade, VNDirect, SSI, CafeF, VnExpress, VnEconomy, Vietcombank JSON, Wichart, Yahoo Finance"]
     Sources --> Batch["Pipeline local & Airflow DAGs"]
-    Sources --> Daily["VM daily sync (cli_21 + systemd timer)"]
+    Sources --> Daily["VM daily sync (cli_15 + systemd timer)"]
     Batch --> Lakehouse["Parquet ZSTD & DuckDB (mdm, bronze, silver, quarantine, gold)"]
     Daily --> ServingDB["DuckDB serving đã materialize"]
     Lakehouse --> ServingDB
@@ -74,7 +74,7 @@ flowchart TB
     Daily --> Mon["Prometheus + Grafana (:9090/:3000) & Telegram"]
 ```
 
-Khi chạy production, frontend `apps/web-terminal` đặt trên Vercel, còn backend FastAPI chạy đọc-only trên một máy ảo Azure Ubuntu cùng Caddy (HTTPS) và Fail2Ban. Mỗi ngày vào 02:00 sáng giờ Việt Nam, `da2-daily-sync.timer` gọi `apps/data_pipelines/cli_21_vm_daily_incremental_sync.py` trên bản sao staging để cập nhật lịch giao dịch, giá `1D`/`1H`/`15m` (gộp lại `1W`), chỉ số thị trường, dòng tiền khối ngoại và tự doanh, tin tức, tỷ giá Vietcombank, lãi suất liên ngân hàng và bảng `gold.fact_bank_features`. Bản mới chỉ được hoán đổi vào thư mục serving khi vượt qua kiểm tra toàn vẹn, và tự quay lại bản cũ nếu healthcheck thất bại. Các sự kiện đồng bộ, cảnh báo tài nguyên và chặn IP được gửi về nhóm Telegram theo từng chủ đề.
+Khi chạy production, frontend `apps/web-terminal` đặt trên Vercel, còn backend FastAPI chạy đọc-only trên một máy ảo Azure Ubuntu cùng Caddy (HTTPS) và Fail2Ban. Mỗi ngày vào 02:00 sáng giờ Việt Nam, `da2-daily-sync.timer` gọi `apps/data_pipelines/cli_15_vm_daily_incremental_sync.py` trên bản sao staging để cập nhật lịch giao dịch, giá `1D`/`1H`/`15m` (gộp lại `1W`), chỉ số thị trường, dòng tiền khối ngoại và tự doanh, tin tức, tỷ giá Vietcombank, lãi suất liên ngân hàng và bảng `gold.fact_bank_features`. Bản mới chỉ được hoán đổi vào thư mục serving khi vượt qua kiểm tra toàn vẹn, và tự quay lại bản cũ nếu healthcheck thất bại. Các sự kiện đồng bộ, cảnh báo tài nguyên và chặn IP được gửi về nhóm Telegram theo từng chủ đề.
 
 ## Các cổng dịch vụ local
 

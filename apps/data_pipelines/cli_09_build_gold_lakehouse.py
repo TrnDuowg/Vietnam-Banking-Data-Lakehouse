@@ -33,7 +33,7 @@ from config.paths import (
     ensure_lakehouse_directories,
 )
 from src.layer3_gold_analytics.iceberg_time_travel import LakehouseTimeTravelManager
-from apps.data_pipelines.cli_07_curate_gold_news_signals import (
+from src.layer2_silver_curation.news_nlp.news_gold_curator import (
     GOLD_NEWS_PQ,
     QUARANTINE_NEWS_PQ,
     SILVER_ENRICHED_PQ,

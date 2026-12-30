@@ -188,7 +188,7 @@ def _normalize_bar_units(df_raw: pd.DataFrame, exchange_map: Dict[str, str], tim
     df["_ingested_at"] = _now_iso()
     df["_source"] = "ENTRADE_API"
     df["_source_url"] = "https://services.entrade.com.vn/chart-api/v2/ohlcs/stock"
-    df["_pipeline_version"] = "cli_21_v2"
+    df["_pipeline_version"] = "cli_15_v2"
     df["_payload_hash"] = [
         hashlib.md5(f"{s}|{tf}|{ts}|{c}|{v}".encode("utf-8")).hexdigest()
         for s, tf, ts, c, v in zip(df["symbol"], df["timeframe"], df["timestamp"], df["close"], df["volume"])

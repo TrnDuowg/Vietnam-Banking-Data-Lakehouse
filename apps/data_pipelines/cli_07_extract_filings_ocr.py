@@ -1,4 +1,4 @@
-"""CLI 09: Hybrid Tiered Filings OCR Dispatcher (SPEC-OCR-009).
+"""CLI 07: Unified Filings OCR Extractor (SPEC-OCR-009).
 
 Kiến trúc phân tầng bóc tách tài liệu lai (Hybrid Tiered OCR):
 1. Tầng CPU cục bộ (Fast-Path / Zero-Cost): Xử lý tệp mỏng (<= 10 trang) qua PyMuPDF + RapidOCR ONNX.
@@ -242,8 +242,8 @@ def run_gemini_vision_curator(
 
 def sync_lakehouse_duckdb() -> None:
     """Đồng bộ dữ liệu bóc tách mới vào DuckDB Silver và Gold Parquet."""
-    from apps.data_pipelines.cli_03_silver_curate_all import run_stage3a_silver_and_quarantine
-    from apps.data_pipelines.cli_04_gold_build_and_sync import run_stage3b_gold_build_and_sync
+    from apps.data_pipelines.cli_05_curate_silver_all import run_stage3a_silver_and_quarantine
+    from apps.data_pipelines.cli_09_build_gold_lakehouse import run_stage3b_gold_build_and_sync
 
     logger.info("[Sync] Đồng bộ dữ liệu Silver Parquet & Views...")
     run_stage3a_silver_and_quarantine()
@@ -254,12 +254,13 @@ def sync_lakehouse_duckdb() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="CLI 09: Hybrid Tiered Filings OCR Dispatcher (CPU RapidOCR + Cloud Gemini Vision)"
+        description="CLI 07: Unified Filings OCR Extractor (CPU RapidOCR + Cloud Gemini Vision)"
     )
     parser.add_argument(
-        "--mode",
-        choices=["all", "cpu_only", "gemini_only"],
-        default="all",
+        "--tier",
+        dest="mode",
+        choices=["auto", "cpu", "gemini", "all", "cpu_only", "gemini_only"],
+        default="auto",
         help="Chế độ xử lý: 'all' (cả hai), 'cpu_only' (chỉ tệp nhỏ qua CPU), 'gemini_only' (chỉ tệp dày qua Gemini).",
     )
     parser.add_argument(
@@ -322,7 +323,24 @@ def main() -> None:
         help="Quét lại cả các tệp có trạng thái FAILED trước đó.",
     )
 
+    parser.add_argument("--status-only", action="store_true", help="Chỉ in thống kê tệp tồn đọng, không chạy bóc tách.")
+    parser.add_argument("--delay", type=float, default=3.5, help="Khoảng nghỉ giữa các request Gemini (giây).")
+    parser.add_argument("--backoff-503", type=float, default=None, help="Backoff cơ sở khi gặp 503 (giây).")
+    parser.add_argument("--max-retries", type=int, default=None, help="Số lần thử lại tối đa cho mỗi tệp Gemini.")
+    parser.add_argument("--no-telegram", action="store_true", help="Tắt thông báo tiến độ qua Telegram.")
+    parser.add_argument("--skip-duckdb", action="store_true", help="Bỏ qua bước đồng bộ DuckDB sau bóc tách.")
+    parser.add_argument("--min-pages", type=int, default=None, help="Alias cho --threshold-pages + 1 khi chạy tier gemini.")
+    parser.add_argument("--limit", type=int, default=None, help="Alias cho --limit-thick khi chạy tier gemini.")
     args = parser.parse_args()
+
+    tier_map = {"auto": "all", "cpu": "cpu_only", "gemini": "gemini_only"}
+    args.mode = tier_map.get(args.mode, args.mode)
+    if args.min_pages is not None:
+        args.threshold_pages = max(1, args.min_pages - 1)
+    if args.limit is not None and args.limit_thick is None:
+        args.limit_thick = args.limit
+    if args.skip_duckdb:
+        args.sync_duckdb = False
 
     # Cưỡng chế tối đa 2 CPU workers, cho phép tới 8 Gemini workers theo pool API keys
     cpu_workers = min(max(1, args.cpu_workers), 2)
@@ -342,6 +360,16 @@ def main() -> None:
         limit_thick=args.limit_thick,
         retry_failed=args.retry_failed,
     )
+
+    if args.status_only:
+        logger.info(
+            "[STATUS ONLY] Tồn đọng: %d tệp nhỏ (<= %d trang), %d tệp dày (>= %d trang).",
+            len(small_cands),
+            args.threshold_pages,
+            len(thick_cands),
+            args.threshold_pages + 1,
+        )
+        return
 
     logger.info(
         "Tìm thấy %d tệp nhỏ (<= %d trang) và %d tệp dày (>= %d trang) tồn đọng.",
@@ -380,6 +408,45 @@ def main() -> None:
     if args.sync_duckdb:
         sync_lakehouse_duckdb()
 
+
+
+def run_gemini_deep_curator(
+    *,
+    symbol: str | None = None,
+    min_pages: int = 11,
+    limit: int | None = None,
+    model_name: str = "gemini-3.6-flash",
+    delay: float = 3.5,
+    timeout_sec: float = 180.0,
+    workers: int = 2,
+    retry_failed: bool = False,
+    backoff_503: float | None = None,
+    max_retries: int | None = None,
+    sync_duckdb: bool = True,
+    enable_telegram: bool = True,
+) -> dict:
+    """Run GeminiDeepCurator batch curation for deep scan PDFs (>= min_pages)."""
+    b503 = backoff_503 if backoff_503 is not None else (120.0 if retry_failed else 30.0)
+    retries = max_retries if max_retries is not None else (5 if retry_failed else 4)
+    curator = GeminiDeepCurator(
+        model_name=model_name,
+        rate_limit_delay_sec=delay,
+        enable_telegram=enable_telegram,
+        backoff_503_base=b503,
+        max_retries=retries,
+        num_workers=workers,
+        request_timeout_sec=timeout_sec,
+    )
+    return curator.run_curation_batch(
+        symbol=symbol,
+        min_pages=min_pages,
+        limit=limit,
+        auto_sync_duckdb=sync_duckdb,
+        failed_only=retry_failed,
+        backoff_503_base=b503,
+        max_retries=retries,
+        num_workers=workers,
+    )
 
 if __name__ == "__main__":
     main()

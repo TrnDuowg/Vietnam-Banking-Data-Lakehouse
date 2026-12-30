@@ -300,14 +300,14 @@ def test_duckdb_deduplication_safe_with_null_checksum(mock_dbs):
 
 
 def test_cli_07_quarantine_sql_matches_sqlite_silver_quarantine_news_schema():
-    """Case 8 (feat-004): Verify cli_07_curate_gold_news_signals.py does not reference non-existent `source_domain` on `sqlite_db.silver_quarantine_news`."""
+    """Case 8 (feat-004): Verify news_gold_curator.py does not reference non-existent `source_domain` on `sqlite_db.silver_quarantine_news`."""
     from pathlib import Path
     import duckdb
     from config.paths import PROJECT_ROOT, SQLITE_OPERATIONAL_PATH
 
-    cli_07_source = (PROJECT_ROOT / "apps" / "data_pipelines" / "cli_07_curate_gold_news_signals.py").read_text(
-        encoding="utf-8"
-    )
+    cli_07_source = (
+        PROJECT_ROOT / "src" / "layer2_silver_curation" / "news_nlp" / "news_gold_curator.py"
+    ).read_text(encoding="utf-8")
     # Extract the SQLite branch of quarantine_export_sql and verify it executes against actual SQLite schema
     assert "FROM sqlite_db.silver_quarantine_news" in cli_07_source
     sqlite_branch = cli_07_source.split("UNION ALL")[-1].split("FROM sqlite_db.silver_quarantine_news")[0]
@@ -331,10 +331,10 @@ def test_cli_07_quarantine_sql_matches_sqlite_silver_quarantine_news_schema():
 def test_cli_02_connect_bronze_engine_fallback_on_duckdb_lock():
     """Case 9 (feat-005): Verify cli_02 falls back to in-memory DuckDB with `mdm.*` views when banking_lakehouse.duckdb is locked."""
     import duckdb
-    from apps.data_pipelines import cli_02_bronze_ingest_and_stamp as cli_02
+    from apps.data_pipelines import cli_02_ingest_bronze_core as cli_02
 
     assert hasattr(cli_02, "_connect_bronze_engine"), (
-        "cli_02_bronze_ingest_and_stamp must define _connect_bronze_engine() for lock resilience"
+        "cli_02_ingest_bronze_core must define _connect_bronze_engine() for lock resilience"
     )
 
     real_connect = duckdb.connect
@@ -344,7 +344,7 @@ def test_cli_02_connect_bronze_engine_fallback_on_duckdb_lock():
             raise duckdb.IOException("IO Error: Cannot open file banking_lakehouse.duckdb: Permission denied")
         return real_connect(":memory:", *args, **kwargs)
 
-    with patch("apps.data_pipelines.cli_02_bronze_ingest_and_stamp.duckdb.connect", side_effect=locked_connect):
+    with patch("apps.data_pipelines.cli_02_ingest_bronze_core.duckdb.connect", side_effect=locked_connect):
         dconn, is_in_memory_fallback = cli_02._connect_bronze_engine()
         try:
             assert is_in_memory_fallback is True

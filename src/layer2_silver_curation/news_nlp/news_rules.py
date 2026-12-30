@@ -1,7 +1,7 @@
 """Unified banking news filtering, normalization, ticker tagging, and MDM topic rules.
 
-Single source of truth shared by `cli_07_curate_gold_news_signals.py` and
-`cli_21_vm_daily_incremental_sync.py`. Reuses `BANK_METADATA_REGISTRY` from
+Single source of truth shared by `cli_06_curate_domain_signals.py` and
+`cli_15_vm_daily_incremental_sync.py`. Reuses `BANK_METADATA_REGISTRY` from
 `ticker_matcher.py` and preserves zero-pyspark runtime compatibility.
 """
 from __future__ import annotations

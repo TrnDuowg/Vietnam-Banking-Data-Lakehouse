@@ -13,8 +13,8 @@ __all__ = ["run_stage3b_gold_build_and_sync"]
 def __getattr__(name: str):
     if name == "run_stage3b_gold_build_and_sync":
         try:
-            from apps.data_pipelines.cli_04_gold_build_and_sync import run_stage3b_gold_build_and_sync
+            from apps.data_pipelines.cli_09_build_gold_lakehouse import run_stage3b_gold_build_and_sync
         except ImportError:
-            from pipelines_cli.cli_04_gold_build_and_sync import run_stage3b_gold_build_and_sync
+            from pipelines_cli.cli_09_build_gold_lakehouse import run_stage3b_gold_build_and_sync
         return run_stage3b_gold_build_and_sync
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

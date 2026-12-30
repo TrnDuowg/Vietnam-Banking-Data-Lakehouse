@@ -108,12 +108,12 @@ cleanup_staging() {
 }
 trap cleanup_staging EXIT
 
-# 3. Execute cli_21 inside ephemeral memory-capped container
+# 3. Execute cli_15 inside ephemeral memory-capped container
 if ! docker run --rm \
     --memory=1536m --memory-swap=2048m --cpus=1.5 \
     -v "${STAGING_DIR}:/data" \
     -v "${LOG_DIR}:/logs" \
-    -v /opt/da2/repo/apps/data_pipelines/cli_21_vm_daily_incremental_sync.py:/app/apps/data_pipelines/cli_21_vm_daily_incremental_sync.py:ro \
+    -v /opt/da2/repo/apps/data_pipelines/cli_15_vm_daily_incremental_sync.py:/app/apps/data_pipelines/cli_15_vm_daily_incremental_sync.py:ro \
     -v /opt/da2/repo/src/layer1_bronze_ingestion/market_collector.py:/app/src/layer1_bronze_ingestion/market_collector.py:ro \
     -v /opt/da2/repo/src/layer1_bronze_ingestion/investor_flow_collector.py:/app/src/layer1_bronze_ingestion/investor_flow_collector.py:ro \
     -v /opt/da2/repo/src/layer1_bronze_ingestion/news_collector.py:/app/src/layer1_bronze_ingestion/news_collector.py:ro \
@@ -122,12 +122,12 @@ if ! docker run --rm \
     -e PYTHONPATH=/app \
     --entrypoint python \
     da2-api:latest \
-    apps/data_pipelines/cli_21_vm_daily_incremental_sync.py \
+    apps/data_pipelines/cli_15_vm_daily_incremental_sync.py \
         --data-root /data \
         --materialize-duckdb \
         --summary-json /logs/last_sync_summary.json; then
-    echo "[ERROR] cli_21 exited non-zero; keeping live data untouched."
-    alert_error "🚨 SYNC THẤT BẠI" "cli_21 lỗi khi chạy. Dữ liệu live vẫn an toàn. Kiểm tra: journalctl -u da2-daily-sync.service -n 50"
+    echo "[ERROR] cli_15 exited non-zero; keeping live data untouched."
+    alert_error "🚨 SYNC THẤT BẠI" "cli_15 lỗi khi chạy. Dữ liệu live vẫn an toàn. Kiểm tra: journalctl -u da2-daily-sync.service -n 50"
     exit 1
 fi
 

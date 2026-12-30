@@ -183,7 +183,7 @@ def curate_silver_macro_from_bronze(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Curate `silver_macro_daily_aligned` strictly from `bronze.macro_indicators` via Point-in-Time ASOF join.
 
-    Single source of truth shared by `cli_08_macro_curate_and_sync.py` and downstream runners.
+    Single source of truth shared by `cli_06_curate_domain_signals.py` and downstream runners.
     """
     from datetime import datetime, timezone
 

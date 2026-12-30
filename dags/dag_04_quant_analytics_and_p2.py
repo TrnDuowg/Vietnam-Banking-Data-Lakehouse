@@ -58,46 +58,52 @@ if DAG is not None:
 
         sync_p2_flow_ownership_indices = BashOperator(
             task_id="sync_p2_flow_ownership_indices",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_15_sync_realtime_and_p2.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_03_ingest_domain_feeds.py --source p2",
+        )
+
+        ingest_macro_yield_curve = BashOperator(
+            task_id="ingest_macro_yield_curve",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_03_ingest_domain_feeds.py --source macro",
         )
 
         curate_macro_yield_curve = BashOperator(
             task_id="curate_macro_yield_curve",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_08_macro_curate_and_sync.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_06_curate_domain_signals.py --domain macro",
         )
 
         sync_gold_features = BashOperator(
             task_id="sync_gold_features",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_04_gold_build_and_sync.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_09_build_gold_lakehouse.py",
         )
 
         run_event_study_cmis = BashOperator(
             task_id="run_event_study_cmis",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_13_event_study_cmis.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_10_run_news_nlp_models.py --task event-study",
         )
 
         calibrate_news_ml = BashOperator(
             task_id="calibrate_news_ml",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_16_news_ml_calibration.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_10_run_news_nlp_models.py --task ml-calibration",
         )
 
         run_ta_exhaustive_lab = BashOperator(
             task_id="run_ta_exhaustive_lab",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_14_ta_exhaustive_verification.py --boot 200",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_11_run_quant_ta_and_forecast.py --task ta-verify --boot 200",
         )
 
         run_walkforward_forecast = BashOperator(
             task_id="run_walkforward_forecast",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_22_time_series_forecast.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_11_run_quant_ta_and_forecast.py --task forecast",
         )
 
         run_forensic_audit = BashOperator(
             task_id="run_forensic_audit",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_05_forensic_lakehouse_audit.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_13_forensic_lakehouse_audit.py",
         )
 
         (
             sync_p2_flow_ownership_indices
+            >> ingest_macro_yield_curve
             >> curate_macro_yield_curve
             >> sync_gold_features
             >> run_event_study_cmis

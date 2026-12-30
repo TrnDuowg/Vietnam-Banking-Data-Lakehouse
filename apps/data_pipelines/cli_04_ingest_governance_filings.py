@@ -1,6 +1,5 @@
-"""CLI Stage 17: Thu thập đầy đủ Dữ liệu Ban Lãnh Đạo (27 NH), Cổ đông (kèm Code), Bù PDF BCQT 2024–2026 & CBTT >= 1%.
+"""CLI 04: Thu thập đầy đủ Dữ liệu Ban Lãnh Đạo (27 NH), Cổ đông (kèm Code), Bù PDF BCQT 2024–2026 & CBTT >= 1%.
 
-@spec F:/DA2/dac-ta-ky-thuat/SPEC_24_GOVERNANCE_OWNERSHIP_DATA_COVERAGE_SPEC.md
 100% Real Exogenous APIs & Filings (Zero-Synthetic Policy).
 """
 

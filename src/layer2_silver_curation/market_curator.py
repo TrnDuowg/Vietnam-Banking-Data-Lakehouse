@@ -184,7 +184,7 @@ def get_daily_price_limit_pct(exchange: str) -> float:
 def resample_weekly_from_daily(df_daily):
     """Resample 1W OHLCV bars from 1D bars using Monday 15:00:00 convention.
 
-    Single source of truth shared by `cli_21_vm_daily_incremental_sync.py` and market curators.
+    Single source of truth shared by `cli_15_vm_daily_incremental_sync.py` and market curators.
     """
     import hashlib
     from datetime import datetime, timezone

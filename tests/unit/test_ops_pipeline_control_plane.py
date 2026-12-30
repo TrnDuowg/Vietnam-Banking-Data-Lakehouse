@@ -83,7 +83,7 @@ def test_execution_status_and_11_jobs_registry():
     assert body["airflow_status"]["status"] in ("ONLINE", "OFFLINE", "AUTH_REQUIRED", "DEGRADED")
     assert isinstance(body["writer_busy"], bool)
     assert isinstance(body["jobs"], list)
-    assert len(body["jobs"]) == 11
+    assert len(body["jobs"]) == 12
 
     job_ids = {j["job_id"] for j in body["jobs"]}
     expected_ids = {
@@ -92,6 +92,7 @@ def test_execution_status_and_11_jobs_registry():
         "job_gold_build_sync",
         "job_news_crawler",
         "job_macro_ingestion",
+        "job_macro_curate",
         "job_pdf_processor",
         "job_financial_extractor",
         "job_ta_verification_lab",
@@ -363,11 +364,11 @@ def test_quarantine_macro_and_sla_11_tables_and_lineage_spec19_22():
     assert isinstance(q_macro.json()["total"], int)
     assert q_macro.json()["total"] >= 0
 
-    # 2. Telemetry exposes 11 jobs + quarantine_counts dict (not fake HEALTHY/now_str)
+    # 2. Telemetry exposes 12 jobs (macro split into ingest + curate) + quarantine_counts dict
     telem = client.get("/api/ops/pipeline/telemetry", headers=_auth_header("ROLE_VIEWER"))
     assert telem.status_code == 200
     tb = telem.json()
-    assert len(tb["jobs"]) == 11
+    assert len(tb["jobs"]) == 12
     assert set(tb["quarantine_counts"].keys()) >= {"market", "news", "financial", "filings", "macro"}
     assert isinstance(tb["quarantine_counts"]["macro"], int)
     assert tb["quarantine_counts"]["macro"] >= 0

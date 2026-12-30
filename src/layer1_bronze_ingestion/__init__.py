@@ -12,8 +12,8 @@ __all__ = ["run_stage2_bronze_stamp"]
 def __getattr__(name: str):
     if name == "run_stage2_bronze_stamp":
         try:
-            from apps.data_pipelines.cli_02_bronze_ingest_and_stamp import run_stage2_bronze_stamp
+            from apps.data_pipelines.cli_02_ingest_bronze_core import run_stage2_bronze_stamp
         except ImportError:
-            from pipelines_cli.cli_02_bronze_ingest_and_stamp import run_stage2_bronze_stamp
+            from pipelines_cli.cli_02_ingest_bronze_core import run_stage2_bronze_stamp
         return run_stage2_bronze_stamp
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

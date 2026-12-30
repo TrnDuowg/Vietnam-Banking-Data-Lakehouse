@@ -1,6 +1,5 @@
-"""CLI Stage 18: Bóc tách toàn bộ kho PDF Báo cáo Tình hình Quản trị (2010–2026) & Chuẩn hóa Cổ đông >= 1%.
+"""CLI 08: Bóc tách toàn bộ kho PDF Báo cáo Tình hình Quản trị (2010–2026) & Chuẩn hóa Cổ đông >= 1%.
 
-@spec F:/DA2/dac-ta-ky-thuat/SPEC_24_GOVERNANCE_OWNERSHIP_DATA_COVERAGE_SPEC.md
 - Chạy song song an toàn với GeminiKeyPool tách pool cho từng worker + Checkpoint JSONL lũy đẳng (--resume).
 - Cách ly tệp sai công ty (TBC/STG) và quy chế nội bộ sang quarantine_ir_filings.parquet.
 - Xuất Parquet Silver & Gold + cập nhật View DuckDB.
@@ -45,33 +44,13 @@ from config.paths import (
     SILVER_SHAREHOLDERS_1PCT_PARQUET,
     ensure_lakehouse_directories,
 )
+from src.layer2_silver_curation.filings_ocr.bcqt_slice_cache import _load_slice_cache, load_slice_cache
 from src.layer2_silver_curation.filings_ocr.gemini_vision_extractor import GeminiKeyPool
 from src.layer2_silver_curation.governance_appendix_extractor import BANK_ISSUER_ALIASES, GovernanceAppendixExtractor
 from src.layer2_silver_curation.shareholder_1pct_extractor import Shareholder1PctExtractor, fetch_article_full_text
 
 CHECKPOINT_JSONL = CATALOG_CHECKPOINTS_DIR / "governance_appendix_extraction_checkpoint.jsonl"
 SLICE_CACHE_JSONL = CATALOG_CHECKPOINTS_DIR / "governance_appendix_slices.jsonl"
-
-
-def _load_slice_cache(slice_path: Path, exclude_file_ids: Set[str]) -> Dict[tuple[str, str], Dict[str, Any]]:
-    cache: Dict[tuple[str, str], Dict[str, Any]] = {}
-    if not slice_path.exists():
-        return cache
-    with open(slice_path, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                rec = json.loads(line)
-                fid = str(rec.get("file_id") or "")
-                lbl = str(rec.get("label") or "")
-                res = rec.get("res")
-                if fid and lbl and isinstance(res, dict) and fid not in exclude_file_ids:
-                    cache[(fid, lbl)] = res
-            except Exception:
-                continue
-    return cache
 
 
 def _load_target_governance_pdfs(gold_filings_pq: Path, bronze_meta_pq: Path) -> pd.DataFrame:

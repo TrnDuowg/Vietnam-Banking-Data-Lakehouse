@@ -373,7 +373,7 @@ def test_slice_cache_resumes_partial_multi_slice_pdf(tmp_path: Path):
     assert cache_file.exists() and len(shared_cache) == 1
 
     # Resume with second extractor reading same cache file -> slice 1 is skipped, only slice 2 runs!
-    from apps.data_pipelines.cli_18_extract_bcqt_appendices import _load_slice_cache
+    from src.layer2_silver_curation.filings_ocr.bcqt_slice_cache import _load_slice_cache
 
     loaded = _load_slice_cache(cache_file, set())
     ext2 = GovernanceAppendixExtractor(

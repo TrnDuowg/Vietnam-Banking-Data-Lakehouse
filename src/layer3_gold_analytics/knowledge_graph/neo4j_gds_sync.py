@@ -12,7 +12,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 import pandas as pd
 
-from apps.data_pipelines.cli_19_build_governance_knowledge_graph import (
+from src.layer3_gold_analytics.knowledge_graph.kg_storage import (
     _write_parquet_atomic,
     register_kg_duckdb_views,
 )

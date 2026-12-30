@@ -116,34 +116,39 @@ if DAG is not None:
 
         bronze_ingest = BashOperator(
             task_id="bronze_ingest_market_bars",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_02_bronze_ingest_and_stamp.py --auto-fetch --target-date {{{{ ds }}}}",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_02_ingest_bronze_core.py --auto-fetch --target-date {{{{ ds }}}}",
+        )
+
+        macro_ingest = BashOperator(
+            task_id="bronze_ingest_macro_feeds",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_03_ingest_domain_feeds.py --source macro",
         )
 
         silver_curate = BashOperator(
             task_id="silver_clean_and_curate",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_03_silver_curate_all.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_05_curate_silver_all.py",
         )
 
-        macro_sync = BashOperator(
-            task_id="macro_curate_and_sync",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_08_macro_curate_and_sync.py",
+        macro_curate = BashOperator(
+            task_id="macro_curate_signals",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_06_curate_domain_signals.py --domain macro",
         )
 
         pre_gold_dq_gate = BashOperator(
             task_id="pre_gold_wap_dq_gate",
             bash_command=(
-                f"python {PROJECT_DIR}/apps/data_pipelines/cli_05_forensic_lakehouse_audit.py --skip-ast"
+                f"python {PROJECT_DIR}/apps/data_pipelines/cli_13_forensic_lakehouse_audit.py --skip-ast"
             ),
         )
 
         gold_build = BashOperator(
             task_id="gold_build_and_sync",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_04_gold_build_and_sync.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_09_build_gold_lakehouse.py",
         )
 
         forensic_audit = BashOperator(
             task_id="forensic_lakehouse_audit",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_05_forensic_lakehouse_audit.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_13_forensic_lakehouse_audit.py",
         )
 
-        check_trading_calendar >> bronze_ingest >> silver_curate >> macro_sync >> pre_gold_dq_gate >> gold_build >> forensic_audit
+        check_trading_calendar >> bronze_ingest >> macro_ingest >> silver_curate >> macro_curate >> pre_gold_dq_gate >> gold_build >> forensic_audit

@@ -198,7 +198,7 @@ def test_wichart_interbank_parser_and_snapshot(temp_dirs, monkeypatch):
 
 def test_worldbank_credit_to_gdp_is_not_mislabeled_as_credit_growth_ytd(temp_dirs, monkeypatch):
     """FS.AST.PRVT.GD.ZS (% of GDP) must map to CREDIT_TO_GDP_PCT (PERCENT_GDP), never CREDIT_GROWTH_YTD."""
-    from apps.data_pipelines.cli_08_macro_curate_and_sync import curate_silver_macro_from_bronze
+    from src.layer2_silver_curation.macro_curator import curate_silver_macro_from_bronze
 
     landing_dir, bronze_dir = temp_dirs
     collector = MacroCollector(landing_dir=landing_dir, bronze_dir=bronze_dir)

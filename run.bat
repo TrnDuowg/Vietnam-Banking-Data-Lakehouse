@@ -121,36 +121,36 @@ python apps/data_pipelines/cli_01_init_banking_mdm.py
 exit /b %errorlevel%
 
 :bronze_stamp
-python apps/data_pipelines/cli_02_bronze_ingest_and_stamp.py
+python apps/data_pipelines/cli_02_ingest_bronze_core.py
 exit /b %errorlevel%
 
 :silver_curate
-python apps/data_pipelines/cli_03_silver_curate_all.py
+python apps/data_pipelines/cli_05_curate_silver_all.py
 exit /b %errorlevel%
 
 :gold_build
-python apps/data_pipelines/cli_04_gold_build_and_sync.py
+python apps/data_pipelines/cli_09_build_gold_lakehouse.py
 exit /b %errorlevel%
 
 :news_curate
-python apps/data_pipelines/cli_07_curate_gold_news_signals.py
+python apps/data_pipelines/cli_06_curate_domain_signals.py --domain news
 exit /b %errorlevel%
 
 :macro_sync
-python apps/data_pipelines/cli_08_macro_curate_and_sync.py
+python apps/data_pipelines/cli_03_ingest_domain_feeds.py --source macro && python apps/data_pipelines/cli_06_curate_domain_signals.py --domain macro
 exit /b %errorlevel%
 
 :event_study
-echo [*] Dang chay Econometric Event Study Engine (CLI 13)...
-python apps/data_pipelines/cli_13_event_study_cmis.py
+echo [*] Dang chay Econometric Event Study Engine (CLI 10)...
+python apps/data_pipelines/cli_10_run_news_nlp_models.py --task event-study
 exit /b %errorlevel%
 
 :audit
-python apps/data_pipelines/cli_05_forensic_lakehouse_audit.py
+python apps/data_pipelines/cli_13_forensic_lakehouse_audit.py
 exit /b %errorlevel%
 
 :query_sql
-python apps/data_pipelines/cli_06_query_lakehouse_sql.py "SELECT * FROM gold.fact_camels_ratios WHERE symbol='VCB' LIMIT 5"
+python apps/data_pipelines/cli_14_query_lakehouse_sql.py "SELECT * FROM gold.fact_camels_ratios WHERE symbol='VCB' LIMIT 5"
 exit /b %errorlevel%
 
 :test

@@ -57,12 +57,12 @@ if DAG is not None:
 
         curate_news_signals = BashOperator(
             task_id="curate_gold_news_signals",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_07_curate_gold_news_signals.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_06_curate_domain_signals.py --domain news",
         )
 
         news_dq_gate = BashOperator(
             task_id="news_wap_dq_gate",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_05_forensic_lakehouse_audit.py --skip-ast",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_13_forensic_lakehouse_audit.py --skip-ast",
         )
 
         crawl_financial_news >> curate_news_signals >> news_dq_gate

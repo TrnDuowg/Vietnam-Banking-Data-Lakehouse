@@ -57,17 +57,17 @@ if DAG is not None:
 
         ocr_and_extract_tables = BashOperator(
             task_id="extract_ocr_financial_tables",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_11_gemini_vision_curator.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_07_extract_filings_ocr.py --tier gemini",
         )
 
         curate_camels_ratios = BashOperator(
             task_id="curate_silver_camels_ratios",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_03_silver_curate_all.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_05_curate_silver_all.py",
         )
 
         sync_gold_benchmarks = BashOperator(
             task_id="sync_gold_feature_store",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_04_gold_build_and_sync.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_09_build_gold_lakehouse.py",
         )
 
         download_ir_filings >> ocr_and_extract_tables >> curate_camels_ratios >> sync_gold_benchmarks

@@ -62,7 +62,7 @@ jobs:
       - name: AST Scan for Prohibited Synthetic Generators
         run: |
           python -c "
-          from apps.data_pipelines.cli_05_forensic_lakehouse_audit import scan_ast_for_synthetic_generators
+          from apps.data_pipelines.cli_13_forensic_lakehouse_audit import scan_ast_for_synthetic_generators
           v = scan_ast_for_synthetic_generators()
           if v:
               print(f'FAILED: Prohibited synthetic generators detected: {v}')

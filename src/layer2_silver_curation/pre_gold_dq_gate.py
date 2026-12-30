@@ -1,7 +1,7 @@
 """Blocking pre-Gold Write-Audit-Publish (WAP) Data Quality Gate.
 
-Unifies the 12 forensic checks from `cli_05_forensic_lakehouse_audit.py` and the
-serving integrity assertions from `cli_21_vm_daily_incremental_sync.py` so every
+Unifies the 12 forensic checks from `cli_13_forensic_lakehouse_audit.py` and the
+serving integrity assertions from `cli_15_vm_daily_incremental_sync.py` so every
 pipeline runner validates staging artifacts read-only BEFORE atomic swap to Gold.
 """
 from __future__ import annotations

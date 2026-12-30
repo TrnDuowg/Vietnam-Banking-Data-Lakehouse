@@ -1,4 +1,4 @@
-"""Unit tests for SPEC_26 lightweight incremental sync (`cli_21_vm_daily_incremental_sync`)."""
+"""Unit tests for lightweight incremental sync (`cli_15_vm_daily_incremental_sync`)."""
 
 from datetime import date
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from apps.data_pipelines.cli_21_vm_daily_incremental_sync import (
+from apps.data_pipelines.cli_15_vm_daily_incremental_sync import (
     _build_calendar_rows,
     resample_weekly_from_daily,
     verify_integrity,
@@ -102,7 +102,7 @@ def test_integrity_gate_passes_and_catches_regressions_and_nulls(tmp_path: Path)
 
 
 def test_strict_news_filter_blocks_leaked_pr_offtopic_and_keeps_real_banking():
-    from apps.data_pipelines.cli_21_vm_daily_incremental_sync import (
+    from apps.data_pipelines.cli_15_vm_daily_incremental_sync import (
         _detect_bank_tickers_strict,
         _infer_topic_code,
         _is_banking_relevant,
@@ -192,30 +192,34 @@ def test_strict_news_filter_blocks_leaked_pr_offtopic_and_keeps_real_banking():
     assert "HDB" in _detect_bank_tickers_strict("PG Bank muốn dừng sáp nhập vào HDBank", "", {"PGB", "HDB"})
 
 
-def test_cli_21_and_cli_07_share_single_src_core_without_importlib_hacks():
-    cli21_path = Path(__file__).resolve().parents[2] / "apps" / "data_pipelines" / "cli_21_vm_daily_incremental_sync.py"
-    cli07_path = Path(__file__).resolve().parents[2] / "apps" / "data_pipelines" / "cli_07_curate_gold_news_signals.py"
-    cli08_path = Path(__file__).resolve().parents[2] / "apps" / "data_pipelines" / "cli_08_macro_curate_and_sync.py"
+def test_cli_15_and_cli_06_share_single_src_core_without_importlib_hacks():
+    cli15_path = Path(__file__).resolve().parents[2] / "apps" / "data_pipelines" / "cli_15_vm_daily_incremental_sync.py"
+    cli06_path = Path(__file__).resolve().parents[2] / "apps" / "data_pipelines" / "cli_06_curate_domain_signals.py"
+    cli03_path = Path(__file__).resolve().parents[2] / "apps" / "data_pipelines" / "cli_03_ingest_domain_feeds.py"
+    news_curator_path = Path(__file__).resolve().parents[2] / "src" / "layer2_silver_curation" / "news_nlp" / "news_gold_curator.py"
 
-    cli21_src = cli21_path.read_text(encoding="utf-8")
-    cli07_src = cli07_path.read_text(encoding="utf-8")
-    cli08_src = cli08_path.read_text(encoding="utf-8")
+    cli15_src = cli15_path.read_text(encoding="utf-8")
+    cli06_src = cli06_path.read_text(encoding="utf-8")
+    cli03_src = cli03_path.read_text(encoding="utf-8")
+    news_curator_src = news_curator_path.read_text(encoding="utf-8")
 
-    # Zero importlib hacks or duplicated rule constants in cli_21
-    assert "_load_collector_module" not in cli21_src
-    assert "_CONSUMER_PR_RE" not in cli21_src
-    assert "_DAILY_DEPOSIT_RATE_TABLE_RE" not in cli21_src
-    assert "BANK_BRAND_ALIASES" not in cli21_src
-    assert "EXCHANGE_LIMIT_MAP" not in cli21_src
-    assert "append_bronze_parquet_idempotent" in cli21_src
-    assert "evaluate_staging_dq_gate" in cli21_src
-    assert "compute_incremental_bank_features" in cli21_src
-    assert len(cli21_src.splitlines()) < 750
+    # Zero importlib hacks or duplicated rule constants in cli_15
+    assert "_load_collector_module" not in cli15_src
+    assert "_CONSUMER_PR_RE" not in cli15_src
+    assert "_DAILY_DEPOSIT_RATE_TABLE_RE" not in cli15_src
+    assert "BANK_BRAND_ALIASES" not in cli15_src
+    assert "EXCHANGE_LIMIT_MAP" not in cli15_src
+    assert "append_bronze_parquet_idempotent" in cli15_src
+    assert "evaluate_staging_dq_gate" in cli15_src
+    assert "compute_incremental_bank_features" in cli15_src
+    assert len(cli15_src.splitlines()) < 750
 
-    # Shared core imports across cli_07 and cli_08
-    assert "from src.layer2_silver_curation.news_nlp.news_rules import" in cli07_src
-    assert "def curate_silver_macro_from_bronze" not in cli08_src
-    assert "from src.layer2_silver_curation.macro_curator import" in cli08_src
+    # Strict ingest vs curate separation and shared core imports
+    assert "from src.layer2_silver_curation.news_nlp.news_rules import" in news_curator_src
+    assert "MacroCollector" in cli03_src
+    assert "MacroCollector" not in cli06_src
+    assert "def curate_silver_macro_from_bronze" not in cli06_src
+    assert "from src.layer2_silver_curation.macro_curator import" in cli06_src
 
 
 def test_cli_21_compute_incremental_bank_features_pure_python_no_sqlite():
