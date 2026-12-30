@@ -258,23 +258,6 @@ services:
           memory: 128M
     profiles: ["serving", "prod", "all"]
 
-  web_ops:
-    build:
-      context: ../apps/web-ops
-      dockerfile: Dockerfile
-    image: da2-web-ops:latest
-    container_name: da2-web-ops
-    depends_on:
-      api_serving:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:5174:8081"
-    deploy:
-      resources:
-        limits:
-          memory: 128M
-    profiles: ["ops", "all"]
-
 volumes:
   airflow_postgres_data:
   airflow_logs:
