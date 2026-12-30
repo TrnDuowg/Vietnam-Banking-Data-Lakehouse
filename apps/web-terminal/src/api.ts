@@ -1,5 +1,4 @@
 /**
- * @spec dac-ta-ky-thuat/SPEC_13_BANKING_MEDIA_INTELLIGENCE_SEARCH_PORTAL_SPEC.md
  * API Client & Type Definitions for Decoupled Vietnam Banking Lakehouse
  * Direct connection to FastAPI Serving Engine (Port 8000 / Proxy 5173)
  * Exact 100% synchronization with schemas.py & api.py
@@ -535,28 +534,6 @@ export interface MarketBenchmarksResponse {
   metrics: Record<string, BenchmarkMetric>
 }
 
-export interface RecentSessionItem {
-  date: string
-  open: number
-  high: number
-  low: number
-  close: number
-  volume: number
-  daily_change_pct: number
-  log_return: number
-  vwap: number | null
-  bb_upper: number | null
-  bb_middle: number | null
-  bb_lower: number | null
-  volatility_20: number | null
-  data_tier: string
-}
-
-export interface RecentSessionsResponse {
-  symbol: string
-  sessions: RecentSessionItem[]
-}
-
 export interface DrawdownResponse {
   symbols: string[]
   start_date: string
@@ -588,56 +565,6 @@ export interface IncomeBreakdownItem {
 export interface IncomeBreakdownResponse {
   symbol: string
   data: IncomeBreakdownItem[]
-}
-
-export interface AssetQualityBankItem {
-  symbol: string
-  bank_name: string
-  exchange: string
-  segment: string
-  loans: number
-  deposits: number
-  loan_loss_reserve: number
-  equity: number
-  total_assets: number
-  npl: number
-  llr: number
-  ldr: number
-  equity_ratio: number
-  risk_quadrant: string
-  is_alert: boolean
-}
-
-export interface AssetQualityResponse {
-  as_of_period: string
-  total_banks: number
-  banks: AssetQualityBankItem[]
-  summary: {
-    total_loans_ty: number
-    total_deposits_ty: number
-    total_provisions_ty: number
-    avg_ldr: number
-    alert_count: number
-  }
-}
-
-export interface MonthlySentimentItem {
-  month: string
-  positive: number
-  neutral: number
-  negative: number
-  total: number
-}
-
-export interface SourceShareItem {
-  source: string
-  count: number
-  percentage: number
-}
-
-export interface NewsAnalyticsResponse {
-  monthly_sentiment: MonthlySentimentItem[]
-  source_shares: SourceShareItem[]
 }
 
 export interface MacroDailyRecord {
@@ -1186,8 +1113,6 @@ export const api = {
     fetchJson<ValuationBandResponse>(`${API_BASE}/financials/${symbol}/valuation-band`),
   getMarketBenchmarks: () =>
     fetchJson<MarketBenchmarksResponse>(`${API_BASE}/market/benchmarks`),
-  getRecentSessions: (symbol: string, limit = 10) =>
-    fetchJson<RecentSessionsResponse>(`${API_BASE}/technical/recent-sessions/${symbol}?limit=${limit}`),
   getDrawdown: (symbols: string[], startDate = '2023-01-01') =>
     fetchJson<DrawdownResponse>(
       `${API_BASE}/market/drawdown?symbols=${encodeURIComponent(symbols.join(','))}&start_date=${startDate}`
@@ -1198,8 +1123,6 @@ export const api = {
   },
   getIncomeBreakdown: (symbol: string) =>
     fetchJson<IncomeBreakdownResponse>(`${API_BASE}/financials/${symbol}/income-breakdown`),
-  getNewsAnalytics: () =>
-    fetchJson<NewsAnalyticsResponse>(`${API_BASE}/news/analytics`),
   getMacroKpis: () =>
     fetchJson<MacroKpisResponse>(`${API_BASE}/macro/kpis`),
   getMacroIndicators: (limit = 30) =>
@@ -1305,11 +1228,6 @@ export const api = {
     },
   },
 }
-
-export const fetchArticleEventStudy = api.getArticleEventStudy
-export const fetchNewsEventStudySummary = api.getNewsEventStudySummary
-export const fetchNewsTaxonomySummary = api.getNewsTaxonomySummary
-export const fetchNewsMlCalibrationSummary = api.getNewsMlCalibrationSummary
 
 export interface InvestorFlowPoint {
   symbol: string

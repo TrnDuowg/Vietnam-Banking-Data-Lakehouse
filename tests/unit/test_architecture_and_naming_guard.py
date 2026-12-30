@@ -245,7 +245,7 @@ def test_p1_six_canonical_src_packages_and_role_suffixed_modules():
     }
     actual_src_packages = {
         d.name for d in src_root.iterdir()
-        if d.is_dir() and not d.name.startswith("__")
+        if d.is_dir() and not d.name.startswith("__") and not d.name.endswith(".egg-info")
     }
     assert actual_src_packages == allowed_src_packages, (
         f"Unauthorized directories in src/: {actual_src_packages - allowed_src_packages}"

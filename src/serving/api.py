@@ -4,7 +4,7 @@ Hợp đồng kỹ thuật:
 - Decoupled RESTful Architecture cho Frontend SPA (React / TradingView Lightweight Charts).
 - 100% READ-ONLY Serving: Truy vấn Vectorized qua DuckDB OLAP Client (< 150ms) và Parquet Lakehouse.
 - Kiến trúc Modular APIRouter: Phân tách rõ ràng giữa Market, Financials, Macro, News và DataOps.
-- CORS Middleware kích hoạt cho cổng phát triển (5173, 5174, 3000) và toàn bộ nguồn gốc an toàn.
+- CORS Middleware kích hoạt cho cổng phát triển (5173, 3000) và toàn bộ nguồn gốc an toàn.
 """
 
 import os
@@ -216,8 +216,6 @@ _DEFAULT_DEV_ORIGINS = [
     "http://127.0.0.1:5173",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "http://localhost:5174",
-    "http://127.0.0.1:5174",
 ]
 _env_cors = [o.strip() for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
 _is_prod_env = os.getenv("ENVIRONMENT", "development").strip().lower() == "production"

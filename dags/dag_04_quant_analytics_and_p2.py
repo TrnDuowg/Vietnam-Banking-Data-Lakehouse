@@ -2,7 +2,7 @@
 dags/dag_04_quant_analytics_and_p2.py
 =======================================
 Apache Airflow DAG: SPEC_19..22 Quantitative Analytics, Macro, News ML & P2 Retail Parity Pipeline.
-Schedule: None (On-demand / Triggered after EOD or directly from System 2 Control Plane :5174).
+Schedule: None (On-demand / Triggered manually or via Airflow UI).
 Orchestrates: P2 Real-API Sync -> Macro Yield Curve -> Gold Build -> Event Study CMIS
               -> News ML Calibration -> TA Exhaustive Lab -> Walk-Forward Forecast -> Forensic Audit.
 """
@@ -88,7 +88,7 @@ if DAG is not None:
 
         run_walkforward_forecast = BashOperator(
             task_id="run_walkforward_forecast",
-            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_15_time_series_forecast.py",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_22_time_series_forecast.py",
         )
 
         run_forensic_audit = BashOperator(

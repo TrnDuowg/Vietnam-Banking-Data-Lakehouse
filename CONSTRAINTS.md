@@ -63,7 +63,7 @@
 
 ## 4. RÀNG BUỘC KIỂM THỬ, AN TOÀN & CHẤT LƯỢNG MÃ NGUỒN (CODE QUALITY CONSTRAINTS)
 
-* **Anti-Gaming TDD Suite:** 100% các bài test trong `tests/` (**322/322 tests**) bắt buộc phải PASS (`pytest -v tests/`).
+* **Anti-Gaming TDD Suite:** 100% các bài test trong `tests/` (**469 tests collected**) bắt buộc phải PASS (`pytest -v tests/`).
 * **Lệnh Cấm Lách Luật Kiểm Thử (No Test / Linter Suppression):**
   * Nghiêm cấm xóa, skip (`@pytest.mark.skip`, `it.skip`), hoặc comment bỏ assertion để gượng ép qua pipeline.
   * Nghiêm cấm sử dụng `# type: ignore`, `@ts-ignore`, `@ts-nocheck`, hoặc `eslint-disable`.

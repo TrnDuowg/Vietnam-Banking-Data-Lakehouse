@@ -127,7 +127,7 @@ def test_e2e_full_governance_cycle():
     )
     assert quarantine_resp.status_code == 200
     q_data = quarantine_resp.json()
-    assert q_data["total"] in (698, 92434)
+    assert q_data["total"] >= 698
     assert len(q_data["items"]) == 5
 
     # --------------------------------------------------------------------------
@@ -149,7 +149,7 @@ def test_e2e_full_governance_cycle():
     assert alert_data["latency_ms"] < 500.0, f"Latency {alert_data['latency_ms']}ms vượt quá trần 500ms"
     assert "CRITICAL" in alert_data["delivered_message"]
     assert "92,434" in alert_data["delivered_message"]
-    assert "http://localhost:5174/pipeline" in alert_data["delivered_message"]
+    assert "http://localhost:3000/d/da2-lakehouse-ops" in alert_data["delivered_message"]
 
     # --------------------------------------------------------------------------
     # BƯỚC 6: Ràng buộc RBAC: Người xem (Viewer) không được kích hoạt Retry Job

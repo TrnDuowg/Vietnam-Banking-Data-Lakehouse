@@ -1,4 +1,4 @@
-"""CLI 15: Walk-Forward Time-Series Forecasting & Adaptive Volatility Pipeline (SPEC_20).
+"""CLI 22: Walk-Forward Time-Series Forecasting & Adaptive Volatility Pipeline (SPEC_20).
 
 Reads real OHLCV bars from `gold_fact_market_bars.parquet` (1D & 1W) and Point-in-Time
 macro series from `gold_fact_macro_daily.parquet`, applies `normalize_ohlcv_unit_scale`,
@@ -44,7 +44,7 @@ def run_time_series_forecast_pipeline(
     """Compute Walk-Forward forecasts for all 27 banks and register Gold views."""
     t0 = time.perf_counter()
     print("=" * 80)
-    print("  [STAGE 3 / CLI-15] WALK-FORWARD TIME-SERIES FORECASTING ENGINE (SPEC_20)")
+    print("  [STAGE 3 / CLI-22] WALK-FORWARD TIME-SERIES FORECASTING ENGINE (SPEC_20)")
     print("=" * 80)
 
     bars_pq = str((GOLD_FACTS_DIR / "gold_fact_market_bars.parquet").resolve()).replace("'", "''")
@@ -137,7 +137,7 @@ def run_time_series_forecast_pipeline(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Walk-Forward Time-Series Forecast Pipeline (CLI-15)")
+    parser = argparse.ArgumentParser(description="Run Walk-Forward Time-Series Forecast Pipeline (CLI-22)")
     parser.add_argument("--timeframes", default=",".join(FORECAST_TIMEFRAMES))
     parser.add_argument("--horizons", default="3,5,10,20")
     args = parser.parse_args()
@@ -145,7 +145,7 @@ def main() -> None:
     tfs = tuple(x.strip() for x in args.timeframes.split(",") if x.strip())
     hzs = tuple(int(x.strip()) for x in args.horizons.split(",") if x.strip())
     summary = run_time_series_forecast_pipeline(timeframes=tfs, horizons=hzs)
-    print("[CLI 15 COMPLETE]", json.dumps(summary))
+    print("[CLI 22 COMPLETE]", json.dumps(summary))
 
 
 if __name__ == "__main__":

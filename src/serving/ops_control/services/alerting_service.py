@@ -37,7 +37,7 @@ def format_telegram_alert_message(
     error_code: str,
     quarantined_count: int,
     message: str,
-    direct_link: str = "http://localhost:5174/pipeline",
+    direct_link: str = "http://localhost:3000/d/da2-lakehouse-ops",
 ) -> str:
     """Định dạng bản tin cảnh báo khẩn cấp chuẩn HTML an toàn gửi tới Telegram."""
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -57,7 +57,7 @@ def format_telegram_alert_message(
         f"📉 <b>Quarantined Records:</b> <code>{quarantined_count:,}</code>\n"
         f"⏱ <b>Timestamp:</b> <code>{now_str}</code>\n"
         f"📝 <b>Details:</b> {safe_msg}\n"
-        f'🔗 <b>Console Link:</b> <a href="{safe_link}">http://localhost:5174/pipeline</a>\n'
+        f'🔗 <b>Console Link:</b> <a href="{safe_link}">{safe_link}</a>\n'
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     )
 
@@ -68,7 +68,7 @@ def send_telegram_alert(
     error_code: str = "GATE_OUTLIER_REJECTION",
     quarantined_count: int = 0,
     message: str = "",
-    direct_link: str = "http://localhost:5174/pipeline",
+    direct_link: str = "http://localhost:3000/d/da2-lakehouse-ops",
     bypass_throttle: bool = False,
 ) -> Tuple[str, float, Optional[str], str, bool]:
     """

@@ -34,7 +34,7 @@ Mọi commit bắt buộc phải tuân theo cú pháp:
 | `perf` | Tối ưu hóa hiệu năng | `perf(iceberg): enable z-order sorting and zstd compression` |
 | `refactor` | Tái cấu trúc code (không đổi logic) | `refactor(spark): extract common spark session factory` |
 | `docs` | Viết tài liệu, ADRs, PRD | `docs(adrs): add ADR-002 on dollar bars vs time bars` |
-| `ci` | Cấu hình scripts, pre-commit | `ci(scripts): add automated run_checks.ps1 script` |
+| `ci` | Cấu hình CI, kiểm thử | `ci(github): align CI python version with pyproject.toml` |
 
 ---
 
@@ -45,7 +45,7 @@ Trước khi merge bất kỳ thay đổi nào từ nhánh `feature/*` vào `dev
 - [ ] **Linter & Code Style:** Đã chạy `ruff check .` và không còn lỗi vi phạm style.
 - [ ] **Type Checking:** Đã kiểm tra `mypy src/` và không có lỗi kiểu dữ liệu.
 - [ ] **Unit Tests:** Đã chạy `pytest tests/unit/` và 100% test cases đều pass (xanh).
-- [ ] **Financial Audit (Doubt Check):** Nếu chạm vào module `src/features/asof_join.py`, đã chạy `tests/integration/test_asof_join_leakage.py` để đảm bảo không rò rỉ dữ liệu tương lai.
+- [ ] **Financial Audit (Doubt Check):** Nếu chạm vào module `src/layer3_gold_analytics/point_in_time_asof_join.py`, đã chạy `tests/integration/test_asof_join_leakage.py` để đảm bảo không rò rỉ dữ liệu tương lai.
 - [ ] **Secrets & Data:** Đảm bảo không vô tình commit file `.env` hoặc file dữ liệu lớn (`.parquet`, `.csv`, `.pdf`) vào Git.
 
 ---
@@ -57,7 +57,7 @@ Trước khi merge bất kỳ thay đổi nào từ nhánh `feature/*` vào `dev
 2. Viết Test trước: Tạo file test trong tests/unit/ (Red)
 3. Cài đặt Logic:   Viết code tương ứng trong src/ (Green)
 4. Tối ưu:          Refactor code cho sạch, type hints đầy đủ
-5. Chạy kiểm tra:   .\scripts\run_checks.ps1
+5. Chạy kiểm tra:   .\run.bat test
 6. Commit:          git commit -m "feat(...): ..."
 7. Merge:           Merge vào develop sau khi test pass
 ```

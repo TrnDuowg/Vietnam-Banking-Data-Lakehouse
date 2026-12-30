@@ -78,10 +78,19 @@ node_modules/
 # --- AI Index, Embedded DBs & Pipeline Logs ---
 .gitnexus/
 .antigravity/
+.agents/
 *.duckdb*
 *.sqlite*
 *.db
 ops_pipeline_logs/
+
+# --- Out-of-Repo Zones Guard (Only da2-banking-lakehouse/ may be pushed) ---
+/dac-ta-ky-thuat/
+/kien-truc/
+/thao-luan/
+/bao-cao/
+/slide-thuyet-trinh/
+/storage/
 
 # --- Testing, Linting & Coverage ---
 .pytest_cache/

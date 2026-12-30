@@ -21,10 +21,10 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.10
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.12"
           cache: "pip"
 
       - name: Install Linting Tools
@@ -44,10 +44,10 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.10
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.12"
           cache: "pip"
 
       - name: Install Core Dependencies
@@ -91,7 +91,7 @@ jobs:
 
       - name: Run Offline Unit Tests (Storage-Independent)
         run: |
-          pytest -v tests/unit/ta_verification/ tests/unit/test_dag_integrity.py tests/unit/test_asof_join.py tests/unit/test_indicators.py tests/unit/test_neo4j_gds_sync.py tests/unit/test_data_quality.py tests/unit/test_ticker_matcher.py tests/unit/test_envelope_metadata_v2.py
+          pytest -v tests/unit/ta_verification/ tests/unit/test_dag_integrity.py tests/unit/test_asof_join.py tests/unit/test_indicators.py tests/unit/test_neo4j_gds_sync.py tests/unit/test_data_quality.py tests/unit/test_ticker_matcher.py tests/unit/test_envelope_metadata_v2.py tests/unit/test_news_classification_core.py tests/unit/test_bronze_append_contract.py tests/unit/test_pre_gold_dq_gate.py tests/unit/test_export_vm_metrics.py
 
   docker-build-gate:
     name: 4. Container Build & SRE Vulnerability Gate
@@ -138,14 +138,6 @@ jobs:
           npm ci
           npx tsc -b
           npx oxlint
-          npx vitest run
-          npm run build
-
-      - name: Verify Portal 2 (web-ops)
-        working-directory: apps/web-ops
-        run: |
-          npm ci
-          npx tsc -b
           npx vitest run
           npm run build
 

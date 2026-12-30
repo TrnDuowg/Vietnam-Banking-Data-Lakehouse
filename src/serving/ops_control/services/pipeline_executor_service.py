@@ -136,8 +136,8 @@ LOCAL_JOB_REGISTRY: Dict[str, LocalJobSpec] = {
     ),
     "job_ts_forecast_walkforward": LocalJobSpec(
         job_id="job_ts_forecast_walkforward",
-        name="Walk-Forward Time-Series Forecast & ACI Fan Chart (CLI-15)",
-        script_rel_path="apps/data_pipelines/cli_15_time_series_forecast.py",
+        name="Walk-Forward Time-Series Forecast & ACI Fan Chart (CLI-22)",
+        script_rel_path="apps/data_pipelines/cli_22_time_series_forecast.py",
         layer="GOLD_QUANT_FORECAST",
         requires_duckdb_write=True,
         airflow_dag_id="dag_04_quant_analytics_and_p2",

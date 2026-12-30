@@ -55,10 +55,12 @@ def test_sla_freshness_requires_auth_and_returns_real_table_watermarks():
     }
     assert expected_tables.issubset(set(tables.keys()))
 
-    # Verify macro watermark does not leak future calendar rows ('2026-12-31')
+    # Verify macro watermark does not leak future calendar rows (e.g. '2027-05-31')
+    from datetime import date
+
     macro = tables["gold.fact_macro_daily"]
     assert macro["latest_date"] is not None
-    assert macro["latest_date"] <= "2026-11-30"
+    assert macro["latest_date"] <= date.today().isoformat()
     assert macro["covered_banks"] is None
 
     # Verify news coverage is bounded to <= 27 MDM banks

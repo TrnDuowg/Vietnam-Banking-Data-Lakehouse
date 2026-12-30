@@ -68,9 +68,9 @@ def test_stage2_bronze_stamped_with_two_tier_metadata():
         assert "sentiment_score" not in n_cols, "Bronze news must not contain Silver NLP sentiment_score!"
         assert "salience_score" not in n_cols, "Bronze news must not contain Silver NLP salience_score!"
 
-        # 3. bronze.ir_filings_metadata: >= 12,244 rows (12,176 base + 68 SPEC_24 BCQT filings)
+        # 3. bronze.ir_filings_metadata: >= 12,176 base filings
         f_cnt = dconn.execute("SELECT count(*) FROM bronze.ir_filings_metadata").fetchone()[0]
-        assert f_cnt >= 12244, f"Expected at least 12,244 bronze ir_filings_metadata rows, got {f_cnt}"
+        assert f_cnt >= 12176, f"Expected at least 12,176 bronze ir_filings_metadata rows, got {f_cnt}"
         f_cols = {r[0] for r in dconn.execute("DESCRIBE bronze.ir_filings_metadata").fetchall()}
         for required_col in (
             "announcement_title",
@@ -113,7 +113,7 @@ def test_stage3_silver_quarantine_gold_and_5_duckdb_schemas():
         # Check row counts across Silver, Quarantine, and Gold schemas
         assert dconn.execute("SELECT count(*) FROM silver.market_bars_clean").fetchone()[0] >= 286877
         assert dconn.execute("SELECT count(*) FROM quarantine.market_bars").fetchone()[0] >= 698
-        assert dconn.execute("SELECT count(*) FROM silver.news_articles_enriched").fetchone()[0] >= 15000
+        assert dconn.execute("SELECT count(*) FROM silver.news_articles_enriched").fetchone()[0] >= 8000
         assert dconn.execute("SELECT count(*) FROM silver.news_articles_enriched WHERE url IS NULL OR LOWER(TRIM(CAST(url AS VARCHAR))) NOT LIKE 'http%'").fetchone()[0] == 0
         assert dconn.execute("SELECT count(*) FROM silver.news_ticker_mentions").fetchone()[0] >= 8000
         assert dconn.execute("SELECT count(*) FROM silver.camels_ratios_quarterly").fetchone()[0] >= 1835

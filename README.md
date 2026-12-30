@@ -71,7 +71,7 @@ flowchart TB
     Lakehouse --> ServingDB
     ServingDB --> API["FastAPI (:8000) sau Caddy + Fail2Ban"]
     API --> Web["web-terminal (Vercel / :5173)"]
-    API --> Ops["web-ops (:5174)"]
+    Daily --> Mon["Prometheus + Grafana (:9090/:3000) & Telegram"]
 ```
 
 Khi chạy production, frontend `apps/web-terminal` đặt trên Vercel, còn backend FastAPI chạy đọc-only trên một máy ảo Azure Ubuntu cùng Caddy (HTTPS) và Fail2Ban. Mỗi ngày vào 02:00 sáng giờ Việt Nam, `da2-daily-sync.timer` gọi `apps/data_pipelines/cli_21_vm_daily_incremental_sync.py` trên bản sao staging để cập nhật lịch giao dịch, giá `1D`/`1H`/`15m` (gộp lại `1W`), chỉ số thị trường, dòng tiền khối ngoại và tự doanh, tin tức, tỷ giá Vietcombank, lãi suất liên ngân hàng và bảng `gold.fact_bank_features`. Bản mới chỉ được hoán đổi vào thư mục serving khi vượt qua kiểm tra toàn vẹn, và tự quay lại bản cũ nếu healthcheck thất bại. Các sự kiện đồng bộ, cảnh báo tài nguyên và chặn IP được gửi về nhóm Telegram theo từng chủ đề.
@@ -81,8 +81,7 @@ Khi chạy production, frontend `apps/web-terminal` đặt trên Vercel, còn ba
 | Dịch vụ | Địa chỉ | Chức năng |
 | :--- | :--- | :--- |
 | `web-terminal` | `http://localhost:5173` | Giao diện phân tích ngành, mã cổ phiếu, BCTC, kiểm định mô hình và tin tức |
-| `web-ops` | `http://localhost:5174` | Giao diện theo dõi chất lượng dữ liệu, cách ly và nhật ký vận hành |
-| FastAPI | `http://localhost:8000` | API phục vụ dữ liệu cho cả hai giao diện |
+| FastAPI | `http://localhost:8000` | API phục vụ dữ liệu cho `web-terminal` |
 | Apache Airflow | `http://localhost:8080` | Điều phối các DAG batch |
 | MinIO Console / S3 API | `http://localhost:9001` / `:9000` | Lưu trữ đối tượng tương thích S3 |
 | Iceberg REST Catalog | `http://localhost:8181` | Quản lý metadata bảng Apache Iceberg |
@@ -97,19 +96,16 @@ cd da2-banking-lakehouse
 .\.venv\Scripts\Activate.ps1
 
 # Khởi động hạ tầng Docker (MinIO + Iceberg)
-make up
+.\run.bat up
 
 # Chạy API serving
-make serve-api
+.\run.bat serve-api
 
 # Chạy giao diện phân tích ở terminal khác
-make serve-frontend
+.\run.bat serve-frontend
 
-# Chạy giao diện vận hành (tùy chọn)
-make serve-ops-frontend
-
-# Chạy cụm Airflow (tùy chọn)
-make airflow-up
+# Chạy cụm Airflow (tùy chọn, dùng cho local/full batch)
+.\run.bat airflow-up
 ```
 
 Chạy kiểm thử đơn vị:
@@ -123,10 +119,8 @@ python -m pytest tests/unit/test_vm_daily_incremental_sync.py -v
 ```text
 da2-banking-lakehouse/
 ├── apps/
-│   ├── analytics_notebooks/   Notebook khảo sát và thử nghiệm
-│   ├── api_serving/           Dockerfile và runner của FastAPI
+│   ├── api_serving/           Dockerfile của FastAPI
 │   ├── data_pipelines/        Các script CLI chạy pipeline Bronze/Silver/Gold và sync hàng ngày
-│   ├── web-ops/               Giao diện vận hành (React + Vite)
 │   └── web-terminal/          Giao diện phân tích (React + Vite)
 ├── config/                    Cấu hình đường dẫn Lakehouse (paths.py)
 ├── dags/                      Các DAG Apache Airflow
@@ -141,6 +135,6 @@ da2-banking-lakehouse/
 ├── tests/                     Bộ kiểm thử đơn vị và kiểm tra kiến trúc
 ├── CONSTRAINTS.md
 ├── CONTRIBUTING.md
-├── Makefile
+├── run.bat
 └── pyproject.toml
 ```

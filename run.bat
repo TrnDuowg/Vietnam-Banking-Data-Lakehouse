@@ -26,9 +26,7 @@ if /i "%~1"=="query-sql" goto :query_sql
 if /i "%~1"=="test" goto :test
 if /i "%~1"=="serve-api" goto :serve_api
 if /i "%~1"=="serve-frontend" goto :serve_frontend
-if /i "%~1"=="serve-ops" goto :serve_ops
 if /i "%~1"=="build-frontend" goto :build_frontend
-if /i "%~1"=="build-ops" goto :build_ops
 
 echo [ERROR] Lenh khong hop le: "%~1"
 goto :help
@@ -37,8 +35,8 @@ goto :help
 echo ======================================================================
 echo    DA2 BANKING DATA LAKEHOUSE - BANG DIEU KHIEN WINDOWS (RUN.BAT)
 echo ======================================================================
-echo 0. Khoi dong nhanh toan he thong (One-Click 4 Ports):
-echo    run.bat start-all      : Bat cung luc FastAPI (:8000), Terminal (:5173), Ops (:5174), Airflow (:8080)
+echo 0. Khoi dong nhanh toan he thong (One-Click 3 Ports):
+echo    run.bat start-all      : Bat cung luc FastAPI (:8000), Terminal (:5173), Airflow (:8080)
 echo    run.bat stop-all       : Dung cac dich vu va ha cum Docker Airflow
 echo.
 echo 1. Quan ly Ha tang Docker ^& Apache Airflow (:8080):
@@ -58,16 +56,14 @@ echo    run.bat gold-build     : [CLI 04] Xay dung Star Schema ^& Feature Store 
 echo    run.bat news-curate    : [CLI 07] Phan loai tin tuc ^& xuat Gold News Signals
 echo    run.bat macro-sync     : [CLI 08] Dong bo du lieu Vi mo ^& Yield Curve
 echo    run.bat event-study    : [CLI 13] Tinh toan CAR [-2, +2] ^& Kiem dinh su kien tin tuc CMIS
-echo    run.bat audit          : [CLI 05] Kiem toan toan dien 46 bang Parquet ^& 5 Schemas
+echo    run.bat audit          : [CLI 05] Kiem toan toan dien Lakehouse Parquet ^& 5 Schemas
 echo    run.bat query-sql      : [CLI 06] Truy van mau bang gold.fact_camels_ratios (VCB)
 echo.
 echo 3. Kiem thu ^& Giao dien (Portals):
 echo    run.bat test           : Chay kiem thu Pytest + TypeScript + Vitest
 echo    run.bat serve-api      : Khoi chay FastAPI Serving Engine (:8000)
 echo    run.bat serve-frontend : Khoi chay Web Terminal React 19 (:5173)
-echo    run.bat serve-ops      : Khoi chay Web Ops Console React 19 (:5174)
 echo    run.bat build-frontend : Bien dich Web Terminal
-echo    run.bat build-ops      : Bien dich Web Ops Console
 echo ======================================================================
 exit /b 0
 
@@ -76,11 +72,9 @@ echo [*] Dang khoi dong FastAPI Backend (:8000)...
 start "DA2 FastAPI :8000" cmd /k "cd /d "%~dp0" && set ENABLE_OPS_PLANE=true && python -m uvicorn src.serving.api:app --host 127.0.0.1 --port 8000"
 echo [*] Dang khoi dong Portal 1 - Quant Web Terminal (:5173)...
 start "DA2 Web Terminal :5173" cmd /k "cd /d "%~dp0apps\web-terminal" && npm run dev -- --port 5173"
-echo [*] Dang khoi dong Portal 2 - DataOps Console (:5174)...
-start "DA2 Web Ops :5174" cmd /k "cd /d "%~dp0apps\web-ops" && npm run dev -- --port 5174"
 echo [*] Dang khoi dong Apache Airflow Orchestrator (:8080)...
 docker compose -f docker/docker-compose.yml --profile orchestration up -d
-echo [+] Da kich hoat toan bo 4 he thong (:8000, :5173, :5174, :8080).
+echo [+] Da kich hoat 3 he thong (:8000, :5173, :8080). Monitoring: Grafana (:3000) / Prometheus (:9090).
 exit /b 0
 
 :stop_all
@@ -89,7 +83,6 @@ docker compose -f docker/docker-compose.yml --profile orchestration down
 echo [*] Dang dung cac tien trinh phuc vu cuc bo...
 taskkill /F /FI "WINDOWTITLE eq DA2 FastAPI*" >nul 2>&1
 taskkill /F /FI "WINDOWTITLE eq DA2 Web Terminal*" >nul 2>&1
-taskkill /F /FI "WINDOWTITLE eq DA2 Web Ops*" >nul 2>&1
 echo [+] Hoan tat.
 exit /b 0
 
@@ -176,14 +169,6 @@ exit /b %errorlevel%
 cd /d "%~dp0apps\web-terminal" && npm run dev -- --port 5173
 exit /b %errorlevel%
 
-:serve_ops
-cd /d "%~dp0apps\web-ops" && npm run dev -- --port 5174
-exit /b %errorlevel%
-
 :build_frontend
 cd /d "%~dp0apps\web-terminal" && npm run build
-exit /b %errorlevel%
-
-:build_ops
-cd /d "%~dp0apps\web-ops" && npm run build
 exit /b %errorlevel%
