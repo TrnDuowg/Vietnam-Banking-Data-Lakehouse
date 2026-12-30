@@ -65,6 +65,8 @@ BRONZE_IR_FILINGS_PDF_DIR: Path = ZONE_02_BRONZE_RAW / "ir_filings_pdf"
 BRONZE_FINANCIAL_STATEMENTS_DIR: Path = ZONE_02_BRONZE_RAW / "financial_statements"
 BRONZE_MACRO_DIR: Path = ZONE_02_BRONZE_RAW / "macro"
 BRONZE_MACRO_PARQUET: Path = BRONZE_MACRO_DIR / "bronze_macro_indicators.parquet"
+BRONZE_INVESTOR_FLOW_DIR: Path = ZONE_02_BRONZE_RAW / "investor_flow"
+BRONZE_INVESTOR_FLOW_PARQUET: Path = BRONZE_INVESTOR_FLOW_DIR / "bronze_investor_flow.parquet"
 BRONZE_OWNERSHIP_GOV_DIR: Path = ZONE_02_BRONZE_RAW / "ownership_governance"
 BRONZE_LEADERSHIP_PARQUET: Path = BRONZE_OWNERSHIP_GOV_DIR / "bronze_leadership_directory.parquet"
 BRONZE_SHAREHOLDERS_1PCT_PARQUET: Path = BRONZE_OWNERSHIP_GOV_DIR / "bronze_shareholders_1pct.parquet"
@@ -177,6 +179,7 @@ def get_all_lakehouse_directories() -> List[Path]:
         BRONZE_IR_FILINGS_PDF_DIR,
         BRONZE_FINANCIAL_STATEMENTS_DIR,
         BRONZE_MACRO_DIR,
+        BRONZE_INVESTOR_FLOW_DIR,
         ZONE_03_SILVER_CURATED,
         SILVER_VALIDATED_DIR,
         SILVER_MARKET_CLEAN_DIR,

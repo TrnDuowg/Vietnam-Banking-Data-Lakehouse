@@ -49,6 +49,83 @@ def test_classify_7_pillars(downloader):
     assert downloader.classify_document_type("Báo cáo thường niên năm 2025 (Annual Report)") == "annual_reports"
 
 
+def test_classify_document_type_no_silent_financial_reports_fallback(downloader):
+    """Không gán mặc định công văn giải trình, hợp đồng kiểm toán, link hay tài liệu lạ về financial_reports."""
+    assert downloader.classify_document_type(
+        "",
+        file_name="VCB_2025_ky-hop-dong-cung-cap-dich-vu-kiem-toan.pdf",
+    ) == "other_regulatory"
+    assert downloader.classify_document_type(
+        "",
+        file_name="VCB_2024_cbtt-duong-dan-bctc-quy-2.pdf",
+    ) == "other_regulatory"
+    assert downloader.classify_document_type(
+        "",
+        file_name="VCB_2023_giai-trinh-bien-dong-loi-nhuan.pdf",
+    ) == "other_regulatory"
+    assert downloader.classify_document_type("Tài liệu khác chưa phân loại") == "other_regulatory"
+
+
+def test_classify_document_type_prefers_pdf_sample_text_over_misleading_filename(downloader):
+    """Khi tên tệp là BCTC_ANNUAL_ nhưng nội dung PDF là Báo cáo thường niên, phân loại theo nội dung thực."""
+    assert downloader.classify_document_type(
+        "",
+        file_name="BCTC_ANNUAL_VCB_2023_CONSOLIDATED.pdf",
+        sample_text="Tiên phong dẫn lối Kiến tạo tương lai BÁO CÁO THƯỜNG NIÊN 2023",
+    ) == "annual_reports"
+
+
+def test_classify_ir_filing_category_and_derive_title():
+    """Phân tách rạch ròi BCTC kiểm toán khỏi giải trình, hợp đồng kiểm toán, link và giữ tiêu đề thật."""
+    from src.layer1_bronze_ingestion.filing_downloader import (
+        classify_ir_filing_category,
+        derive_announcement_title,
+    )
+
+    url_d2 = (
+        "https://cafef1.mediacdn.vn/download/311024/"
+        "vcb-uong-dan-va-giai-trinh-bien-dong-loi-nhuan-va-dieu-chinh-hoi-to-kiem-toan-nha-nuoc-2023-0.pdf"
+    )
+    assert classify_ir_filing_category(
+        file_name="VCB_2023_AUDITED_FINANCIAL_STATEMENTS_d2f54bc4_vcb-uong-dan-va-giai-trinh-bien-don.pdf",
+        source_url=url_d2,
+        existing_category="AUDITED_FINANCIAL_STATEMENTS",
+    ) == "FINANCIAL_EXPLANATION"
+
+    assert classify_ir_filing_category(
+        source_url="https://cafef1.mediacdn.vn/download/010125/vcb-cbtt-ky-hop-dong-kiem-toan-2025.pdf",
+        existing_category="AUDITED_FINANCIAL_STATEMENTS",
+    ) == "AUDIT_CONTRACT_NOTICE"
+
+    assert classify_ir_filing_category(
+        source_url="https://cafef1.mediacdn.vn/download/010125/vbb-cbtt-ve-viec-ky-ket-hop-dong-voi-cong-ty-tnhh-kpmg-viet-nam-thuc-hien-soat-xet-va-kiem-toan-cac-bctc-nam-2022.pdf",
+        existing_category="AUDITED_FINANCIAL_STATEMENTS",
+    ) == "AUDIT_CONTRACT_NOTICE"
+
+    assert classify_ir_filing_category(
+        source_url="https://cafef1.mediacdn.vn/download/010125/vcb-cong-bo-duong-dan-bctc-quy-2-2024.pdf",
+        existing_category="AUDITED_FINANCIAL_STATEMENTS",
+    ) == "IR_LINK_DISCLOSURE"
+
+    assert classify_ir_filing_category(
+        source_url="https://cafef1.mediacdn.vn/download/010424/bctc-hop-nhat-kiem-toan-2023.pdf",
+        existing_category="AUDITED_FINANCIAL_STATEMENTS",
+    ) == "AUDITED_FINANCIAL_STATEMENTS"
+
+    assert classify_ir_filing_category(
+        source_url="https://cafef1.mediacdn.vn/download/170424/bao-cao-thuong-nien-2023-link.pdf",
+        existing_category="ANNUAL_REPORT",
+    ) == "IR_LINK_DISCLOSURE"
+
+    title = derive_announcement_title(
+        symbol="VCB",
+        source_url=url_d2,
+        file_name="VCB_2023_AUDITED_FINANCIAL_STATEMENTS_d2f54bc4_vcb-uong-dan-va-giai-trinh-bien-don.pdf",
+    )
+    assert "AUDITED FINANCIAL STATEMENTS" not in title.upper()
+    assert "giai trinh bien dong loi nhuan" in title.lower()
+
+
 def test_validate_corrupted_fake_pdf(downloader):
     """Kiểm tra chặn đứng tệp HTML 404 hoặc file rỗng bị lưu nhầm thành đuôi .pdf (Bẫy 4)."""
     # 1. File HTML giả dạng PDF lớn hơn 10KB

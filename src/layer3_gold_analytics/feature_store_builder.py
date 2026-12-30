@@ -37,9 +37,15 @@ from src.layer2_silver_curation.financials_camels_curator import extract_quarter
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("FeatureStore")
 
-SQLITE_PATH = os.path.join(PROJECT_ROOT, "data", "_catalog_and_state", "operational_db", "banking_database.sqlite")
-DUCKDB_PATH = os.path.join(PROJECT_ROOT, "data", "banking_lakehouse.duckdb")
-GOLD_SERVING_DIR = os.path.join(PROJECT_ROOT, "data", "04_gold_analytical", "quant_feature_store")
+from config.paths import (
+    DUCKDB_LAKEHOUSE_PATH,
+    GOLD_FEATURE_STORE_DIR,
+    SQLITE_OPERATIONAL_PATH,
+)
+
+SQLITE_PATH = str(SQLITE_OPERATIONAL_PATH)
+DUCKDB_PATH = str(DUCKDB_LAKEHOUSE_PATH)
+GOLD_SERVING_DIR = str(GOLD_FEATURE_STORE_DIR)
 MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "127.0.0.1:9000")
 
 
@@ -339,6 +345,108 @@ class GoldFeatureStore:
                 logger.warning(f"Lỗi khi upload MinIO S3: {e}")
         else:
             logger.info(f"MinIO S3 ngoại tuyến tại {MINIO_ENDPOINT}. Hệ thống vận hành ở chế độ Local High-Performance Dual-Store (ADR-002).")
+
+
+def compute_incremental_bank_features(
+    existing_features_df: pd.DataFrame,
+    bars_df: pd.DataFrame,
+    macro_df: pd.DataFrame,
+    *,
+    cutoff_map: Optional[Dict[str, pd.Timestamp]] = None,
+) -> tuple[pd.DataFrame, int]:
+    """Pure vectorized incremental update for `gold.fact_bank_features` (zero SQLite dependency).
+
+    Shared by lightweight daily VM sync and full Gold feature rebuild workflows.
+    """
+    old_df = existing_features_df.copy()
+    old_len = len(old_df)
+    cols = list(old_df.columns)
+    active_cutoffs = cutoff_map or {
+        "1D": pd.Timestamp("2026-12-12"),
+        "1W": pd.Timestamp("2026-09-28"),
+        "1H": pd.Timestamp("2026-10-07"),
+        "15m": pd.Timestamp("2026-10-03"),
+    }
+
+    keep_mask = pd.Series(True, index=old_df.index)
+    old_ts = pd.to_datetime(old_df["timestamp"])
+    for tf, cut in active_cutoffs.items():
+        keep_mask &= ~((old_df["timeframe"] == tf) & (old_ts >= cut))
+    retained = old_df.loc[keep_mask].copy()
+
+    fund_cols = [
+        "year", "quarter", "equity", "total_assets", "customer_deposits", "customer_loans",
+        "loan_loss_reserve", "net_profit", "net_profit_ttm", "profit_before_tax",
+        "net_interest_income", "net_interest_income_ttm", "roe", "roa", "nim", "ldr",
+        "equity_ratio", "publish_time", "auditor_name", "audit_opinion_type", "is_big4_audited",
+    ]
+    avail_fund_cols = [c for c in fund_cols if c in old_df.columns]
+    latest_fund = old_df.sort_values("timestamp").groupby("symbol", as_index=False)[avail_fund_cols].last()
+
+    macro_latest = macro_df.sort_values("date").iloc[-1]
+    macro_map = {
+        "vn10y_yield": float(macro_latest["vn10y"]) if pd.notna(macro_latest.get("vn10y")) else None,
+        "yield_slope_10_2": float(macro_latest["yield_slope_10_2"]) if pd.notna(macro_latest.get("yield_slope_10_2")) else None,
+        "is_yield_inverted": bool(macro_latest["is_yield_inverted"]) if pd.notna(macro_latest.get("is_yield_inverted")) else False,
+        "slope_confidence": macro_latest.get("slope_confidence"),
+        "refinancing_rate": float(macro_latest["refinancing_rate"]) if pd.notna(macro_latest.get("refinancing_rate")) else None,
+        "interbank_on": float(macro_latest["interbank_on"]) if pd.notna(macro_latest.get("interbank_on")) else None,
+        "usd_vnd_central": float(macro_latest["usd_vnd_central"]) if pd.notna(macro_latest.get("usd_vnd_central")) else None,
+    }
+
+    now_tz = pd.Timestamp.now(tz="Asia/Saigon")
+    bars_work = bars_df.copy()
+    bars_work["bar_time"] = pd.to_datetime(bars_work["bar_time"])
+    new_frames: List[pd.DataFrame] = []
+
+    for tf, cut in active_cutoffs.items():
+        tf_bars = bars_work[bars_work["timeframe"] == tf].sort_values(["symbol", "bar_time"]).copy()
+        if tf_bars.empty:
+            continue
+        hist_window = tf_bars[tf_bars["bar_time"] >= (cut - pd.Timedelta(days=60))].copy()
+        if hist_window.empty:
+            continue
+        g = hist_window.groupby("symbol", group_keys=False)
+        prev_close = g["close"].shift(1)
+        ratio = hist_window["close"] / prev_close.replace(0, np.nan)
+        hist_window["log_return"] = np.where(ratio > 0, np.log(ratio), np.nan)
+        hist_window["volatility_20"] = g["log_return"].apply(lambda s: s.rolling(20, min_periods=5).std() * np.sqrt(252.0))
+        tp = (hist_window["high"] + hist_window["low"] + hist_window["close"]) / 3.0
+        hist_window["_tpv"] = tp * hist_window["volume"]
+        vol_sum = g["volume"].apply(lambda s: s.rolling(20, min_periods=1).sum()).replace(0, np.nan)
+        hist_window["vwap"] = g["_tpv"].apply(lambda s: s.rolling(20, min_periods=1).sum()) / vol_sum
+        hist_window["bb_middle"] = g["close"].apply(lambda s: s.rolling(20, min_periods=5).mean())
+        bb_std = g["close"].apply(lambda s: s.rolling(20, min_periods=5).std())
+        hist_window["bb_upper"] = hist_window["bb_middle"] + 2.0 * bb_std
+        hist_window["bb_lower"] = hist_window["bb_middle"] - 2.0 * bb_std
+        hist_window["bb_bandwidth"] = (hist_window["bb_upper"] - hist_window["bb_lower"]) / hist_window["bb_middle"].replace(0, np.nan)
+
+        recent = hist_window[hist_window["bar_time"] >= cut].drop(columns=["_tpv"]).copy()
+        if recent.empty:
+            continue
+        recent["feature_time"] = recent["bar_time"]
+        recent["timestamp"] = recent["bar_time"]
+        recent["date_id"] = pd.to_datetime(recent["date_id"]).dt.date
+        recent["news_count_7d"] = 0.0
+        recent["sentiment_score_weighted"] = None
+        recent["sentiment_confidence_avg"] = None
+        recent["_calculated_at"] = now_tz
+        for mk, mv in macro_map.items():
+            recent[mk] = mv
+        recent = recent.merge(latest_fund, on="symbol", how="left")
+        for c in cols:
+            if c not in recent.columns:
+                recent[c] = None
+        new_frames.append(recent[cols])
+
+    if not new_frames:
+        return old_df, 0
+
+    merged = pd.concat([retained] + new_frames, ignore_index=True)
+    merged["timestamp"] = pd.to_datetime(merged["timestamp"])
+    merged = merged.drop_duplicates(subset=["symbol", "timeframe", "timestamp"], keep="last")
+    merged = merged.sort_values(["symbol", "timeframe", "timestamp"]).reset_index(drop=True)
+    return merged, len(merged) - old_len
 
 
 def main():

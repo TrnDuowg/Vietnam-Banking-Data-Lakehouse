@@ -357,15 +357,25 @@ class EntitySalienceFilter:
 
     def _detect_consumer_pr_penalty(self, title: str, content: str) -> float:
         """Phát hiện bài viết PR tiếp thị tiêu dùng / bán lẻ / thủ tục hành chính không phục vụ đầu tư."""
+        from src.layer2_silver_curation.news_nlp.news_rules import classify_noise_reason
+
         title_lower = (title or "").lower()
         combined_lower = f"{title_lower}\n{(content or '').lower()}"
 
-        # 1. Kiểm tra tiêu đề hoặc nội dung có chứa từ khóa PR tiêu dùng
+        # 1. Kiểm tra qua lõi dùng chung `news_rules.py` (Single Source of Truth) + blacklist lịch sử
+        noise_reason = classify_noise_reason(title or "", content or "")
+        is_unified_pr = noise_reason in {
+            "CONSUMER_PR_MARKETING_NOISE",
+            "DAILY_FX_RATE_TABLE_SPAM",
+            "DAILY_DEPOSIT_RATE_TABLE_SPAM",
+        }
         has_pr_title = any(kw in title_lower for kw in CONSUMER_PR_BLACKLIST)
         pr_matches_count = sum(1 for kw in CONSUMER_PR_BLACKLIST if kw in combined_lower)
 
-        if has_pr_title or pr_matches_count >= 2:
-            # Miễn trừ nếu tiêu đề có các sự kiện vốn trọng yếu (BCTC, KQKD, cổ tức, M&A, phát hành, khoản vay lớn)
+        if is_unified_pr or has_pr_title or pr_matches_count >= 2:
+            # Miễn trừ nếu tiêu đề có các sự kiện vốn trọng yếu (chỉ áp dụng khi không phải spam bảng lãi suất/tỷ giá ngày)
+            if noise_reason in {"DAILY_FX_RATE_TABLE_SPAM", "DAILY_DEPOSIT_RATE_TABLE_SPAM"}:
+                return -0.70
             major_capital_exemptions = [
                 "bctc", "kết quả kinh doanh", "báo cáo tài chính", "lợi nhuận", "cổ tức",
                 "tăng vốn", "phát hành", "thoái vốn", "triệu usd", "tỷ usd", "m&a"

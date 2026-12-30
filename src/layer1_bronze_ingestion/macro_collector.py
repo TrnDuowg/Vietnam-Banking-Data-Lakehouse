@@ -27,7 +27,6 @@ from typing import Any, Dict, List, Optional, Union
 
 import pandas as pd
 import requests
-import websockets
 
 from config.paths import (
     LAKEHOUSE_DATA_ROOT,
@@ -680,6 +679,8 @@ class MacroCollector:
             return pd.DataFrame(rows)
 
         async def _run_all() -> int:
+            import websockets
+
             total_new = 0
             async with websockets.connect(
                 "wss://data.tradingview.com/socket.io/websocket?type=chart",
@@ -830,4 +831,81 @@ class MacroCollector:
                 sub_df.to_parquet(sdir / f"bronze_macro_{subdir_name}.parquet", index=False, compression="zstd")
 
         return enveloped_df
+
+
+# ==============================================================================
+# Shared Daily Lightweight Macro Fetchers (VCB JSON, Yahoo VND=X, Wichart LSLNH)
+# Used by incremental VM sync without requiring historical rebuild or PySpark.
+# ==============================================================================
+VCB_JSON_FX_URL = "https://www.vietcombank.com.vn/api/exchangerates?date="
+YAHOO_FX_URL = "https://query1.finance.yahoo.com/v8/finance/chart/VND=X?range=1mo&interval=1d"
+WICHART_LSLNH_URL = "https://api.wichart.vn/vietnambiz/vi-mo?name=lslnh"
+_DEFAULT_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+
+def fetch_yahoo_vnd_series(timeout: int = 10) -> list[tuple[str, float]]:
+    """Fetch recent USD/VND daily series from Yahoo Finance `VND=X`."""
+    headers = {"User-Agent": _DEFAULT_USER_AGENT, "Accept": "application/json"}
+    series: list[tuple[str, float]] = []
+    try:
+        resp = requests.get(YAHOO_FX_URL, headers=headers, timeout=timeout)
+        if resp.status_code == 200:
+            res = resp.json()["chart"]["result"][0]
+            ts_list = res.get("timestamp", [])
+            closes = res["indicators"]["quote"][0].get("close", [])
+            by_date: dict[str, float] = {}
+            for ts, val in zip(ts_list, closes):
+                if val is not None and float(val) > 10000:
+                    dt_str = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
+                    by_date[dt_str] = round(float(val), 1)
+            series = sorted(by_date.items(), key=lambda x: x[0])
+    except Exception as exc:
+        logger.warning("Yahoo VND=X fetch failed: %s", exc)
+    return series
+
+
+def fetch_vcb_json_usd_sell(timeout: int = 10) -> tuple[Optional[str], Optional[float], str]:
+    """Fetch latest USD sell rate from Vietcombank JSON API with Yahoo Finance fallback."""
+    headers = {"User-Agent": _DEFAULT_USER_AGENT, "Accept": "application/json"}
+    try:
+        resp = requests.get(VCB_JSON_FX_URL, headers=headers, timeout=timeout)
+        if resp.status_code == 200:
+            payload = resp.json()
+            for row in payload.get("Data", []):
+                if str(row.get("currencyCode", "")).upper() == "USD":
+                    sell = float(str(row.get("sell", "")).replace(",", ""))
+                    dt_raw = str(payload.get("Date") or payload.get("UpdatedDate") or "")[:10]
+                    if re.match(r"^\d{4}-\d{2}-\d{2}$", dt_raw) and sell > 10000:
+                        return dt_raw, sell, "VCB_JSON_API"
+    except Exception as exc:
+        logger.warning("VCB JSON API fetch failed: %s", exc)
+
+    yahoo_series = fetch_yahoo_vnd_series(timeout=timeout)
+    if yahoo_series:
+        dt_str, val = yahoo_series[-1]
+        return dt_str, round(val, 2), "YAHOO_VND_X"
+    return None, None, "NONE"
+
+
+def fetch_wichart_interbank_on(timeout: int = 10) -> Optional[float]:
+    """Fetch latest overnight interbank rate (O/N) from Wichart LSLNH endpoint."""
+    try:
+        resp = requests.get(
+            WICHART_LSLNH_URL,
+            headers={"User-Agent": _DEFAULT_USER_AGENT, "Accept": "application/json"},
+            timeout=timeout,
+        )
+        if resp.status_code == 200:
+            payload = resp.json()
+            idx_vals = payload.get("titleIndex") or []
+            if idx_vals:
+                val = float(str(idx_vals[0]).replace(",", "."))
+                if 0.0 <= val <= 40.0:
+                    return val
+    except Exception as exc:
+        logger.warning("Wichart LSLNH fetch failed: %s", exc)
+    return None
 

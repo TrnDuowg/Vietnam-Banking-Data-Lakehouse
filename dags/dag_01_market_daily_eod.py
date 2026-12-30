@@ -129,6 +129,13 @@ if DAG is not None:
             bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_08_macro_curate_and_sync.py",
         )
 
+        pre_gold_dq_gate = BashOperator(
+            task_id="pre_gold_wap_dq_gate",
+            bash_command=(
+                f"python {PROJECT_DIR}/apps/data_pipelines/cli_05_forensic_lakehouse_audit.py --skip-ast"
+            ),
+        )
+
         gold_build = BashOperator(
             task_id="gold_build_and_sync",
             bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_04_gold_build_and_sync.py",
@@ -139,4 +146,4 @@ if DAG is not None:
             bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_05_forensic_lakehouse_audit.py",
         )
 
-        check_trading_calendar >> bronze_ingest >> silver_curate >> macro_sync >> gold_build >> forensic_audit
+        check_trading_calendar >> bronze_ingest >> silver_curate >> macro_sync >> pre_gold_dq_gate >> gold_build >> forensic_audit

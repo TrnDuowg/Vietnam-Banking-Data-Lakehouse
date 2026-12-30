@@ -32,6 +32,10 @@ from config.paths import (
     SQLITE_OPERATIONAL_PATH,
     ensure_lakehouse_directories,
 )
+from src.layer1_bronze_ingestion.filing_downloader import (
+    classify_ir_filing_category,
+    derive_announcement_title,
+)
 from src.layer1_bronze_ingestion.macro_collector import MacroCollector
 from src.layer1_bronze_ingestion.market_gap_resolver import MarketGapResolver
 
@@ -61,6 +65,64 @@ def _connect_bronze_engine() -> tuple[duckdb.DuckDBPyConnection, bool]:
                 f"CREATE OR REPLACE VIEW mdm.{tbl_name} AS SELECT * FROM read_parquet('{esc_pq}');"
             )
         return dconn, True
+
+
+def _stamp_ir_filings_dataframe(dconn: duckdb.DuckDBPyConnection, select_sql: str):
+    """Apply slug/category-aware title and category classification to IR filings metadata."""
+    df = dconn.execute(select_sql).df()
+    titles: List[str] = []
+    categories: List[str] = []
+    for row in df.itertuples(index=False):
+        raw_path = str(row.raw_storage_path or "")
+        file_name = Path(raw_path).name
+        source_url = str(row.source_url or "")
+        existing_cat = str(row.ir_category_raw or "")
+        fiscal_year = int(row.fiscal_year) if row.fiscal_year is not None else None
+        report_period = str(row.report_period or "")
+        categories.append(
+            classify_ir_filing_category(
+                file_name=file_name,
+                source_url=source_url,
+                existing_category=existing_cat,
+            )
+        )
+        titles.append(
+            derive_announcement_title(
+                symbol=str(row.ticker or ""),
+                file_name=file_name,
+                source_url=source_url,
+                fallback_category=existing_cat,
+                fiscal_year=fiscal_year,
+                report_period=report_period,
+            )
+        )
+    df["announcement_title"] = titles
+    df["ir_category_raw"] = categories
+    return df
+
+
+def _export_bronze_ir_filings(
+    dconn: duckdb.DuckDBPyConnection,
+    select_sql: str,
+    parquet_path: Path,
+) -> int:
+    """Materialize accurately classified IR filings metadata without synthetic title overwrites."""
+    parquet_path.parent.mkdir(parents=True, exist_ok=True)
+    esc = str(parquet_path).replace("\\", "/")
+    df = _stamp_ir_filings_dataframe(dconn, select_sql)
+    dconn.register("_tmp_ir_filings_df", df)
+    try:
+        dconn.execute(
+            f"COPY (SELECT * FROM _tmp_ir_filings_df) TO '{esc}' (FORMAT PARQUET, COMPRESSION ZSTD);"
+        )
+        dconn.execute(
+            f"CREATE OR REPLACE TABLE bronze.ir_filings_metadata AS SELECT * FROM read_parquet('{esc}');"
+        )
+    finally:
+        dconn.unregister("_tmp_ir_filings_df")
+    cnt = dconn.execute("SELECT count(*) FROM bronze.ir_filings_metadata").fetchone()[0]
+    print(f"  [BRONZE] Materialized bronze.ir_filings_metadata: {cnt:,} rows -> {parquet_path.name}")
+    return cnt
 
 
 def _export_bronze(
@@ -299,9 +361,8 @@ def run_stage2_bronze_stamping(
         # ======================================================================
         # 3. BRONZE IR FILINGS METADATA (Layer 1 Envelope + Layer 2C PDF Metadata)
         # ======================================================================
-        counts["bronze.ir_filings_metadata"] = _export_bronze(
+        counts["bronze.ir_filings_metadata"] = _export_bronze_ir_filings(
             dconn,
-            "ir_filings_metadata",
             """
             SELECT
                 file_id AS ingestion_id,
@@ -318,7 +379,7 @@ def run_stage2_bronze_stamping(
                 md5_checksum AS checksum_md5,
                 200 AS http_status,
                 symbol AS ticker,
-                symbol || ' - ' || replace(COALESCE(report_type, 'IR_FILING'), '_', ' ') || ' (' || COALESCE(report_period, 'FY') || ' ' || CAST(fiscal_year AS VARCHAR) || ')' AS announcement_title,
+                '' AS announcement_title,
                 report_type AS ir_category_raw,
                 CAST(COALESCE(NULLIF(filing_date, ''), CAST(filing_year AS VARCHAR) || '-01-01') AS DATE) AS published_date,
                 COALESCE(

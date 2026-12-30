@@ -62,7 +62,7 @@ def test_resample_weekly_from_daily_uses_monday_15h_and_ohlcv_rules():
 def _create_fixture_db(db_path: Path, bank_count: int = 28, bar_count: int = 2, null_sym: bool = False):
     con = duckdb.connect(str(db_path))
     con.execute("CREATE SCHEMA mdm; CREATE SCHEMA gold;")
-    con.execute("CREATE TABLE mdm.banks AS SELECT 'B' || i AS ticker FROM range(" + str(bank_count) + ") t(i);")
+    con.execute("CREATE TABLE mdm.banks AS SELECT CASE WHEN i = 0 THEN 'VCB' ELSE 'B' || i END AS ticker FROM range(" + str(bank_count) + ") t(i);")
     if null_sym:
         con.execute("CREATE TABLE gold.fact_market_bars AS SELECT CAST(NULL AS VARCHAR) AS symbol, TIMESTAMP '2026-12-18 09:00:00' AS bar_time;")
     else:
@@ -190,3 +190,71 @@ def test_strict_news_filter_blocks_leaked_pr_offtopic_and_keeps_real_banking():
     assert _infer_topic_code("NHNN yêu cầu các ngân hàng giảm lãi suất cho vay", "") == "CREDIT_DEPOSIT_RATES"
     assert "PGB" in _detect_bank_tickers_strict("PG Bank muốn dừng sáp nhập vào HDBank", "", {"PGB", "HDB"})
     assert "HDB" in _detect_bank_tickers_strict("PG Bank muốn dừng sáp nhập vào HDBank", "", {"PGB", "HDB"})
+
+
+def test_cli_21_and_cli_07_share_single_src_core_without_importlib_hacks():
+    cli21_path = Path(__file__).resolve().parents[2] / "apps" / "data_pipelines" / "cli_21_vm_daily_incremental_sync.py"
+    cli07_path = Path(__file__).resolve().parents[2] / "apps" / "data_pipelines" / "cli_07_curate_gold_news_signals.py"
+    cli08_path = Path(__file__).resolve().parents[2] / "apps" / "data_pipelines" / "cli_08_macro_curate_and_sync.py"
+
+    cli21_src = cli21_path.read_text(encoding="utf-8")
+    cli07_src = cli07_path.read_text(encoding="utf-8")
+    cli08_src = cli08_path.read_text(encoding="utf-8")
+
+    # Zero importlib hacks or duplicated rule constants in cli_21
+    assert "_load_collector_module" not in cli21_src
+    assert "_CONSUMER_PR_RE" not in cli21_src
+    assert "_DAILY_DEPOSIT_RATE_TABLE_RE" not in cli21_src
+    assert "BANK_BRAND_ALIASES" not in cli21_src
+    assert "EXCHANGE_LIMIT_MAP" not in cli21_src
+    assert "append_bronze_parquet_idempotent" in cli21_src
+    assert "evaluate_staging_dq_gate" in cli21_src
+    assert "compute_incremental_bank_features" in cli21_src
+    assert len(cli21_src.splitlines()) < 750
+
+    # Shared core imports across cli_07 and cli_08
+    assert "from src.layer2_silver_curation.news_nlp.news_rules import" in cli07_src
+    assert "def curate_silver_macro_from_bronze" not in cli08_src
+    assert "from src.layer2_silver_curation.macro_curator import" in cli08_src
+
+
+def test_cli_21_compute_incremental_bank_features_pure_python_no_sqlite():
+    from src.layer3_gold_analytics.feature_store_builder import compute_incremental_bank_features
+
+    bars = pd.DataFrame(
+        [
+            {
+                "symbol": "VCB", "timeframe": "1D", "date_id": date(2026, 12, d),
+                "bar_time": pd.Timestamp(2026, 12, d, 15, 0),
+                "open": 90.0 + d * 0.1, "high": 91.0 + d * 0.1, "low": 89.0 + d * 0.1,
+                "close": 90.5 + d * 0.1, "volume": 100000 + d * 1000,
+            }
+            for d in range(1, 20)
+        ]
+    )
+    existing = bars.head(10).copy()
+    existing["feature_time"] = existing["bar_time"]
+    existing["timestamp"] = existing["bar_time"]
+    existing["log_return"] = 0.0
+    existing["volatility_20"] = 0.1
+    existing["vwap"] = existing["close"]
+    existing["bb_middle"] = existing["close"]
+    existing["bb_upper"] = existing["close"] + 1
+    existing["bb_lower"] = existing["close"] - 1
+    existing["bb_bandwidth"] = 0.02
+    existing["news_count_7d"] = 0.0
+    existing["sentiment_score_weighted"] = None
+    existing["sentiment_confidence_avg"] = None
+    existing["_calculated_at"] = pd.Timestamp.now(tz="Asia/Saigon")
+    existing["year"] = 2026
+    existing["quarter"] = 3
+    existing["roe"] = 0.2
+    existing["interbank_on"] = 4.0
+    macro = pd.DataFrame([{"date": "2026-12-19", "vn10y": 3.0, "yield_slope_10_2": 0.8, "is_yield_inverted": False, "slope_confidence": "HIGH", "refinancing_rate": 4.5, "interbank_on": 4.1, "usd_vnd_central": 24300.0}])
+
+    merged, added = compute_incremental_bank_features(existing, bars, macro, cutoff_map={"1D": pd.Timestamp("2026-12-11")})
+    assert added == 9
+    assert len(merged) == 19
+    assert pd.notna(merged.iloc[-1]["log_return"])
+    assert pd.notna(merged.iloc[-1]["vwap"])
+    assert merged.iloc[-1]["interbank_on"] == 4.1

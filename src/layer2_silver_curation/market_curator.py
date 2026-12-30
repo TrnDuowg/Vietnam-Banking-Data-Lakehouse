@@ -174,6 +174,71 @@ class MarketTransformer:
         return metrics
 
 
+def get_daily_price_limit_pct(exchange: str) -> float:
+    """Resolve exchange daily price limit strictly from canonical `dq_gate_curator.EXCHANGE_LIMITS`."""
+    from src.layer2_silver_curation.dq_gate_curator import EXCHANGE_LIMITS
+
+    return float(EXCHANGE_LIMITS.get(str(exchange or "").upper(), 0.07))
+
+
+def resample_weekly_from_daily(df_daily):
+    """Resample 1W OHLCV bars from 1D bars using Monday 15:00:00 convention.
+
+    Single source of truth shared by `cli_21_vm_daily_incremental_sync.py` and market curators.
+    """
+    import hashlib
+    from datetime import datetime, timezone
+
+    import pandas as pd
+
+    if df_daily.empty:
+        return pd.DataFrame()
+    d = df_daily.copy()
+    d["_dt"] = pd.to_datetime(d["timestamp"])
+    d["_week_mon"] = d["_dt"].dt.normalize() - pd.to_timedelta(d["_dt"].dt.weekday, unit="D")
+    d = d.sort_values(["symbol", "_dt"])
+
+    agg = (
+        d.groupby(["symbol", "_week_mon"], as_index=False)
+        .agg(
+            ticker=("ticker", "first"),
+            exchange=("exchange", "last"),
+            open=("open", "first"),
+            high=("high", "max"),
+            low=("low", "min"),
+            close=("close", "last"),
+            open_vnd=("open_vnd", "first"),
+            high_vnd=("high_vnd", "max"),
+            low_vnd=("low_vnd", "min"),
+            close_vnd=("close_vnd", "last"),
+            volume=("volume", "sum"),
+            daily_price_limit_pct=("daily_price_limit_pct", "last"),
+            data_tier=("data_tier", "last"),
+        )
+    )
+    agg["timeframe"] = "1W"
+    agg["resolution"] = "1W"
+    agg["bar_time"] = agg["_week_mon"] + pd.Timedelta(hours=15)
+    agg["timestamp"] = agg["bar_time"].dt.strftime("%Y-%m-%d %H:%M:%S")
+    agg["trading_date"] = agg["_week_mon"].dt.date
+    agg["date_id"] = agg["trading_date"]
+    agg["value"] = (agg["close"] * agg["volume"]) / 1_000_000.0
+    agg["is_anomaly"] = 0
+    agg["_ingested_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    agg["_source"] = "RESAMPLED_FROM_1D"
+    agg["_source_url"] = "internal://resample/1D->1W"
+    agg["_pipeline_version"] = "unified_v1"
+    agg["_payload_hash"] = [
+        hashlib.md5(f"{s}|1W|{ts}|{c}|{v}".encode("utf-8")).hexdigest()
+        for s, ts, c, v in zip(agg["symbol"], agg["timestamp"], agg["close"], agg["volume"])
+    ]
+    agg["_id"] = [
+        hashlib.md5(f"{s}|1W|{ts}".encode("utf-8")).hexdigest()
+        for s, ts in zip(agg["symbol"], agg["timestamp"])
+    ]
+    return agg.drop(columns=["_week_mon"])
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     transformer = MarketTransformer()

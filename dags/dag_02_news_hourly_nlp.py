@@ -60,4 +60,9 @@ if DAG is not None:
             bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_07_curate_gold_news_signals.py",
         )
 
-        crawl_financial_news >> curate_news_signals
+        news_dq_gate = BashOperator(
+            task_id="news_wap_dq_gate",
+            bash_command=f"python {PROJECT_DIR}/apps/data_pipelines/cli_05_forensic_lakehouse_audit.py --skip-ast",
+        )
+
+        crawl_financial_news >> curate_news_signals >> news_dq_gate
