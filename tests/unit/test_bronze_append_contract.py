@@ -143,3 +143,12 @@ def test_bronze_append_fails_closed_when_key_cols_missing_in_existing(tmp_path: 
         append_bronze_parquet_idempotent(
             incoming, target, source_name="test_src", key_cols=("symbol", "timeframe")
         )
+
+
+def test_bronze_append_drains_duckdb_results_for_v2_compatibility():
+    """DuckDB 2.0+ raises ResourceInUseException on register() after an unfinished fetchone()."""
+    src_path = Path(__file__).resolve().parents[2] / "src" / "layer1_bronze_ingestion" / "bronze_append.py"
+    src_text = src_path.read_text(encoding="utf-8")
+    assert ".fetchone(" not in src_text
+    assert ".fetchall()" in src_text
+

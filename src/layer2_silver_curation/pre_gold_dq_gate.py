@@ -64,7 +64,7 @@ def _existing_tables(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
 
 
 def _safe_scalar(con: duckdb.DuckDBPyConnection, sql: str) -> int:
-    return int(con.execute(sql).fetchone()[0])
+    return int(con.execute(sql).fetchall()[0][0])
 
 
 def evaluate_staging_dq_gate(

@@ -152,7 +152,7 @@ def append_bronze_parquet_idempotent(
 
         existing_esc = _escape_sql_path(target_path)
         existing_rows = int(
-            con.execute(f"SELECT COUNT(*) FROM read_parquet('{existing_esc}')").fetchone()[0]
+            con.execute(f"SELECT COUNT(*) FROM read_parquet('{existing_esc}')").fetchall()[0][0]
         )
         if enveloped.empty:
             return BronzeAppendResult(target_path, existing_rows, 0, 0, existing_rows)
@@ -182,7 +182,7 @@ def append_bronze_parquet_idempotent(
             f"WHERE NOT EXISTS (SELECT 1 FROM read_parquet('{existing_esc}') e WHERE {join_pred})"
         )
 
-        appended_rows = int(con.execute(f"SELECT COUNT(*) FROM ({new_rows_sql})").fetchone()[0])
+        appended_rows = int(con.execute(f"SELECT COUNT(*) FROM ({new_rows_sql})").fetchall()[0][0])
         if appended_rows == 0:
             return BronzeAppendResult(
                 target_path=target_path,

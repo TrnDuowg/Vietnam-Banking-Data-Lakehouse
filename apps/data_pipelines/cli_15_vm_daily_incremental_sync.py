@@ -665,7 +665,7 @@ def main() -> int:
     exchange_map = {str(r["ticker"]).upper(): str(r["current_exchange"]).upper() for _, r in banks_df.iterrows()}
 
     print("=" * 72)
-    print(f"CLI 21 (UNIFIED v2): root={data_root} | banks={len(symbols)} | materialize={args.materialize_duckdb}")
+    print(f"CLI 15 (UNIFIED v2): root={data_root} | banks={len(symbols)} | materialize={args.materialize_duckdb}")
     print("=" * 72)
 
     s0 = extend_calendars(paths)
