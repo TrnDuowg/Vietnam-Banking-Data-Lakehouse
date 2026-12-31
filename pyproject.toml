@@ -9,7 +9,7 @@ description = "Hệ thống Data Lakehouse cho dữ liệu chứng khoán ngành
 authors = [{ name = "Do An 2 Student" }]
 requires-python = ">=3.11"
 dependencies = [
-    "duckdb>=0.10.0",
+    "duckdb>=1.5.0,<2.1.0",
     "pyarrow>=14.0.0",
     "pydantic>=2.7.0",
     "pydantic-settings>=2.2.0",

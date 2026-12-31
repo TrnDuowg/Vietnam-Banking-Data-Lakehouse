@@ -326,6 +326,7 @@ def apply_daily_macro_overlay(
     fx_sell: Optional[float] = None,
     yahoo_series: Optional[list[tuple[str, float]]] = None,
     interbank_on: Optional[float] = None,
+    interbank_date: Optional[str] = None,
     today_str: Optional[str] = None,
     aligned_at: Optional[str] = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, int]:
@@ -406,9 +407,10 @@ def apply_daily_macro_overlay(
             g_out.loc[gm, "usd_vnd_spread"] = g_out.loc[gm, "usd_vnd_vcb_sell"] - g_out.loc[gm, "usd_vnd_central"]
 
     active_today = today_str or date.today().strftime("%Y-%m-%d")
+    ib_eff_date = interbank_date or active_today
     if interbank_on is not None:
         for df in (s_out, g_out):
-            m = df["date"] >= active_today
+            m = df["date"] >= ib_eff_date
             if m.any():
                 df.loc[m, "interbank_on"] = interbank_on
 

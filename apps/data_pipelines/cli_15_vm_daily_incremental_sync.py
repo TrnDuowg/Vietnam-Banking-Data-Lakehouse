@@ -34,7 +34,7 @@ from src.layer1_bronze_ingestion.macro_collector import (
     WICHART_LSLNH_URL,
     YAHOO_FX_URL,
     fetch_vcb_json_usd_sell,
-    fetch_wichart_interbank_on,
+    fetch_wichart_interbank_on_with_date,
     fetch_yahoo_vnd_series,
 )
 from src.layer1_bronze_ingestion.market_collector import MarketCollector
@@ -497,7 +497,7 @@ def sync_macro(paths: Dict[str, Path], target_end: date = CALENDAR_TARGET_END, s
 
     fx_date, fx_sell, fx_source = (None, None, "SKIPPED")
     yahoo_series: list[tuple[str, float]] = []
-    fx_central, ib_on = None, None
+    fx_central, ib_date, ib_on = None, None, None
     bronze_macro_appended = 0
 
     if not skip_fetch:
@@ -505,17 +505,18 @@ def sync_macro(paths: Dict[str, Path], target_end: date = CALENDAR_TARGET_END, s
         yahoo_series = fetch_yahoo_vnd_series()
         if yahoo_series:
             fx_central = yahoo_series[-1][1]
-        ib_on = fetch_wichart_interbank_on()
-        print(f"  [MACRO] FX_SELL={fx_sell} ({fx_source} @ {fx_date}) | FX_CENTRAL={fx_central} | Interbank O/N={ib_on}")
-
+        ib_date, ib_on = fetch_wichart_interbank_on_with_date()
         today_str = date.today().strftime("%Y-%m-%d")
+        ib_eff_date = ib_date or today_str
+        print(f"  [MACRO] FX_SELL={fx_sell} ({fx_source} @ {fx_date}) | FX_CENTRAL={fx_central} | Interbank O/N={ib_on} @ {ib_eff_date}")
+
         raw_obs = []
         if fx_date and fx_sell is not None:
             raw_obs.append({"indicator_code": "USD_VND_VCB_SELL", "reference_date": fx_date, "effective_date": fx_date, "value": float(fx_sell), "unit": "VND_PER_USD", "source_tier": fx_source, "_source_url": VCB_JSON_FX_URL})
         for y_dt, y_val in yahoo_series:
             raw_obs.append({"indicator_code": "USD_VND_CENTRAL", "reference_date": y_dt, "effective_date": y_dt, "value": float(y_val), "unit": "VND_PER_USD", "source_tier": "YAHOO_VND_X", "_source_url": YAHOO_FX_URL})
         if ib_on is not None:
-            raw_obs.append({"indicator_code": "VNIBOR_ON", "reference_date": today_str, "effective_date": today_str, "value": float(ib_on), "unit": "PERCENT_PA", "source_tier": "WICHART_LSLNH", "_source_url": WICHART_LSLNH_URL})
+            raw_obs.append({"indicator_code": "VNIBOR_ON", "reference_date": ib_eff_date, "effective_date": ib_eff_date, "value": float(ib_on), "unit": "PERCENT_PA", "source_tier": "WICHART_LSLNH", "_source_url": WICHART_LSLNH_URL})
         if raw_obs:
             brz_res = append_bronze_parquet_idempotent(
                 pd.DataFrame(raw_obs),
@@ -535,12 +536,13 @@ def sync_macro(paths: Dict[str, Path], target_end: date = CALENDAR_TARGET_END, s
         fx_sell=fx_sell,
         yahoo_series=yahoo_series,
         interbank_on=ib_on,
+        interbank_date=ib_date,
         aligned_at=_now_iso(),
     )
     _write_parquet_atomic(silver_out, paths["silver_macro"])
     _write_parquet_atomic(gold_out, paths["gold_macro"])
     print(f"  [MACRO] Bronze +{bronze_macro_appended:,} | Gold {old_gold_len:,} -> {len(gold_out):,} ({added_rows:+,})")
-    return {"macro_rows_added": added_rows, "bronze_macro_appended": bronze_macro_appended, "fx_source": fx_source, "fx_date": fx_date, "fx_sell": fx_sell, "fx_central": fx_central, "interbank_on": ib_on}
+    return {"macro_rows_added": added_rows, "bronze_macro_appended": bronze_macro_appended, "fx_source": fx_source, "fx_date": fx_date, "fx_sell": fx_sell, "fx_central": fx_central, "interbank_on": ib_on, "interbank_date": ib_date}
 
 
 def sync_bank_features(paths: Dict[str, Path]) -> Dict[str, int]:

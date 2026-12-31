@@ -263,3 +263,61 @@ def test_worldbank_credit_to_gdp_is_not_mislabeled_as_credit_growth_ytd(temp_dir
         f"credit_growth_ytd must be NULL without genuine YTD feed, got: {silver_df['credit_growth_ytd'].tolist()}"
     )
 
+
+def test_fetch_wichart_interbank_on_with_date_uses_real_vn_effective_date(monkeypatch):
+    """Wichart returns descending [ts_ms, value] points; effective_date must be UTC+7, never today's date."""
+    from datetime import date
+    from src.layer1_bronze_ingestion import macro_collector
+    from src.layer2_silver_curation.macro_curator import apply_daily_macro_overlay
+
+    # 1798477200000 ms == 2026-12-28T17:00:00Z == 2026-12-29 00:00:00 ICT (UTC+7)
+    fake_payload = {
+        "titleIndex": ["0.49"],
+        "chart": {
+            "series": [
+                {
+                    "name": "LS qua đêm liên ngân hàng",
+                    "data": [
+                        [1798477200000, 0.49],
+                        [1798390800000, 1.61],
+                    ],
+                },
+                {
+                    "name": "LS liên ngân hàng kỳ hạn 1 tuần",
+                    "data": [[1798477200000, 1.15]],
+                },
+            ]
+        },
+    }
+
+    class FakeResp:
+        status_code = 200
+
+        def json(self):
+            return fake_payload
+
+    monkeypatch.setattr(macro_collector.requests, "get", lambda *a, **kw: FakeResp())
+    ib_date, ib_val = macro_collector.fetch_wichart_interbank_on_with_date()
+    assert ib_date == "2026-12-29"
+    assert ib_val == 0.49
+    assert macro_collector.fetch_wichart_interbank_on() == 0.49
+
+    # Verify overlay stamps starting at ib_date (2026-12-29), leaving 2026-12-28 intact
+    base = pd.DataFrame([
+        {"date": "2026-12-28", "date_key": 20261228, "year": 2026, "quarter": 4, "month": 12, "is_trading_day": 1, "interbank_on": 1.61, "usd_vnd_vcb_sell": 26100.0, "usd_vnd_central": 25900.0, "usd_vnd_spread": 200.0, "_aligned_at": "t0"},
+        {"date": "2026-12-29", "date_key": 20261229, "year": 2026, "quarter": 4, "month": 12, "is_trading_day": 1, "interbank_on": 1.61, "usd_vnd_vcb_sell": 26100.0, "usd_vnd_central": 25900.0, "usd_vnd_spread": 200.0, "_aligned_at": "t0"},
+        {"date": "2026-12-30", "date_key": 20261230, "year": 2026, "quarter": 4, "month": 12, "is_trading_day": 1, "interbank_on": 1.61, "usd_vnd_vcb_sell": 26100.0, "usd_vnd_central": 25900.0, "usd_vnd_spread": 200.0, "_aligned_at": "t0"},
+        {"date": "2026-12-31", "date_key": 20261231, "year": 2026, "quarter": 4, "month": 12, "is_trading_day": 1, "interbank_on": 1.61, "usd_vnd_vcb_sell": 26100.0, "usd_vnd_central": 25900.0, "usd_vnd_spread": 200.0, "_aligned_at": "t0"},
+    ])
+    cal = pd.DataFrame({"date_id": base["date"], "is_trading_day": base["is_trading_day"]})
+    _, g_out, _ = apply_daily_macro_overlay(
+        base, base, calendar_df=cal, target_end=date(2026, 12, 31),
+        interbank_on=ib_val, interbank_date=ib_date, today_str="2026-12-31",
+    )
+    by_dt = g_out.set_index("date")["interbank_on"].to_dict()
+    assert by_dt["2026-12-28"] == 1.61
+    assert by_dt["2026-12-29"] == 0.49
+    assert by_dt["2026-12-30"] == 0.49
+    assert by_dt["2026-12-31"] == 0.49
+
+

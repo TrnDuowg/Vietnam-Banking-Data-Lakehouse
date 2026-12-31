@@ -890,8 +890,8 @@ def fetch_vcb_json_usd_sell(timeout: int = 10) -> tuple[Optional[str], Optional[
     return None, None, "NONE"
 
 
-def fetch_wichart_interbank_on(timeout: int = 10) -> Optional[float]:
-    """Fetch latest overnight interbank rate (O/N) from Wichart LSLNH endpoint."""
+def fetch_wichart_interbank_on_with_date(timeout: int = 10) -> tuple[Optional[str], Optional[float]]:
+    """Fetch latest overnight interbank rate (O/N) and its actual VN effective date (UTC+7)."""
     try:
         resp = requests.get(
             WICHART_LSLNH_URL,
@@ -900,12 +900,39 @@ def fetch_wichart_interbank_on(timeout: int = 10) -> Optional[float]:
         )
         if resp.status_code == 200:
             payload = resp.json()
+            tz_vn = timezone(timedelta(hours=7))
+            best_dt: Optional[int] = None
+            best_val: Optional[float] = None
+            for ser in (payload.get("chart", {}) or {}).get("series", []) or []:
+                ser_name = str(ser.get("name", "")).lower()
+                if "qua đêm" not in ser_name:
+                    continue
+                for pt in ser.get("data", []) or []:
+                    if not isinstance(pt, (list, tuple)) or len(pt) < 2 or pt[1] is None:
+                        continue
+                    try:
+                        ts_ms = int(pt[0])
+                        val = float(str(pt[1]).replace(",", "."))
+                    except (TypeError, ValueError):
+                        continue
+                    if 0.0 <= val <= 40.0 and (best_dt is None or ts_ms > best_dt):
+                        best_dt = ts_ms
+                        best_val = val
+            if best_dt is not None and best_val is not None:
+                eff_date = datetime.fromtimestamp(best_dt / 1000.0, tz=tz_vn).strftime("%Y-%m-%d")
+                return eff_date, best_val
+
             idx_vals = payload.get("titleIndex") or []
             if idx_vals:
                 val = float(str(idx_vals[0]).replace(",", "."))
                 if 0.0 <= val <= 40.0:
-                    return val
+                    return None, val
     except Exception as exc:
         logger.warning("Wichart LSLNH fetch failed: %s", exc)
-    return None
+    return None, None
+
+
+def fetch_wichart_interbank_on(timeout: int = 10) -> Optional[float]:
+    """Fetch latest overnight interbank rate (O/N) from Wichart LSLNH endpoint."""
+    return fetch_wichart_interbank_on_with_date(timeout=timeout)[1]
 
