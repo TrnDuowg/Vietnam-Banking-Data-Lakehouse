@@ -152,3 +152,18 @@ def test_bronze_append_drains_duckdb_results_for_v2_compatibility():
     assert ".fetchone(" not in src_text
     assert ".fetchall()" in src_text
 
+
+def test_bronze_append_matches_varchar_list_column_in_news_schema(tmp_path: Path):
+    """Ensure incoming rows with `tagged_tickers: []` append cleanly into VARCHAR[] Parquet."""
+    from src.layer1_bronze_ingestion.bronze_append import append_bronze_parquet_idempotent
+
+    target = tmp_path / "bronze_news_schema.parquet"
+    hist_df = pd.DataFrame([{"source_url": "https://example.com/1", "title": "Old", "tagged_tickers": ["VCB"]}])
+    append_bronze_parquet_idempotent(hist_df, target, source_name="hist", key_cols=("source_url",))
+
+    new_df = pd.DataFrame([{"source_url": "https://example.com/2", "title": "New", "tagged_tickers": []}])
+    res = append_bronze_parquet_idempotent(new_df, target, source_name="daily", key_cols=("source_url",))
+    assert res.appended_rows == 1
+    assert res.total_rows == 2
+
+

@@ -400,7 +400,7 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
         )
     bronze_news_appended = 0
     if raw_bronze_rows:
-        batch_id_news = f"CLI21_NEWS_{date.today().strftime('%Y%m%d')}"
+        batch_id_news = f"CLI15_NEWS_{date.today().strftime('%Y%m%d')}"
         news_brz_df = pd.DataFrame(
             [
                 {
@@ -420,7 +420,7 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
                     "title": r["title"],
                     "category_tag": "",
                     "author_raw": "",
-                    "tagged_tickers": "",
+                    "tagged_tickers": [],
                     "summary_raw": r["summary"],
                     "content_raw": r["content"],
                     "image_url_raw": r["image_url"],
