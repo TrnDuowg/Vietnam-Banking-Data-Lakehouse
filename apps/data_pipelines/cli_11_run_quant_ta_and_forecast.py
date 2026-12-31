@@ -11,6 +11,7 @@ registers ``gold.ta_*`` DuckDB views.
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -26,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from config.paths import (
     DUCKDB_LAKEHOUSE_PATH,
+    GOLD_FACT_MACRO_PARQUET,
     GOLD_FACTS_DIR,
     GOLD_TA_CROSS_STOCK_LEAD_LAG_PARQUET,
     GOLD_TA_CROSS_STOCK_RRG_PARQUET,
