@@ -130,7 +130,7 @@ class MarketCollector:
                     logger.info(f"[{symbol}] Thu thập thành công {len(df)} nến {timeframe}")
                     return df
                 else:
-                    last_error = f"HTTP {resp.status_code}: {resp.text[:100]}"
+                    last_error = f"HTTP {status_code}"
             except Exception as e:
                 last_error = str(e)
                 time.sleep(1.0 * attempt)
