@@ -52,10 +52,20 @@ def test_scrape_article_contract():
         </body>
     </html>
     """
-    with patch.object(crawler.session, "get") as mock_get:
+    from src.layer1_bronze_ingestion import filing_downloader
+
+    with (
+        patch.object(filing_downloader, "validate_public_http_url", return_value=None),
+        patch.object(crawler.session, "get") as mock_get,
+    ):
         mock_resp = MagicMock()
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.__exit__.return_value = False
         mock_resp.status_code = 200
-        mock_resp.content = mock_html.encode("utf-8")
+        mock_resp.is_redirect = False
+        mock_resp.is_permanent_redirect = False
+        mock_resp.headers = {"Content-Type": "text/html"}
+        mock_resp.iter_content.return_value = [mock_html.encode("utf-8")]
         mock_get.return_value = mock_resp
 
         result = crawler.scrape_article_content_and_image("https://cafef.vn/bai-viet-test.chn")

@@ -56,10 +56,11 @@ class InvestorFlowCollector:
         )
         rows_out: List[Dict[str, Any]] = []
         try:
-            resp = self.session.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout)
+            if status_code != 200 or not isinstance(payload, dict):
                 return rows_out
-            items = (resp.json().get("Data") or {}).get("Data") or []
+            items = (payload.get("Data") or {}).get("Data") or []
             for item in items:
                 d_iso = _parse_vn_date(item.get("Ngay", ""))
                 if not d_iso:
@@ -88,10 +89,11 @@ class InvestorFlowCollector:
         )
         rows_out: List[Dict[str, Any]] = []
         try:
-            resp = self.session.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout)
+            if status_code != 200 or not isinstance(payload, dict):
                 return rows_out
-            data_obj = (resp.json().get("Data") or {}).get("Data") or {}
+            data_obj = (payload.get("Data") or {}).get("Data") or {}
             items = data_obj.get("ListDataTudoanh") or []
             for item in items:
                 d_iso = _parse_vn_date(item.get("Date", ""))

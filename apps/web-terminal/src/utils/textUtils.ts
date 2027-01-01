@@ -126,3 +126,18 @@ export function highlightMatches(text: string, query: string): HighlightChunk[] 
 
   return chunks.length > 0 ? chunks : [{ text, isMatch: false }]
 }
+
+const HTML_ESCAPE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+
+/**
+ * Escapes untrusted text before interpolation into HTML tooltip formatters.
+ */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch] ?? ch)
+}

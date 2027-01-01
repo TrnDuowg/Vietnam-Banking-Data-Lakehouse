@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, CheckCircle2, Info, RotateCcw, TrendingUp } fr
 import { useTheme } from '../../context/ThemeContext'
 import { useTaForecast } from '../../queries/useTaLab'
 import { ChartSkeleton } from '../CockpitSkeleton'
+import { escapeHtml } from '../../utils/textUtils'
 import { formatPValue, formatPct } from './taLabShared'
 
 interface TaForecastPanelProps {
@@ -100,7 +101,7 @@ export const TaForecastPanel: React.FC<TaForecastPanelProps> = ({
           const idx = params[0]?.dataIndex ?? -1
           const pt = pts[idx]
           if (!pt) return ''
-          const lines = [`<div style="font-weight:700;margin-bottom:4px">${pt.bar_label}</div>`]
+          const lines = [`<div style="font-weight:700;margin-bottom:4px">${escapeHtml(pt.bar_label)}</div>`]
           if (pt.actual_close !== null) {
             lines.push(`<div>Giá đóng cửa: <b>${formatPrice(pt.actual_close)} nghìn</b></div>`)
           }

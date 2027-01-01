@@ -461,7 +461,8 @@ _INDEX_LOCK = threading.Lock()
 _INDEX_ENSURED = False
 
 
-def _ensure_client_ip_index() -> None:
+def ensure_client_ip_index() -> None:
+    """Create client IP lookup index during migration or explicit startup (never on GET hot path)."""
     conn = None
     try:
         conn = get_sqlite_connection()
@@ -476,14 +477,11 @@ def _ensure_client_ip_index() -> None:
             conn.close()
 
 
-def get_security_watch(window_hours: int = 24) -> SecurityWatchResponse:
-    """Compute 24h security anomalies, P95 latency, and audit queue health from SQLite (read-only)."""
-    global _INDEX_ENSURED
-    with _INDEX_LOCK:
-        if not _INDEX_ENSURED:
-            _ensure_client_ip_index()
-            _INDEX_ENSURED = True
+_ensure_client_ip_index = ensure_client_ip_index
 
+
+def get_security_watch(window_hours: int = 24) -> SecurityWatchResponse:
+    """Compute 24h security anomalies, P95 latency, and audit queue health from SQLite (strictly read-only)."""
     checked_at = datetime.now(timezone.utc).isoformat()
     _, spillover_lines = _count_spillover_lines()
 

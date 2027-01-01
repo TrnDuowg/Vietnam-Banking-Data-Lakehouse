@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type ValuationBandResponse, isBankSymbol } from '../api'
 import { queryKeys } from '../queries/queryKeys'
 import { useTheme } from '../context/ThemeContext'
+import { escapeHtml } from '../utils/textUtils'
 import { CockpitErrorBoundary } from './CockpitErrorBoundary'
 import { ShieldAlert, Activity } from 'lucide-react'
 
@@ -55,7 +56,7 @@ export const ValuationBandChart: React.FC<ValuationBandChartProps> = ({ symbol }
           const item = data.history[idx]
           return `
             <div style="font-weight: 700; margin-bottom: 4px; border-bottom: 1px solid ${gridBorder}; padding-bottom: 3px;">
-              ${symbol} · Kỳ ${item.period}
+              ${escapeHtml(symbol)} · Kỳ ${escapeHtml(item.period)}
             </div>
             <div style="display: flex; justify-content: space-between; gap: 16px; margin: 2px 0;">
               <span>P/B thực tế:</span>

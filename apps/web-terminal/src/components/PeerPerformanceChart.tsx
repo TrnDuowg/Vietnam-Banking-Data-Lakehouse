@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchMarketIndices, getUnifiedTimeHorizons } from '../api'
 import { useHistoricalPerformance } from '../queries/useMarketData'
 import { useTheme } from '../context/ThemeContext'
+import { escapeHtml } from '../utils/textUtils'
 import { TrendingUp } from 'lucide-react'
 
 interface PeerPerformanceChartProps {
@@ -163,7 +164,7 @@ export const PeerPerformanceChart: React.FC<PeerPerformanceChartProps> = ({
               <div style="font-size: 11px; color: ${isLight ? '#64748b' : '#8fa09d'}; margin-bottom: 4px; border-bottom: 1px solid ${
                 isLight ? '#e2e8f0' : 'rgba(233, 243, 240, 0.08)'
               }; padding-bottom: 3px;">
-                Ngày: <strong>${date}</strong>
+                Ngày: <strong>${escapeHtml(date)}</strong>
               </div>
           `
           params.forEach((p: any) => {

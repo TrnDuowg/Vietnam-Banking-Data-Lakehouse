@@ -82,12 +82,20 @@ def safe_http_get_bytes(
     timeout: int = 15,
     max_bytes: int = MAX_FEED_DOWNLOAD_BYTES,
     max_redirects: int = _MAX_SAFE_REDIRECTS,
+    headers: Optional[Dict[str, str]] = None,
 ) -> tuple[int, bytes, str]:
     """Fetch URL with per-hop SSRF validation, manual redirect handling, and streaming byte cap."""
     current_url = url
     for _ in range(max_redirects + 1):
         validate_public_http_url(current_url)
-        with session.get(current_url, timeout=timeout, allow_redirects=False, stream=True) as resp:
+        req_kwargs: Dict[str, Any] = {
+            "timeout": timeout,
+            "allow_redirects": False,
+            "stream": True,
+        }
+        if headers is not None:
+            req_kwargs["headers"] = headers
+        with session.get(current_url, **req_kwargs) as resp:
             if resp.is_redirect or resp.is_permanent_redirect:
                 location = resp.headers.get("Location")
                 if not location:
@@ -108,6 +116,28 @@ def safe_http_get_bytes(
                 chunks.append(chunk)
             return resp.status_code, b"".join(chunks), resp.headers.get("Content-Type", "")
     raise ValueError(f"Too many redirects fetching URL: {url}")
+
+
+def safe_http_get_json(
+    session: requests.Session,
+    url: str,
+    timeout: int = 15,
+    max_bytes: int = 10 * 1024 * 1024,
+    max_redirects: int = _MAX_SAFE_REDIRECTS,
+    headers: Optional[Dict[str, str]] = None,
+) -> tuple[int, Any]:
+    """Fetch JSON payload through safe_http_get_bytes with UTF-8 BOM tolerance."""
+    status_code, raw_bytes, _ = safe_http_get_bytes(
+        session,
+        url,
+        timeout=timeout,
+        max_bytes=max_bytes,
+        max_redirects=max_redirects,
+        headers=headers,
+    )
+    if status_code != 200 or not raw_bytes:
+        return status_code, None
+    return status_code, json.loads(raw_bytes.decode("utf-8-sig"))
 
 
 def safe_parse_xml(raw_bytes: bytes, max_bytes: int = MAX_FEED_DOWNLOAD_BYTES):

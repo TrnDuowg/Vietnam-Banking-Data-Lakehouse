@@ -3,6 +3,7 @@ import {
   removeVietnameseTones,
   matchesVietnameseSearch,
   highlightMatches,
+  escapeHtml,
 } from './textUtils'
 
 describe('textUtils - Vietnamese Search & Normalization', () => {
@@ -70,6 +71,17 @@ describe('textUtils - Vietnamese Search & Normalization', () => {
       expect(highlightMatches('Ngân hàng Á Châu', 'VCB')).toEqual([
         { text: 'Ngân hàng Á Châu', isMatch: false },
       ])
+    })
+  })
+
+  describe('escapeHtml', () => {
+    it('escapes HTML special characters and nullish values', () => {
+      expect(escapeHtml('<script>alert("x\'&y")</script>')).toBe(
+        '&lt;script&gt;alert(&quot;x&#39;&amp;y&quot;)&lt;/script&gt;',
+      )
+      expect(escapeHtml(null)).toBe('')
+      expect(escapeHtml(undefined)).toBe('')
+      expect(escapeHtml(123.45)).toBe('123.45')
     })
   })
 })

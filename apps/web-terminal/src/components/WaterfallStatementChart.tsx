@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import ReactECharts from './EChartsCanvas'
 import type { FinancialStatementsPivotResponse } from '../api'
 import { useTheme } from '../context/ThemeContext'
+import { escapeHtml } from '../utils/textUtils'
 import { BarChart3, Calendar } from 'lucide-react'
 
 interface WaterfallStatementChartProps {
@@ -225,7 +226,7 @@ export const WaterfallStatementChart: React.FC<WaterfallStatementChartProps> = (
           return `
             <div style="font-family: IBM Plex Sans, sans-serif; line-height: 1.5;">
               <div style="font-size: 11px; color: ${isLight ? '#64748b' : '#9daeb5'}; margin-bottom: 2px;">
-                ${symbol} · Kỳ ${activePeriod}
+                ${escapeHtml(symbol)} · Kỳ ${escapeHtml(activePeriod)}
               </div>
               <div style="font-weight: 700; font-size: 12px; color: ${step.color}; margin-bottom: 4px;">
                 ${step.name}

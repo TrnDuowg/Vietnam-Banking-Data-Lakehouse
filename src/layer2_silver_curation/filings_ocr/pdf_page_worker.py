@@ -70,6 +70,7 @@ class PdfExtractionResult:
 
 
 MAX_PDF_PREFLIGHT_BYTES = 50 * 1024 * 1024
+MAX_PDF_PAGES = 500
 
 
 def validate_pdf_safety_preflight(file_path: str) -> Tuple[bool, str]:
@@ -348,7 +349,7 @@ class StandalonePdfWorker:
         try:
             reader = pypdf.PdfReader(file_path)
             pages_text: List[str] = []
-            for p in reader.pages:
+            for p in reader.pages[:MAX_PDF_PAGES]:
                 try:
                     txt = p.extract_text() or ""
                     pages_text.append(txt)

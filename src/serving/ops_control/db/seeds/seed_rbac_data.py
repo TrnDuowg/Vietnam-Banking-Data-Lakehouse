@@ -8,7 +8,6 @@ Initializes 4 canonical roles and 4 seed accounts with PBKDF2 credentials.
 from __future__ import annotations
 
 import os
-import secrets
 import sqlite3
 import sys
 from pathlib import Path
@@ -44,7 +43,9 @@ def _resolve_seed_password(env_var: str, dev_default: str) -> str:
     if val:
         return val
     if os.getenv("ENVIRONMENT", "development").strip().lower() == "production":
-        return secrets.token_urlsafe(24)
+        raise RuntimeError(
+            f"{env_var} must be set when ENVIRONMENT=production; refusing to seed with a default or unknown password."
+        )
     return dev_default
 
 

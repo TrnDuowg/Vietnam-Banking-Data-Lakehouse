@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type IncomeBreakdownResponse, isBankSymbol } from '../api'
 import { queryKeys } from '../queries/queryKeys'
 import { useTheme } from '../context/ThemeContext'
+import { escapeHtml } from '../utils/textUtils'
 import { CockpitErrorBoundary } from './CockpitErrorBoundary'
 import { BarChart3, PieChart, Landmark, Activity } from 'lucide-react'
 
@@ -53,7 +54,7 @@ export const IncomeComboBreakdownChart: React.FC<IncomeComboBreakdownChartProps>
           formatter: (params: any) => {
             if (!Array.isArray(params) || params.length === 0) return ''
             const dt = params[0].name
-            let html = `<div style="font-weight: 700; margin-bottom: 4px; border-bottom: 1px solid ${gridBorder}; padding-bottom: 3px; font-family: IBM Plex Sans, sans-serif;">Kỳ ${dt} · ${symbol}</div>`
+            let html = `<div style="font-weight: 700; margin-bottom: 4px; border-bottom: 1px solid ${gridBorder}; padding-bottom: 3px; font-family: IBM Plex Sans, sans-serif;">Kỳ ${escapeHtml(dt)} · ${escapeHtml(symbol)}</div>`
             params.forEach((p: any) => {
               const isRoe = p.seriesName.includes('ROE')
               const hasVal = typeof p.value === 'number' && Number.isFinite(p.value)

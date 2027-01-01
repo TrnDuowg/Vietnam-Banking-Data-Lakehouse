@@ -98,6 +98,9 @@ class FilingSummaryResult:
 
 
 MAX_PDF_PREFLIGHT_BYTES = 50 * 1024 * 1024
+MAX_PDF_PAGES = 500
+MAX_OCR_DPI = 150
+OCR_DOCUMENT_TIMEOUT_SEC = 180
 
 
 def validate_pdf_preflight_gates(file_path: str) -> Tuple[bool, str]:
@@ -670,7 +673,8 @@ class PdfExtractionEngine:
             return "", 0.0, []
 
         def _do_ocr(rot_deg: int = 0):
-            matrix = pymupdf.Matrix(150 / 72, 150 / 72)
+            dpi = min(150, MAX_OCR_DPI)
+            matrix = pymupdf.Matrix(dpi / 72, dpi / 72)
             if rot_deg != 0:
                 matrix.prerotate(rot_deg)
             pix = page.get_pixmap(matrix=matrix, alpha=False)
@@ -745,8 +749,18 @@ class PdfExtractionEngine:
         - Đối với các trang scan thuần túy (text_len < 50): Nếu vượt quá max_pages_to_ocr, hệ thống tự động phân bổ
           cửa sổ kép: Đầu tài liệu (Tiêu đề, Tờ trình mở đầu) + Cuối tài liệu (Nghị quyết chính thức, Biểu quyết, Phụ lục chỉ tiêu).
         """
+        import time as _time
+
         doc = pymupdf.open(file_path)
-        total_pages = len(doc)
+        total_pages = min(len(doc), MAX_PDF_PAGES)
+        if len(doc) > MAX_PDF_PAGES:
+            logger.warning(
+                "PDF %s has %d pages; capping extraction to MAX_PDF_PAGES=%d",
+                file_path,
+                len(doc),
+                MAX_PDF_PAGES,
+            )
+        deadline = _time.monotonic() + OCR_DOCUMENT_TIMEOUT_SEC
         pages_results: List[PageExtractionResult] = []
 
         now_iso = datetime.now(timezone.utc).isoformat()
@@ -802,6 +816,15 @@ class PdfExtractionEngine:
                     ocr_tokens=[]
                 ))
             elif page_idx in ocr_candidates:
+                if _time.monotonic() >= deadline:
+                    logger.warning(
+                        "OCR deadline (%.0fs) reached on %s at page %d/%d; skipping remaining OCR pages",
+                        OCR_DOCUMENT_TIMEOUT_SEC,
+                        file_path,
+                        page_idx + 1,
+                        total_pages,
+                    )
+                    break
                 # TARGETED OCR: Nằm trong cửa sổ chiến lược Đầu hoặc Đuôi tài liệu
                 ocr_res = self._run_ocr_on_page(page)
                 if len(ocr_res) == 3:

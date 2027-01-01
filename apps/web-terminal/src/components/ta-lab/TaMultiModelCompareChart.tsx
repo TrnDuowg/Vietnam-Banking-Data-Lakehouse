@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import ReactECharts from '../EChartsCanvas'
 import type { TaSchoolItem, TaScorecardRowItem } from '../../api'
 import { useTheme } from '../../context/ThemeContext'
+import { escapeHtml } from '../../utils/textUtils'
 import { formatPct, formatSignedBps } from './taLabShared'
 
 interface TaMultiModelCompareChartProps {
@@ -109,8 +110,8 @@ export default function TaMultiModelCompareChart({
           const r = params.data?.row
           if (!r) return ''
           return [
-            `<div style="font-weight:700;margin-bottom:4px">${r.model_id} · ${r.name_vi}</div>`,
-            `<div style="color:${chartPalette.tooltipMuted};font-size:11px;margin-bottom:4px">Trường phái: ${r.school_code} (${schoolNameMap.get(r.school_code) ?? r.school_code})</div>`,
+            `<div style="font-weight:700;margin-bottom:4px">${escapeHtml(r.model_id)} · ${escapeHtml(r.name_vi)}</div>`,
+            `<div style="color:${chartPalette.tooltipMuted};font-size:11px;margin-bottom:4px">Trường phái: ${escapeHtml(r.school_code)} (${escapeHtml(schoolNameMap.get(r.school_code) ?? r.school_code)})</div>`,
             `<div>Kỳ vọng: <b>${formatSignedBps(r.expectancy_bps)} bps</b> · Sharpe: <b>${r.sharpe_annualized.toFixed(2)}</b></div>`,
             `<div>Win rate: <b>${formatPct(r.win_rate)}</b> · N = <b>${r.n_trades}</b></div>`,
             `<div>FDR q: <b>${r.fdr_q_value.toFixed(4)}</b> · PBO: <b>${(r.cscv_pbo * 100).toFixed(1)}%</b></div>`,
@@ -203,7 +204,7 @@ export default function TaMultiModelCompareChart({
           const item = sorted[idx]
           if (!item) return ''
           return [
-            `<div style="font-weight:700;margin-bottom:4px">${item.code} · ${item.nameVi}</div>`,
+            `<div style="font-weight:700;margin-bottom:4px">${escapeHtml(item.code)} · ${escapeHtml(item.nameVi)}</div>`,
             `<div>Kỳ vọng TB: <b>${formatSignedBps(item.avgExp)} bps</b></div>`,
             `<div>Sharpe TB: <b>${item.avgSharpe.toFixed(2)}</b></div>`,
             `<div>Đạt / Tổng số mô hình: <b>${item.passCount} / ${item.count}</b></div>`,

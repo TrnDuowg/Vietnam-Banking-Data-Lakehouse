@@ -2,6 +2,7 @@ import React, { useMemo, useCallback } from 'react'
 import ReactECharts from './EChartsCanvas'
 import type { BankLeaderboardItem } from '../api'
 import { useTheme } from '../context/ThemeContext'
+import { escapeHtml } from '../utils/textUtils'
 import { Layers, ArrowUpRight } from 'lucide-react'
 
 interface SectorTreemapChartProps {
@@ -106,13 +107,13 @@ export const SectorTreemapChart: React.FC<SectorTreemapChartProps> = ({
         },
         formatter: (info: any) => {
           const d = info.data
-          if (!d || !d.symbol) return `<strong>${info.name}</strong>`
+          if (!d || !d.symbol) return `<strong>${escapeHtml(info.name)}</strong>`
           return `
             <div style="font-family: IBM Plex Sans, sans-serif; line-height: 1.5;">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid ${
                 isLight ? '#e2e8f0' : 'rgba(233, 243, 240, 0.08)'
               }; padding-bottom: 4px; margin-bottom: 4px;">
-                <strong style="color: #ff8a3d; font-size: 13px;">${d.symbol}</strong>
+                <strong style="color: #ff8a3d; font-size: 13px;">${escapeHtml(d.symbol)}</strong>
                 <span style="font-size: 11px; color: ${
                   (d.chg ?? 0) >= 0 ? '#35d49a' : '#ff6a5c'
                 }; font-weight: bold;">
@@ -120,7 +121,7 @@ export const SectorTreemapChart: React.FC<SectorTreemapChartProps> = ({
                 </span>
               </div>
               <div style="font-size: 11px; color: ${isLight ? '#475569' : '#8fa09d'}; margin-bottom: 4px;">
-                ${d.bankName}
+                ${escapeHtml(d.bankName)}
               </div>
               <div style="font-family: Fira Code, monospace; font-size: 11px;">
                 <div>Quy mô TS: <strong>${d.value > 0 ? `${d.value.toLocaleString()}K Tỷ` : 'Chưa công bố'}</strong></div>

@@ -80,12 +80,13 @@ class FinancialCollector:
         """Thu thập chỉ số tài chính thật hiện hành của ngân hàng từ CafeF API."""
         url = f"https://cafef.vn/du-lieu/Ajax/PageNew/ChiSoTaiChinh.ashx?Symbol={symbol.lower()}"
         try:
-            resp = self.session.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
-                logger.warning(f"[{symbol}] Lỗi HTTP {resp.status_code} khi tải chỉ số tài chính")
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout)
+            if status_code != 200 or not isinstance(payload, dict):
+                logger.warning(f"[{symbol}] Lỗi HTTP {status_code} khi tải chỉ số tài chính")
                 return None
 
-            data = resp.json().get("Data", [])
+            data = payload.get("Data", [])
             if not data:
                 logger.warning(f"[{symbol}] API trả về rỗng cho chỉ số tài chính")
                 return None
@@ -182,12 +183,13 @@ class FinancialCollector:
         """Thu thập số liệu kế toán thật của ngân hàng từ CafeF ListSpendingBanking API."""
         url = f"https://cafef.vn/du-lieu/Ajax/PageNew/ListSpendingBanking.ashx?Symbol={symbol.lower()}"
         try:
-            resp = self.session.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
-                logger.warning(f"[{symbol}] Lỗi HTTP {resp.status_code} khi tải BCTC")
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout)
+            if status_code != 200 or not isinstance(payload, dict):
+                logger.warning(f"[{symbol}] Lỗi HTTP {status_code} khi tải BCTC")
                 return []
 
-            data = resp.json().get("Data", [])
+            data = payload.get("Data", [])
             if not data:
                 logger.warning(f"[{symbol}] API trả về rỗng cho BCTC")
                 return []
@@ -355,9 +357,10 @@ class FinancialCollector:
         headers = {"Referer": "https://trading.vietcap.com.vn/", "Origin": "https://trading.vietcap.com.vn"}
         res: Dict[str, Dict[str, str]] = {"BALANCE_SHEET": {}, "INCOME_STATEMENT": {}, "CASH_FLOW": {}}
         try:
-            resp = self.session.get(url, headers=headers, timeout=self.timeout)
-            if resp.status_code == 200:
-                data = resp.json().get("data", {})
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout, headers=headers)
+            if status_code == 200 and isinstance(payload, dict):
+                data = payload.get("data", {})
                 for sec in ("BALANCE_SHEET", "INCOME_STATEMENT", "CASH_FLOW"):
                     for item in data.get(sec, []):
                         fld = item.get("field")
@@ -390,11 +393,12 @@ class FinancialCollector:
         for sec_name, report_type in sections:
             url = f"https://iq.vietcap.com.vn/api/iq-insight-service/v1/company/{sym}/financial-statement?section={sec_name}"
             try:
-                resp = self.session.get(url, headers=headers, timeout=self.timeout)
-                if resp.status_code != 200:
-                    logger.warning(f"[{sym}] Vietcap {sec_name} HTTP {resp.status_code}")
+                from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+                status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout, headers=headers)
+                if status_code != 200 or not isinstance(payload, dict):
+                    logger.warning(f"[{sym}] Vietcap {sec_name} HTTP {status_code}")
                     continue
-                quarters = resp.json().get("data", {}).get("quarters", [])
+                quarters = payload.get("data", {}).get("quarters", [])
                 sec_fields = metrics_map.get(sec_name, {})
                 for q_row in quarters:
                     yr = q_row.get("yearReport")
@@ -443,10 +447,11 @@ class FinancialCollector:
         now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         out: List[Dict[str, Any]] = []
         try:
-            resp = self.session.get(url, headers=headers, timeout=self.timeout)
-            if resp.status_code != 200:
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout, headers=headers)
+            if status_code != 200 or not isinstance(payload, dict):
                 return out
-            rows = resp.json().get("data") or []
+            rows = payload.get("data") or []
             for r in rows:
                 yr = r.get("yearReport")
                 qtr = r.get("lengthReport")

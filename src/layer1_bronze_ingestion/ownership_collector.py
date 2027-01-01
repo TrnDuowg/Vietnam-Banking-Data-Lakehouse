@@ -77,10 +77,11 @@ class OwnershipCollector:
         url = f"https://cafef.vn/du-lieu/Ajax/PageNew/CoCauSoHuu.ashx?Symbol={sym}"
         out: List[Dict[str, Any]] = []
         try:
-            resp = self.session.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout)
+            if status_code != 200 or not isinstance(payload, dict):
                 return out
-            items = (resp.json().get("Data") or {}).get("CoDongSoHuu") or []
+            items = (payload.get("Data") or {}).get("CoDongSoHuu") or []
             for item in items:
                 name = (item.get("Name") or "").strip()
                 if not name:
@@ -116,10 +117,11 @@ class OwnershipCollector:
         out: List[Dict[str, Any]] = []
         seen: set[Tuple[str, str, str]] = set()
         try:
-            resp = self.session.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout)
+            if status_code != 200 or not isinstance(payload, dict):
                 return out
-            groups = resp.json().get("Data") or []
+            groups = payload.get("Data") or []
             if not isinstance(groups, list):
                 return out
             for grp in groups:
@@ -162,10 +164,11 @@ class OwnershipCollector:
         )
         out: List[Dict[str, Any]] = []
         try:
-            resp = self.session.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout)
+            if status_code != 200 or not isinstance(payload, dict):
                 return out
-            items = (resp.json().get("Data") or {}).get("Data") or []
+            items = (payload.get("Data") or {}).get("Data") or []
             for item in items:
                 person = (item.get("TransactionMan") or "").strip()
                 if not person:
@@ -199,14 +202,16 @@ class OwnershipCollector:
         url = f"https://api2.simplize.vn/api/company/sub-company/{sym}"
         out: List[Dict[str, Any]] = []
         try:
-            resp = self.session.get(
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(
+                self.session,
                 url,
-                headers={"Referer": "https://simplize.vn/"},
                 timeout=self.timeout,
+                headers={"Referer": "https://simplize.vn/"},
             )
-            if resp.status_code != 200:
+            if status_code != 200 or not isinstance(payload, dict):
                 return out
-            items = resp.json().get("data") or []
+            items = payload.get("data") or []
             for item in items:
                 cname = (item.get("companyName") or "").strip()
                 if not cname:

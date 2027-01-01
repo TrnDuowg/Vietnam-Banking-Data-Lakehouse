@@ -24,12 +24,15 @@ class VnEconomyAdapter(BaseNewsSourceAdapter):
         """Quét danh mục Tài chính - Ngân hàng của VnEconomy."""
         articles = []
         try:
-            resp = self.session.get(VNECONOMY_SECTOR_URL, timeout=self.timeout)
-            if resp.status_code != 200:
-                logger.warning(f"[VnEconomy] HTTP {resp.status_code} khi tải danh mục")
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
+            status_code, raw_bytes, _ = safe_http_get_bytes(
+                self.session, VNECONOMY_SECTOR_URL, timeout=self.timeout, max_bytes=5 * 1024 * 1024
+            )
+            if status_code != 200:
+                logger.warning(f"[VnEconomy] HTTP {status_code} khi tải danh mục")
                 return []
 
-            soup = BeautifulSoup(resp.content, "html.parser")
+            soup = BeautifulSoup(raw_bytes, "html.parser")
             items = soup.find_all("article") or soup.find_all("div", class_="story")
 
             for item in items:
@@ -85,11 +88,14 @@ class VnEconomyAdapter(BaseNewsSourceAdapter):
         image_url = ""
         pub_time = ""
 
-        resp = self.session.get(url, timeout=self.timeout)
-        if resp.status_code != 200:
-            raise ConnectionError(f"HTTP {resp.status_code} when fetching {url}")
+        from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
+        status_code, raw_bytes, _ = safe_http_get_bytes(
+            self.session, url, timeout=self.timeout, max_bytes=2 * 1024 * 1024
+        )
+        if status_code != 200:
+            raise ConnectionError(f"HTTP {status_code} when fetching {url}")
 
-        soup = BeautifulSoup(resp.content, "html.parser")
+        soup = BeautifulSoup(raw_bytes, "html.parser")
 
         og_img = soup.find("meta", property="og:image")
         if og_img and og_img.get("content"):

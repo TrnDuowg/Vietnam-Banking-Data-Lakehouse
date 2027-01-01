@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: "pip"
@@ -30,11 +30,16 @@ jobs:
       - name: Install Linting Tools
         run: |
           python -m pip install --upgrade pip
-          pip install ruff flake8
+          pip install ruff flake8 pip-audit
 
       - name: Run Ruff Linter
         run: |
           ruff check . --select=E9,F63,F7,F82
+
+      - name: Run Python Dependency Audit (pip-audit)
+        continue-on-error: true
+        run: |
+          pip-audit --desc
 
   zero-synthetic-and-forensic-gate:
     name: 2. Forensic Zero-Synthetic & DAG Integrity Gate
@@ -42,10 +47,10 @@ jobs:
     needs: [code-quality-and-lint]
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: "pip"
@@ -76,10 +81,10 @@ jobs:
     needs: [zero-synthetic-and-forensic-gate]
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: "pip"
@@ -91,7 +96,7 @@ jobs:
 
       - name: Run Offline Unit Tests (Storage-Independent)
         run: |
-          pytest -v tests/unit/ta_verification/ tests/unit/test_dag_integrity.py tests/unit/test_asof_join.py tests/unit/test_indicators.py tests/unit/test_neo4j_gds_sync.py tests/unit/test_data_quality.py tests/unit/test_ticker_matcher.py tests/unit/test_envelope_metadata_v2.py tests/unit/test_news_classification_core.py tests/unit/test_bronze_append_contract.py tests/unit/test_pre_gold_dq_gate.py tests/unit/test_export_vm_metrics.py tests/unit/test_serving_metrics.py
+          pytest -v tests/unit/ta_verification/ tests/unit/test_dag_integrity.py tests/unit/test_asof_join.py tests/unit/test_indicators.py tests/unit/test_neo4j_gds_sync.py tests/unit/test_data_quality.py tests/unit/test_ticker_matcher.py tests/unit/test_envelope_metadata_v2.py tests/unit/test_news_classification_core.py tests/unit/test_bronze_append_contract.py tests/unit/test_pre_gold_dq_gate.py tests/unit/test_export_vm_metrics.py tests/unit/test_serving_metrics.py tests/unit/test_cli02_ir_pdf_path_index.py tests/unit/test_security_remediation_2027.py tests/unit/test_defense_in_depth_2027.py
 
   docker-build-gate:
     name: 4. Container Build & SRE Vulnerability Gate
@@ -99,21 +104,31 @@ jobs:
     needs: [code-quality-and-lint]
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Build API Serving Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
           context: .
           file: apps/api_serving/Dockerfile
           push: false
+          load: true
           tags: vietbanking-api:test
 
+      - name: Scan API Image with Trivy (CRITICAL Gate)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          image-ref: vietbanking-api:test
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL
+
       - name: Build Airflow Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
           context: .
           file: docker/airflow/Dockerfile
@@ -125,10 +140,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
 

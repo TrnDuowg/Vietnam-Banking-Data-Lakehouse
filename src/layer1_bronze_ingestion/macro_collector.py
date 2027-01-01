@@ -167,9 +167,9 @@ class MacroCollector:
 
         for attempt in range(1, self.max_retries + 1):
             try:
-                resp = self.session.get(url, timeout=self.timeout)
-                if resp.status_code == 200:
-                    data = resp.json()
+                from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+                status_code, data = safe_http_get_json(self.session, url, timeout=self.timeout)
+                if status_code == 200 and isinstance(data, dict):
                     timestamps = data.get("t", [])
                     closes = data.get("c", [])
                     if not timestamps:
@@ -189,7 +189,7 @@ class MacroCollector:
                             "source_tier": "OUTRIGHT_MATCH",
                         })
                     return pd.DataFrame(records)
-                elif resp.status_code == 429:
+                elif status_code == 429:
                     backoff = (2.0 ** attempt) + random.uniform(0.5, 1.5)
                     logger.warning("TradingView rate limit 429. Backing off %.2fs (attempt %d)...", backoff, attempt)
                     time.sleep(backoff)
@@ -252,11 +252,14 @@ class MacroCollector:
             records = self.parse_vietcombank_xml(xml_override)
         else:
             try:
-                resp = self.session.get(url, timeout=self.timeout)
-                if resp.status_code == 200:
-                    records = self.parse_vietcombank_xml(resp.content)
+                from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
+                status_code, raw_bytes, _ = safe_http_get_bytes(
+                    self.session, url, timeout=self.timeout, max_bytes=5 * 1024 * 1024
+                )
+                if status_code == 200:
+                    records = self.parse_vietcombank_xml(raw_bytes)
                 else:
-                    logger.error("Vietcombank XML returned HTTP %d", resp.status_code)
+                    logger.error("Vietcombank XML returned HTTP %d", status_code)
                     records = []
             except Exception as e:
                 logger.error("Failed to connect to Vietcombank XML: %s", e)
@@ -439,9 +442,9 @@ class MacroCollector:
         url = f"https://query1.finance.yahoo.com/v8/finance/chart/VND=X?period1={start_ts}&period2={end_ts}&interval=1d"
 
         try:
-            resp = self.session.get(url, timeout=self.timeout)
-            if resp.status_code == 200:
-                payload = resp.json()
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+            status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout)
+            if status_code == 200 and isinstance(payload, dict):
                 result = payload.get("chart", {}).get("result", [])
                 if result:
                     timestamps = result[0].get("timestamp", [])
@@ -492,9 +495,9 @@ class MacroCollector:
         records: List[Dict[str, Any]] = []
         for attempt in range(3):
             try:
-                resp = self.session.get(url, timeout=self.timeout)
-                if resp.status_code == 200:
-                    payload = resp.json()
+                from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+                status_code, payload = safe_http_get_json(self.session, url, timeout=self.timeout)
+                if status_code == 200 and isinstance(payload, dict):
                     for ser in payload.get("chart", {}).get("series", []):
                         ser_name = str(ser.get("name", "")).lower()
                         if "qua đêm" in ser_name:
@@ -575,9 +578,9 @@ class MacroCollector:
             fetched = False
             for attempt in range(3):
                 try:
-                    resp = self.session.get(url, timeout=25)
-                    if resp.status_code == 200:
-                        payload = resp.json()
+                    from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+                    status_code, payload = safe_http_get_json(self.session, url, timeout=25)
+                    if status_code == 200 and payload is not None:
                         if isinstance(payload, list) and len(payload) > 1 and payload[1]:
                             for entry in payload[1]:
                                 yr = entry.get("date")
@@ -852,9 +855,11 @@ def fetch_yahoo_vnd_series(timeout: int = 10) -> list[tuple[str, float]]:
     headers = {"User-Agent": _DEFAULT_USER_AGENT, "Accept": "application/json"}
     series: list[tuple[str, float]] = []
     try:
-        resp = requests.get(YAHOO_FX_URL, headers=headers, timeout=timeout)
-        if resp.status_code == 200:
-            res = resp.json()["chart"]["result"][0]
+        from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+        with requests.Session() as sess:
+            status_code, payload = safe_http_get_json(sess, YAHOO_FX_URL, timeout=timeout, headers=headers)
+        if status_code == 200 and isinstance(payload, dict):
+            res = payload["chart"]["result"][0]
             ts_list = res.get("timestamp", [])
             closes = res["indicators"]["quote"][0].get("close", [])
             by_date: dict[str, float] = {}
@@ -872,9 +877,10 @@ def fetch_vcb_json_usd_sell(timeout: int = 10) -> tuple[Optional[str], Optional[
     """Fetch latest USD sell rate from Vietcombank JSON API with Yahoo Finance fallback."""
     headers = {"User-Agent": _DEFAULT_USER_AGENT, "Accept": "application/json"}
     try:
-        resp = requests.get(VCB_JSON_FX_URL, headers=headers, timeout=timeout)
-        if resp.status_code == 200:
-            payload = resp.json()
+        from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+        with requests.Session() as sess:
+            status_code, payload = safe_http_get_json(sess, VCB_JSON_FX_URL, timeout=timeout, headers=headers)
+        if status_code == 200 and isinstance(payload, dict):
             for row in payload.get("Data", []):
                 if str(row.get("currencyCode", "")).upper() == "USD":
                     sell = float(str(row.get("sell", "")).replace(",", ""))
@@ -894,13 +900,15 @@ def fetch_vcb_json_usd_sell(timeout: int = 10) -> tuple[Optional[str], Optional[
 def fetch_wichart_interbank_on_with_date(timeout: int = 10) -> tuple[Optional[str], Optional[float]]:
     """Fetch latest overnight interbank rate (O/N) and its actual VN effective date (UTC+7)."""
     try:
-        resp = requests.get(
-            WICHART_LSLNH_URL,
-            headers={"User-Agent": _DEFAULT_USER_AGENT, "Accept": "application/json"},
-            timeout=timeout,
-        )
-        if resp.status_code == 200:
-            payload = resp.json()
+        from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+        with requests.Session() as sess:
+            status_code, payload = safe_http_get_json(
+                sess,
+                WICHART_LSLNH_URL,
+                timeout=timeout,
+                headers={"User-Agent": _DEFAULT_USER_AGENT, "Accept": "application/json"},
+            )
+        if status_code == 200 and isinstance(payload, dict):
             tz_vn = timezone(timedelta(hours=7))
             best_dt: Optional[int] = None
             best_val: Optional[float] = None

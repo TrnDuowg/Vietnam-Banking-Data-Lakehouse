@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type CorrelationMatrixResponse } from '../api'
 import { queryKeys } from '../queries/queryKeys'
 import { useTheme } from '../context/ThemeContext'
+import { escapeHtml } from '../utils/textUtils'
 import { CockpitErrorBoundary } from './CockpitErrorBoundary'
 import { Grid, Activity } from 'lucide-react'
 
@@ -59,7 +60,7 @@ export const CorrelationMatrixHeatmap: React.FC<CorrelationMatrixHeatmapProps> =
           const s1 = syms[y]
           const s2 = syms[x]
           return `
-            <div style="font-weight: 700; margin-bottom: 2px;">Tương quan: ${s1} × ${s2}</div>
+            <div style="font-weight: 700; margin-bottom: 2px;">Tương quan: ${escapeHtml(s1)} × ${escapeHtml(s2)}</div>
             <div style="font-family: 'Fira Code', monospace; font-size: 13px; font-weight: 700; color: #ff8a3d;">
               r = ${Number(val).toFixed(2)}
             </div>

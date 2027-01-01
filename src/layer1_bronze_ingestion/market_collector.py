@@ -92,9 +92,9 @@ class MarketCollector:
         for attempt in range(1, self.max_retries + 1):
             try:
                 logger.info(f"[{symbol}] Tải nến {timeframe} từ {start_date} đến {end_date} (lần {attempt})...")
-                resp = self.session.get(url, timeout=self.timeout)
-                if resp.status_code == 200:
-                    data = resp.json()
+                from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+                status_code, data = safe_http_get_json(self.session, url, timeout=self.timeout)
+                if status_code == 200 and isinstance(data, dict):
                     timestamps = data.get("t", [])
                     if not timestamps:
                         logger.warning(f"[{symbol}] Không có dữ liệu nến trong khoảng {start_date} -> {end_date}")
@@ -197,17 +197,17 @@ class MarketCollector:
         for src_name, url in sources:
             for attempt in range(1, self.max_retries + 1):
                 try:
-                    resp = self.session.get(url, timeout=self.timeout)
-                    if resp.status_code == 200:
-                        raw_json = resp.json()
+                    from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_json
+                    status_code, raw_json = safe_http_get_json(self.session, url, timeout=self.timeout)
+                    if status_code == 200 and raw_json is not None:
                         payload = raw_json.get("data", {}) if isinstance(raw_json, dict) and "data" in raw_json else raw_json
                         if isinstance(payload, dict) and payload.get("t"):
                             return self._parse_index_ohlc_payload(sym_upper, timeframe, payload)
                         if isinstance(payload, dict) and payload.get("s") == "no_data":
                             break
                         return pd.DataFrame()
-                    last_error = f"{src_name} HTTP {resp.status_code}"
-                    if resp.status_code in (400, 404):
+                    last_error = f"{src_name} HTTP {status_code}"
+                    if status_code in (400, 404):
                         break
                 except Exception as e:
                     last_error = f"{src_name}: {e}"

@@ -182,11 +182,25 @@ def test_wichart_interbank_parser_and_snapshot(temp_dirs, monkeypatch):
         }
     }
 
+    import json
+    from src.layer1_bronze_ingestion import filing_downloader
+
     class FakeResp:
         status_code = 200
-        def json(self):
-            return sample_payload
+        is_redirect = False
+        is_permanent_redirect = False
+        headers = {"Content-Type": "application/json"}
 
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def iter_content(self, chunk_size=65536):
+            yield json.dumps(sample_payload).encode("utf-8")
+
+    monkeypatch.setattr(filing_downloader, "validate_public_http_url", lambda _u: None)
     monkeypatch.setattr(collector.session, "get", lambda *args, **kwargs: FakeResp())
     df = collector.fetch_wichart_interbank_rates(force_refresh=True)
     assert not df.empty
@@ -203,10 +217,23 @@ def test_worldbank_credit_to_gdp_is_not_mislabeled_as_credit_growth_ytd(temp_dir
     landing_dir, bronze_dir = temp_dirs
     collector = MacroCollector(landing_dir=landing_dir, bronze_dir=bronze_dir)
 
+    import json
+    from src.layer1_bronze_ingestion import filing_downloader
+
     class FakeWBResp:
+        is_redirect = False
+        is_permanent_redirect = False
+        headers = {"Content-Type": "application/json"}
+
         def __init__(self, url: str):
             self.status_code = 200
             self.url = url
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
 
         def json(self):
             if "FS.AST.PRVT.GD.ZS" in self.url:
@@ -221,6 +248,10 @@ def test_worldbank_credit_to_gdp_is_not_mislabeled_as_credit_growth_ytd(temp_dir
                 return [{"page": 1}, [{"date": "2022", "value": 5.68}]]
             return [{"page": 1}, [{"date": "2022", "value": 3.15}]]
 
+        def iter_content(self, chunk_size=65536):
+            yield json.dumps(self.json()).encode("utf-8")
+
+    monkeypatch.setattr(filing_downloader, "validate_public_http_url", lambda _u: None)
     monkeypatch.setattr(collector.session, "get", lambda url, **kwargs: FakeWBResp(url))
     df_wb = collector.fetch_worldbank_macro_series(force_refresh=True)
 

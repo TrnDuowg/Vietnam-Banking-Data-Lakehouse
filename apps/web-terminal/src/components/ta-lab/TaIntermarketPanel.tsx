@@ -5,6 +5,7 @@ import { useTaCrossStock } from '../../queries/useTaLab'
 import { useTheme } from '../../context/ThemeContext'
 import { isBankSymbol } from '../../api'
 import { ChartSkeleton } from '../CockpitSkeleton'
+import { escapeHtml } from '../../utils/textUtils'
 import { formatPct } from './taLabShared'
 
 interface TaIntermarketPanelProps {
@@ -117,7 +118,7 @@ export const TaIntermarketPanel: React.FC<TaIntermarketPanelProps> = ({
           }
           const d = p?.data
           if (!d || !d.value) return ''
-          return `<div><strong>${d.symbolName}</strong> (${d.quadrant})<br/>RS-Ratio: ${d.value[0].toFixed(2)}<br/>RS-Momentum: ${d.value[1].toFixed(2)}<br/>Rel 20D: ${(Number(d.rel20d ?? 0) * 100).toFixed(2)}%</div>`
+          return `<div><strong>${escapeHtml(d.symbolName)}</strong> (${escapeHtml(d.quadrant)})<br/>RS-Ratio: ${d.value[0].toFixed(2)}<br/>RS-Momentum: ${d.value[1].toFixed(2)}<br/>Rel 20D: ${(Number(d.rel20d ?? 0) * 100).toFixed(2)}%</div>`
         },
       },
       xAxis: {

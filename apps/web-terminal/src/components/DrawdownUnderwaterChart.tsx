@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type DrawdownResponse } from '../api'
 import { queryKeys } from '../queries/queryKeys'
 import { useTheme } from '../context/ThemeContext'
+import { escapeHtml } from '../utils/textUtils'
 import { CockpitErrorBoundary } from './CockpitErrorBoundary'
 import { ArrowDownRight, Activity } from 'lucide-react'
 
@@ -80,12 +81,12 @@ export const DrawdownUnderwaterChart: React.FC<DrawdownUnderwaterChartProps> = (
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const dt = params[0].name
-          let html = `<div style="font-weight: 700; margin-bottom: 4px; border-bottom: 1px solid ${gridBorder}; padding-bottom: 3px;">Ngày ${dt}</div>`
+          let html = `<div style="font-weight: 700; margin-bottom: 4px; border-bottom: 1px solid ${gridBorder}; padding-bottom: 3px;">Ngày ${escapeHtml(dt)}</div>`
           params.forEach((p: any) => {
             const val = p.value !== null && p.value !== undefined ? Number(p.value).toFixed(2) + '%' : '—'
             html += `
               <div style="display: flex; justify-content: space-between; gap: 16px; margin: 2px 0;">
-                <span style="color: ${p.color}; font-weight: 600;">${p.seriesName}:</span>
+                <span style="color: ${escapeHtml(p.color)}; font-weight: 600;">${escapeHtml(p.seriesName)}:</span>
                 <span style="font-family: Fira Code, monospace; font-weight: 700;">${val}</span>
               </div>
             `

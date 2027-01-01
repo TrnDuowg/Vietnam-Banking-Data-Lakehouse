@@ -10,11 +10,12 @@ Implements rigorous multiple-hypothesis correction grounded in:
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass
-from functools import lru_cache
 from itertools import combinations
 import math
-from typing import Sequence
+import threading
+from typing import Callable, NamedTuple, Sequence
 
 import numpy as np
 
@@ -54,7 +55,72 @@ def newey_west_lrv(series: np.ndarray, max_lag: int | None = None) -> float:
     return max(lrv, 0.0)
 
 
-@lru_cache(maxsize=64)
+class _CacheInfo(NamedTuple):
+    hits: int
+    misses: int
+    maxsize: int
+    currsize: int
+    currbytes: int
+
+
+def _byte_bounded_array_cache(
+    max_entries: int = 64,
+    max_total_bytes: int = 64 * 1024 * 1024,
+    max_entry_bytes: int = 8 * 1024 * 1024,
+) -> Callable:
+    """Thread-safe LRU cache for read-only numpy arrays bounded by both count and byte budget."""
+
+    def decorator(fn: Callable) -> Callable:
+        lock = threading.Lock()
+        store: OrderedDict[tuple, tuple[np.ndarray, int]] = OrderedDict()
+        state = {"bytes": 0, "hits": 0, "misses": 0}
+
+        def wrapper(*args, **kwargs):
+            key = (args, tuple(sorted(kwargs.items())))
+            with lock:
+                hit = store.get(key)
+                if hit is not None:
+                    store.move_to_end(key)
+                    state["hits"] += 1
+                    return hit[0]
+                state["misses"] += 1
+            value = fn(*args, **kwargs)
+            nbytes = int(getattr(value, "nbytes", 0))
+            if nbytes <= max_entry_bytes:
+                with lock:
+                    while store and (len(store) >= max_entries or state["bytes"] + nbytes > max_total_bytes):
+                        _, (_, old_bytes) = store.popitem(last=False)
+                        state["bytes"] -= old_bytes
+                    store[key] = (value, nbytes)
+                    state["bytes"] += nbytes
+            return value
+
+        def cache_clear() -> None:
+            with lock:
+                store.clear()
+                state["bytes"] = 0
+                state["hits"] = 0
+                state["misses"] = 0
+
+        def cache_info() -> _CacheInfo:
+            with lock:
+                return _CacheInfo(
+                    hits=state["hits"],
+                    misses=state["misses"],
+                    maxsize=max_entries,
+                    currsize=len(store),
+                    currbytes=state["bytes"],
+                )
+
+        setattr(wrapper, "cache_clear", cache_clear)
+        setattr(wrapper, "cache_info", cache_info)
+        setattr(wrapper, "__wrapped__", fn)
+        return wrapper
+
+    return decorator
+
+
+@_byte_bounded_array_cache(max_entries=64, max_total_bytes=64 * 1024 * 1024, max_entry_bytes=8 * 1024 * 1024)
 def stationary_bootstrap_indices(
     n_obs: int,
     n_boot: int,
@@ -86,7 +152,7 @@ def stationary_bootstrap_indices(
     return idx
 
 
-@lru_cache(maxsize=64)
+@_byte_bounded_array_cache(max_entries=64, max_total_bytes=64 * 1024 * 1024, max_entry_bytes=8 * 1024 * 1024)
 def stationary_bootstrap_weights(
     n_obs: int,
     n_boot: int,
