@@ -44,6 +44,7 @@ from src.layer2_silver_curation.news_nlp.news_rules import (
     sql_resolved_news_url,
     sql_sanitized_image_url,
 )
+from apps.data_pipelines.cli_02_ingest_bronze_core import resolve_ir_published_date_with_source
 
 
 def _safe_drop(dconn: duckdb.DuckDBPyConnection, schema_name: str, obj_name: str) -> None:
@@ -534,11 +535,54 @@ def run_stage3a_silver_and_quarantine() -> Dict[str, int]:
             "SELECT * FROM sqlite_db.silver_filing_extracted_content",
             SILVER_FILINGS_OCR_PAGES_DIR / "silver_filing_ocr_pages.parquet",
         )
-        counts["silver.filing_governance_summary"] = _export(
-            "silver.filing_governance_summary",
-            "SELECT * FROM sqlite_db.silver_filing_summary",
-            SILVER_FILINGS_EXTRACTED_DIR / "silver_filing_governance_summary.parquet",
+        import pandas as pd
+
+        ir_meta_df = dconn.execute(
+            """
+            SELECT
+                file_id,
+                filing_date,
+                filing_year,
+                source_url,
+                COALESCE(NULLIF(regexp_extract(source_url, '([^/]+)$', 1), ''), file_name) AS original_filename
+            FROM sqlite_db.filings_metadata
+            """
+        ).df()
+        resolved_dates = []
+        resolved_sources = []
+        for row in ir_meta_df.itertuples(index=False):
+            raw_d = row.filing_date
+            if raw_d is None or not str(raw_d).strip():
+                raw_d = f"{int(row.filing_year)}-01-01" if pd.notna(row.filing_year) else None
+            d_val, d_src = resolve_ir_published_date_with_source(
+                raw_d, str(row.source_url or ""), str(row.original_filename or "")
+            )
+            resolved_dates.append(d_val)
+            resolved_sources.append(d_src)
+        ir_lineage_df = pd.DataFrame(
+            {
+                "file_id": ir_meta_df["file_id"].astype(str),
+                "published_date": resolved_dates,
+                "published_date_source": resolved_sources,
+            }
         )
+        dconn.register("_tmp_ir_date_lineage", ir_lineage_df)
+        try:
+            counts["silver.filing_governance_summary"] = _export(
+                "silver.filing_governance_summary",
+                """
+                SELECT
+                    s.*,
+                    CAST(l.published_date AS DATE) AS published_date,
+                    l.published_date_source
+                FROM sqlite_db.silver_filing_summary s
+                LEFT JOIN _tmp_ir_date_lineage l
+                  ON s.file_id = l.file_id
+                """,
+                SILVER_FILINGS_EXTRACTED_DIR / "silver_filing_governance_summary.parquet",
+            )
+        finally:
+            dconn.unregister("_tmp_ir_date_lineage")
 
         # 2.5. silver.financial_statements_std (Mapped to SBV COA & Normalized to Billion VND)
         counts["silver.financial_statements_std"] = _export(

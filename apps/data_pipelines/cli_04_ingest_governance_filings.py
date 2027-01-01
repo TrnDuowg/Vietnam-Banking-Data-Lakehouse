@@ -115,6 +115,10 @@ def run_ingest(sync_sidecars_only: bool = False) -> None:
     if new_recs and gold_filings_pq.exists():
         df_gf = pd.read_parquet(gold_filings_pq)
         gold_cols = list(df_gf.columns)
+        from apps.data_pipelines.cli_02_ingest_bronze_core import (
+            resolve_ir_published_date_with_source,
+        )
+
         new_gf_rows = []
         for r in new_recs:
             row = {col: r.get(col) for col in gold_cols}
@@ -126,10 +130,25 @@ def run_ingest(sync_sidecars_only: bool = False) -> None:
             row["status"] = "DOWNLOADED"
             row["verification_status"] = "PENDING_EXTRACTION"
             row["updated_at"] = r["ingested_at"]
+            pub_d, pub_src = resolve_ir_published_date_with_source(
+                r.get("published_date"),
+                str(r.get("source_url") or ""),
+                str(r.get("original_filename") or r.get("file_name") or ""),
+            )
+            if "published_date" in gold_cols:
+                row["published_date"] = pub_d
+            if "published_date_source" in gold_cols:
+                row["published_date_source"] = pub_src
+            if "date_key" in gold_cols:
+                row["date_key"] = int(pub_d.strftime("%Y%m%d")) if pub_d is not None else None
             new_gf_rows.append(row)
         df_gf_merged = pd.concat([df_gf, pd.DataFrame(new_gf_rows)], ignore_index=True).drop_duplicates(
             subset=["file_id"], keep="first"
         )
+        if "published_date" in df_gf_merged.columns:
+            df_gf_merged["published_date"] = pd.to_datetime(df_gf_merged["published_date"], errors="coerce").dt.date
+        if "date_key" in df_gf_merged.columns:
+            df_gf_merged["date_key"] = pd.to_numeric(df_gf_merged["date_key"], errors="coerce").astype("Int64")
         for col_i64 in ("fiscal_year", "total_pages", "pages_processed"):
             df_gf_merged[col_i64] = pd.to_numeric(df_gf_merged[col_i64], errors="coerce").fillna(0).astype("int64")
         tmp_gf = gold_filings_pq.with_suffix(".tmp.parquet")

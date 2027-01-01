@@ -141,6 +141,22 @@ def test_stage3_silver_quarantine_gold_and_5_duckdb_schemas():
         }
         for col in ("roe", "roa", "nim", "ldr", "cir", "provision_to_loans", "equity_ratio"):
             assert col in camels_cols
+
+        # Check Medallion Silver -> Gold IR filing published_date & published_date_source lineage
+        valid_sources = {"SOURCE_DATE", "CDN_URL_DDMMYY", "VIETSTOCK_URL", "FILENAME_YYYYMMDD", "FALLBACK_JAN1"}
+        for tbl in ("silver.filing_governance_summary", "gold.fact_ir_filings"):
+            cols = {r[0] for r in dconn.execute(f"DESCRIBE {tbl}").fetchall()}
+            assert "published_date" in cols, f"Missing published_date in {tbl}"
+            assert "published_date_source" in cols, f"Missing published_date_source in {tbl}"
+            null_cnt = dconn.execute(
+                f"SELECT count(*) FROM {tbl} WHERE published_date IS NULL OR published_date_source IS NULL"
+            ).fetchone()[0]
+            assert null_cnt == 0, f"Unexpected NULL published_date/source in {tbl}: {null_cnt}"
+            srcs = {r[0] for r in dconn.execute(f"SELECT DISTINCT published_date_source FROM {tbl}").fetchall()}
+            assert srcs.issubset(valid_sources), f"Invalid published_date_source values in {tbl}: {srcs}"
+        gold_ir_cols = {r[0] for r in dconn.execute("DESCRIBE gold.fact_ir_filings").fetchall()}
+        assert "date_key" in gold_ir_cols
+        assert dconn.execute("SELECT count(*) FROM gold.fact_ir_filings WHERE date_key IS NULL").fetchone()[0] == 0
     finally:
         dconn.close()
 

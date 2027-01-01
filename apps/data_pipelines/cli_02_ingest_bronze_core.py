@@ -75,15 +75,15 @@ def _coerce_date(raw_date: Any) -> Optional[date]:
     return None
 
 
-def recover_ir_published_date(
+def resolve_ir_published_date_with_source(
     raw_date: Any,
     source_url: str,
     original_filename: str,
-) -> Optional[date]:
-    """Recover real upload date when `published_date` is missing or a synthetic `YYYY-01-01` fallback."""
+) -> tuple[Optional[date], str]:
+    """Resolve IR `published_date` together with its provenance tier (`SOURCE_DATE`, URL/filename recovery, or fallback)."""
     parsed_raw = _coerce_date(raw_date)
     if parsed_raw is not None and not (parsed_raw.month == 1 and parsed_raw.day == 1):
-        return parsed_raw
+        return parsed_raw, "SOURCE_DATE"
 
     url_text = str(source_url or "")
     file_text = str(original_filename or "")
@@ -95,7 +95,7 @@ def recover_ir_published_date(
         try:
             candidate_date = date(yy, mm, dd)
             if candidate_date <= today:
-                return candidate_date
+                return candidate_date, "CDN_URL_DDMMYY"
         except ValueError:
             pass
 
@@ -105,7 +105,7 @@ def recover_ir_published_date(
         try:
             candidate_date = date(yyyy, mm, dd)
             if candidate_date <= today:
-                return candidate_date
+                return candidate_date, "VIETSTOCK_URL"
         except ValueError:
             pass
 
@@ -116,11 +116,22 @@ def recover_ir_published_date(
             try:
                 candidate_date = date(yyyy, mm, dd)
                 if candidate_date <= today:
-                    return candidate_date
+                    return candidate_date, "FILENAME_YYYYMMDD"
             except ValueError:
                 pass
 
-    return parsed_raw
+    if parsed_raw is not None:
+        return parsed_raw, "FALLBACK_JAN1"
+    return None, "MISSING"
+
+
+def recover_ir_published_date(
+    raw_date: Any,
+    source_url: str,
+    original_filename: str,
+) -> Optional[date]:
+    """Recover real upload date when `published_date` is missing or a synthetic `YYYY-01-01` fallback."""
+    return resolve_ir_published_date_with_source(raw_date, source_url, original_filename)[0]
 
 
 def _connect_bronze_engine() -> tuple[duckdb.DuckDBPyConnection, bool]:

@@ -232,6 +232,41 @@ def test_stamp_ir_filings_dataframe_handles_null_fiscal_year(tmp_path: Path, mon
     assert got_date == date(2026, 2, 6)
 
 
+def test_resolve_ir_published_date_with_source_classifies_all_tiers() -> None:
+    from datetime import date
+
+    assert cli02.resolve_ir_published_date_with_source(
+        "2026-08-14",
+        "https://cafefnew.mediacdn.vn/download/170826/eib-nq-232.pdf",
+        "eib-nq-232.pdf",
+    ) == (date(2026, 8, 14), "SOURCE_DATE")
+    assert cli02.resolve_ir_published_date_with_source(
+        "2026-01-01",
+        "https://cafef1.mediacdn.vn/download/060226/acb.pdf",
+        "acb.pdf",
+    ) == (date(2026, 2, 6), "CDN_URL_DDMMYY")
+    assert cli02.resolve_ir_published_date_with_source(
+        "2023-01-01",
+        "https://static2.vietstock.vn/vietstock/2024/4/22/ctg.pdf",
+        "ctg.pdf",
+    ) == (date(2024, 4, 22), "VIETSTOCK_URL")
+    assert cli02.resolve_ir_published_date_with_source(
+        "2025-01-01",
+        "https://cafef1.mediacdn.vn/images/uploaded/dulieudownload/nghiquyet/20250708VCB.pdf",
+        "20250708VCB.pdf",
+    ) == (date(2025, 7, 8), "FILENAME_YYYYMMDD")
+    assert cli02.resolve_ir_published_date_with_source(
+        "2026-01-01",
+        "https://cafef1.mediacdn.vn/images/uploaded/dulieudownload/nghiquyet/MSB2026-093034.pdf",
+        "MSB2026-093034.pdf",
+    ) == (date(2026, 1, 1), "FALLBACK_JAN1")
+    assert cli02.resolve_ir_published_date_with_source(
+        None,
+        "https://example.test/no-date.pdf",
+        "no-date.pdf",
+    ) == (None, "MISSING")
+
+
 def test_export_news_by_publisher_atomic_removes_stale_partitions(tmp_path: Path) -> None:
     target = tmp_path / "by_publisher"
     stale_file = target / "source_name=STALE" / "data_9.parquet"

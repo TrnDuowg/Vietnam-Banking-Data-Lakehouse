@@ -325,6 +325,9 @@ def run_stage3b_gold_build_and_sync() -> Dict[str, int]:
                 pages_processed,
                 status,
                 verification_status,
+                CAST(published_date AS DATE) AS published_date,
+                published_date_source,
+                CAST(strftime(CAST(published_date AS DATE), '%Y%m%d') AS INTEGER) AS date_key,
                 updated_at
             FROM silver.filing_governance_summary
             """,
