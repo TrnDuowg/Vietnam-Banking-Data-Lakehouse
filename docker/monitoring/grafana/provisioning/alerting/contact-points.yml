@@ -1,3 +1,4 @@
+# Template only: on Grafana 11.4.0, render onto the VM via docker/monitoring/render_contact_points.py
 apiVersion: 1
 
 contactPoints:

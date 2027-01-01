@@ -182,3 +182,65 @@ def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Pa
     referenced = set(re.findall(r"\bda2_[a-z0-9_]+\b", unquoted_exprs))
     missing = referenced - exported_names
     assert not missing, f"Metrics referenced in rules/dashboard but not exported: {sorted(missing)}"
+
+
+def test_render_contact_points_quotes_strings_atomically_and_fails_closed(tmp_path: Path):
+    """render_contact_points.py renders quoted string values for Grafana 11.4 and fails closed on missing keys."""
+    import pytest
+
+    script_path = REPO_ROOT / "docker" / "monitoring" / "render_contact_points.py"
+    assert script_path.exists(), f"Missing {script_path}"
+    spec = importlib.util.spec_from_file_location("render_contact_points", script_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    template_path = ALERTING_DIR / "contact-points.yml"
+    out_path = tmp_path / "contact-points.yml"
+
+    env_ok = tmp_path / ".env"
+    env_ok.write_text(
+        'TELEGRAM_BOT_TOKEN=123456:TEST_TOKEN_VAL\nTELEGRAM_CHAT_ID=-100999888777\nTG_THREAD_VM_HEALTH=2\n',
+        encoding="utf-8",
+    )
+    mod.render_contact_points(
+        template_path=template_path,
+        env_path=env_ok,
+        output_path=out_path,
+        apply_grafana_owner=False,
+    )
+    rendered_text = out_path.read_text(encoding="utf-8")
+    assert "${" not in rendered_text
+    assert 'chatid: "-100999888777"' in rendered_text
+    assert 'message_thread_id: "2"' in rendered_text
+    assert 'bottoken: "123456:TEST_TOKEN_VAL"' in rendered_text
+    parsed = yaml.safe_load(rendered_text)
+    settings = parsed["contactPoints"][0]["receivers"][0]["settings"]
+    assert isinstance(settings["chatid"], str)
+    assert isinstance(settings["message_thread_id"], str)
+    assert settings["chatid"] == "-100999888777"
+    assert settings["message_thread_id"] == "2"
+
+    env_missing = tmp_path / ".env.missing"
+    env_missing.write_text("TELEGRAM_BOT_TOKEN=123456:ONLY_TOKEN\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="TELEGRAM_CHAT_ID"):
+        mod.render_contact_points(
+            template_path=template_path,
+            env_path=env_missing,
+            output_path=tmp_path / "should_not_exist.yml",
+            apply_grafana_owner=False,
+        )
+    assert not (tmp_path / "should_not_exist.yml").exists()
+
+    env_bad_thread = tmp_path / ".env.bad"
+    env_bad_thread.write_text(
+        "TELEGRAM_BOT_TOKEN=123456:TOKEN\nTELEGRAM_CHAT_ID=-100123\nTG_THREAD_VM_HEALTH=not-an-int\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="TG_THREAD_VM_HEALTH"):
+        mod.render_contact_points(
+            template_path=template_path,
+            env_path=env_bad_thread,
+            output_path=tmp_path / "bad.yml",
+            apply_grafana_owner=False,
+        )
