@@ -97,6 +97,16 @@ export const NewsEventStudySummaryBanner: React.FC<NewsEventStudySummaryBannerPr
           <span>
             t-stat: <strong className="text-[var(--text-primary)]">{summary.t_statistic.toFixed(2)}</strong> (p = {summary.p_value.toFixed(4)})
           </span>
+          <span
+            className={`px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold border ${
+              summary.h0_rejected
+                ? 'bg-emerald-500/12 text-emerald-700 dark:text-[var(--bull-mint)] border-emerald-500/30'
+                : 'bg-slate-500/10 text-[var(--text-secondary)] border-[var(--border-hairline)]'
+            }`}
+            title="Kiểm định Student-t một phía cho giả thuyết CMIS ≤ -60 kéo giảm lợi suất bất thường CAR[0, +2] ở mức ý nghĩa 1%"
+          >
+            {summary.h0_rejected ? 'Đạt ý nghĩa (p < 0.01)' : 'Chưa đủ ý nghĩa thống kê'}
+          </span>
         </div>
       </div>
 

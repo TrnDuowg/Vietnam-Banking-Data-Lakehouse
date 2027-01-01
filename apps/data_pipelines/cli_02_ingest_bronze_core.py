@@ -10,6 +10,7 @@ Executes vectorized single-pass stamping across all 5 exogenous pillars:
 
 import argparse
 import re
+import shutil
 import sys
 from datetime import date, datetime
 from pathlib import Path
@@ -171,6 +172,38 @@ def _build_ir_pdf_path_index() -> Dict[str, str]:
             symbol = rel_to_pdf_dir[0].split("=", 1)[1].upper()
             index.setdefault(f"{symbol}/{pdf_file.name}", rel_posix)
     return index
+
+
+def _export_news_by_publisher_atomic(dconn: duckdb.DuckDBPyConnection, target_dir: Path) -> None:
+    """Export `bronze.news_articles` partitioned by `source_name` via staging dir to avoid stale shards."""
+    staging_dir = target_dir.with_name(f"{target_dir.name}.staging")
+    if staging_dir.exists():
+        shutil.rmtree(staging_dir)
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    esc_staging = staging_dir.as_posix()
+    dconn.execute(
+        f"""
+        COPY (SELECT * FROM bronze.news_articles)
+        TO '{esc_staging}'
+        (FORMAT PARQUET, PARTITION_BY (source_name), COMPRESSION ZSTD);
+        """
+    )
+    expected = dconn.execute("SELECT count(*) FROM bronze.news_articles").fetchone()[0]
+    exported = dconn.execute(
+        f"SELECT count(*) FROM read_parquet('{esc_staging}/**/*.parquet', hive_partitioning=true)"
+    ).fetchone()[0]
+    if exported != expected:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise RuntimeError(f"by_publisher staging mismatch: exported={exported} != expected={expected}")
+
+    prev_dir = target_dir.with_name(f"{target_dir.name}.prev")
+    if prev_dir.exists():
+        shutil.rmtree(prev_dir)
+    if target_dir.exists():
+        target_dir.rename(prev_dir)
+    staging_dir.rename(target_dir)
+    if prev_dir.exists():
+        shutil.rmtree(prev_dir, ignore_errors=True)
 
 
 def _sanitize_fallback_storage_path(raw_path: str) -> str:
@@ -484,15 +517,8 @@ def run_stage2_bronze_stamping(
             BRONZE_NEWS_ARTICLES_DIR / "bronze_news_articles.parquet",
         )
 
-        # Also export partitioned by canonical `source_name`
-        esc_news_dir = str(BRONZE_NEWS_ARTICLES_DIR / "by_publisher").replace("\\", "/")
-        dconn.execute(
-            f"""
-            COPY (SELECT * FROM bronze.news_articles)
-            TO '{esc_news_dir}'
-            (FORMAT PARQUET, PARTITION_BY (source_name), COMPRESSION ZSTD, OVERWRITE_OR_IGNORE 1);
-            """
-        )
+        # Also export partitioned by canonical `source_name` via staging swap
+        _export_news_by_publisher_atomic(dconn, BRONZE_NEWS_ARTICLES_DIR / "by_publisher")
 
         # ======================================================================
         # 3. BRONZE IR FILINGS METADATA (Layer 1 Envelope + Layer 2C PDF Metadata)

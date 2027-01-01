@@ -232,6 +232,29 @@ def test_stamp_ir_filings_dataframe_handles_null_fiscal_year(tmp_path: Path, mon
     assert got_date == date(2026, 2, 6)
 
 
+def test_export_news_by_publisher_atomic_removes_stale_partitions(tmp_path: Path) -> None:
+    target = tmp_path / "by_publisher"
+    stale_file = target / "source_name=STALE" / "data_9.parquet"
+    stale_file.parent.mkdir(parents=True, exist_ok=True)
+    stale_file.write_bytes(b"stale")
+
+    con = duckdb.connect(":memory:")
+    try:
+        con.execute("CREATE SCHEMA bronze;")
+        con.execute(
+            "CREATE TABLE bronze.news_articles AS SELECT 'CAFEF' AS source_name, 'a1' AS ingestion_id"
+        )
+        cli02._export_news_by_publisher_atomic(con, target)
+        assert not stale_file.exists()
+        assert not (target / "source_name=STALE").exists()
+        cnt = con.execute(
+            f"SELECT count(*) FROM read_parquet('{target.as_posix()}/**/*.parquet', hive_partitioning=true)"
+        ).fetchone()[0]
+        assert cnt == 1
+    finally:
+        con.close()
+
+
 def test_stamp_ir_filings_dataframe_recovers_published_date(tmp_path: Path, monkeypatch) -> None:
     from datetime import date
 

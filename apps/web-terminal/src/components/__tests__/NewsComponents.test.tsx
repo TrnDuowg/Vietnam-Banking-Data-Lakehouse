@@ -427,6 +427,16 @@ describe('News Subsystem Components (SPEC-13)', () => {
     expect(screen.getAllByText(/240/).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText(/Cảnh báo rủi ro \(CMIS ≤ -60\)/)).toBeInTheDocument()
     expect(screen.getByText(/Tích cực \(CMIS ≥ \+15\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Đạt ý nghĩa \(p < 0\.01\)/)).toBeInTheDocument()
+
+    render(
+      <NewsEventStudySummaryBanner
+        summary={{ ...mockSummary, t_statistic: 0.44, p_value: 0.6715, h0_rejected: false }}
+        isLoading={false}
+        selectedSymbol="ALL"
+      />,
+    )
+    expect(screen.getByText(/Chưa đủ ý nghĩa thống kê/)).toBeInTheDocument()
   })
 
   it('NewsSeoStructuredData outputs NewsArticle JSON-LD and escapes closing script tags against DOM XSS', () => {
