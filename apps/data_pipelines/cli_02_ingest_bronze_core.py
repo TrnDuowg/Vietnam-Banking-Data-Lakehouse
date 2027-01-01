@@ -26,6 +26,7 @@ from config.paths import (
     BRONZE_MARKET_BARS_DIR,
     BRONZE_NEWS_ARTICLES_DIR,
     DUCKDB_LAKEHOUSE_PATH,
+    LAKEHOUSE_DATA_ROOT,
     MDM_ACCOUNTING_COA_DIR,
     MDM_CALENDAR_DIR,
     MDM_ENTITIES_DIR,
@@ -67,11 +68,34 @@ def _connect_bronze_engine() -> tuple[duckdb.DuckDBPyConnection, bool]:
         return dconn, True
 
 
+def _build_ir_pdf_path_index() -> Dict[str, str]:
+    """Index existing Bronze IR PDFs into deterministic `data/...` POSIX paths."""
+    index: Dict[str, str] = {}
+    if not BRONZE_IR_FILINGS_PDF_DIR.exists():
+        return index
+    for pdf_file in sorted(BRONZE_IR_FILINGS_PDF_DIR.rglob("*")):
+        if not pdf_file.is_file() or pdf_file.suffix.lower() != ".pdf":
+            continue
+        try:
+            rel_to_root = pdf_file.relative_to(LAKEHOUSE_DATA_ROOT).as_posix()
+            rel_to_pdf_dir = pdf_file.relative_to(BRONZE_IR_FILINGS_PDF_DIR).parts
+        except ValueError:
+            continue
+        rel_posix = f"data/{rel_to_root}"
+        if rel_to_pdf_dir and rel_to_pdf_dir[0].startswith("symbol="):
+            symbol = rel_to_pdf_dir[0].split("=", 1)[1].upper()
+            index.setdefault(f"{symbol}/{pdf_file.name}", rel_posix)
+        index.setdefault(pdf_file.name, rel_posix)
+    return index
+
+
 def _stamp_ir_filings_dataframe(dconn: duckdb.DuckDBPyConnection, select_sql: str):
-    """Apply slug/category-aware title and category classification to IR filings metadata."""
+    """Apply slug/category-aware title, classification, and real on-disk path resolution to IR filings."""
     df = dconn.execute(select_sql).df()
+    disk_index = _build_ir_pdf_path_index()
     titles: List[str] = []
     categories: List[str] = []
+    resolved_paths: List[str] = []
     for row in df.itertuples(index=False):
         raw_path = str(row.raw_storage_path or "")
         file_name = Path(raw_path).name
@@ -79,6 +103,11 @@ def _stamp_ir_filings_dataframe(dconn: duckdb.DuckDBPyConnection, select_sql: st
         existing_cat = str(row.ir_category_raw or "")
         fiscal_year = int(row.fiscal_year) if row.fiscal_year is not None else None
         report_period = str(row.report_period or "")
+        ticker = str(row.ticker or "").upper()
+        resolved_paths.append(
+            disk_index.get(f"{ticker}/{file_name}")
+            or disk_index.get(file_name, raw_path.replace("\\", "/"))
+        )
         categories.append(
             classify_ir_filing_category(
                 file_name=file_name,
@@ -96,6 +125,7 @@ def _stamp_ir_filings_dataframe(dconn: duckdb.DuckDBPyConnection, select_sql: st
                 report_period=report_period,
             )
         )
+    df["raw_storage_path"] = resolved_paths
     df["announcement_title"] = titles
     df["ir_category_raw"] = categories
     return df
