@@ -9,11 +9,14 @@ Executes vectorized single-pass stamping across all 5 exogenous pillars:
 """
 
 import argparse
+import re
 import sys
+from datetime import date, datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import duckdb
+import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -39,6 +42,84 @@ from src.layer1_bronze_ingestion.filing_downloader import (
 )
 from src.layer1_bronze_ingestion.macro_collector import MacroCollector
 from src.layer1_bronze_ingestion.market_gap_resolver import MarketGapResolver
+from src.layer2_silver_curation.news_nlp.news_rules import (
+    sql_resolved_news_url,
+    sql_sanitized_image_url,
+)
+
+_CAFEF_DOWNLOAD_DATE_RE = re.compile(r"/download/(\d{2})(\d{2})(\d{2})/")
+_VIETSTOCK_URL_DATE_RE = re.compile(r"/vietstock/(\d{4})/(\d{1,2})/(\d{1,2})/")
+_YYYYMMDD_RE = re.compile(r"(?<!\d)(20[0-3]\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)")
+
+
+def _coerce_date(raw_date: Any) -> Optional[date]:
+    if raw_date is None or pd.isna(raw_date):
+        return None
+    text = str(raw_date).strip()
+    if not text or text.lower() in {"nan", "nat", "none"}:
+        return None
+    if isinstance(raw_date, datetime):
+        return raw_date.date()
+    if isinstance(raw_date, date):
+        return raw_date
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")).date()
+    except ValueError:
+        pass
+    for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(text[:19], fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def recover_ir_published_date(
+    raw_date: Any,
+    source_url: str,
+    original_filename: str,
+) -> Optional[date]:
+    """Recover real upload date when `published_date` is missing or a synthetic `YYYY-01-01` fallback."""
+    parsed_raw = _coerce_date(raw_date)
+    if parsed_raw is not None and not (parsed_raw.month == 1 and parsed_raw.day == 1):
+        return parsed_raw
+
+    url_text = str(source_url or "")
+    file_text = str(original_filename or "")
+    today = date.today()
+
+    match = _CAFEF_DOWNLOAD_DATE_RE.search(url_text)
+    if match:
+        dd, mm, yy = int(match.group(1)), int(match.group(2)), 2000 + int(match.group(3))
+        try:
+            candidate_date = date(yy, mm, dd)
+            if candidate_date <= today:
+                return candidate_date
+        except ValueError:
+            pass
+
+    match = _VIETSTOCK_URL_DATE_RE.search(url_text)
+    if match:
+        yyyy, mm, dd = int(match.group(1)), int(match.group(2)), int(match.group(3))
+        try:
+            candidate_date = date(yyyy, mm, dd)
+            if candidate_date <= today:
+                return candidate_date
+        except ValueError:
+            pass
+
+    for candidate in (file_text, url_text):
+        match = _YYYYMMDD_RE.search(candidate)
+        if match:
+            yyyy, mm, dd = int(match.group(1)), int(match.group(2)), int(match.group(3))
+            try:
+                candidate_date = date(yyyy, mm, dd)
+                if candidate_date <= today:
+                    return candidate_date
+            except ValueError:
+                pass
+
+    return parsed_raw
 
 
 def _connect_bronze_engine() -> tuple[duckdb.DuckDBPyConnection, bool]:
@@ -111,7 +192,8 @@ def _stamp_ir_filings_dataframe(dconn: duckdb.DuckDBPyConnection, select_sql: st
         file_name = Path(raw_path.replace("\\", "/")).name
         source_url = str(row.source_url or "")
         existing_cat = str(row.ir_category_raw or "")
-        fiscal_year = int(row.fiscal_year) if row.fiscal_year is not None else None
+        raw_fy = row.fiscal_year
+        fiscal_year = None if pd.isna(raw_fy) else int(raw_fy)
         report_period = str(row.report_period or "")
         ticker = str(row.ticker or "").upper()
         fallback_path = _sanitize_fallback_storage_path(raw_path)
@@ -136,6 +218,20 @@ def _stamp_ir_filings_dataframe(dconn: duckdb.DuckDBPyConnection, select_sql: st
     df["raw_storage_path"] = resolved_paths
     df["announcement_title"] = titles
     df["ir_category_raw"] = categories
+    if "published_date" in df.columns:
+        filenames = (
+            df["original_filename"].tolist()
+            if "original_filename" in df.columns
+            else [Path(p).name for p in resolved_paths]
+        )
+        df["published_date"] = [
+            recover_ir_published_date(pd_val, str(url_val or ""), str(fn_val or ""))
+            for pd_val, url_val, fn_val in zip(
+                df["published_date"].tolist(),
+                df["source_url"].tolist(),
+                filenames,
+            )
+        ]
     return df
 
 
@@ -314,10 +410,12 @@ def run_stage2_bronze_stamping(
         # 2. BRONZE NEWS ARTICLES (Layer 1 Envelope + Layer 2B News Metadata)
         #    Exports raw news payload normalized by canonical media publisher.
         # ======================================================================
+        resolved_news_url = sql_resolved_news_url()
+        sanitized_news_img = sql_sanitized_image_url("image_url")
         counts["bronze.news_articles"] = _export_bronze(
             dconn,
             "news_articles",
-            """
+            f"""
             WITH base_news AS (
                 SELECT
                     COALESCE(_id, uuid()::VARCHAR) AS ingestion_id,
@@ -336,14 +434,14 @@ def run_stage2_bronze_stamping(
                         WHEN lower(COALESCE(source_domain, source, _source, '')) LIKE '%vnexpress%' THEN 'VNEXPRESS'
                         ELSE 'CAFEF'
                     END AS source_name,
-                    COALESCE(url, _source_url, 'https://cafef.vn') AS source_url,
+                    {resolved_news_url} AS source_url,
                     COALESCE(_ingested_at, '2026-10-07T00:00:00Z') AS ingested_at,
                     'data/02_bronze_raw/news_articles/bronze_news_articles.parquet' AS raw_storage_path,
-                    COALESCE(_checksum_md5, md5(COALESCE(title, '') || COALESCE(url, ''))) AS checksum_md5,
+                    COALESCE(_checksum_md5, md5(COALESCE(title, '') || COALESCE({resolved_news_url}, ''))) AS checksum_md5,
                     200 AS http_status,
                     COALESCE(
-                        NULLIF(regexp_extract(COALESCE(url, _source_url, ''), '[-/]([0-9]{5,22})\\.(?:chn|htm|html)', 1), ''),
-                        substr(md5(COALESCE(url, title, '')), 1, 16)
+                        NULLIF(regexp_extract(COALESCE({resolved_news_url}, ''), '[-/]([0-9]{{5,22}})\\.(?:chn|htm|html)', 1), ''),
+                        substr(md5(COALESCE({resolved_news_url}, title, '')), 1, 16)
                     ) AS source_article_id,
                     published_at AS published_at_raw,
                     published_at AS published_at_utc,
@@ -357,7 +455,7 @@ def run_stage2_bronze_stamping(
                     END AS tagged_tickers,
                     summary AS summary_raw,
                     content AS content_raw,
-                    image_url AS image_url_raw
+                    {sanitized_news_img} AS image_url_raw
                 FROM sqlite_db.news
             )
             SELECT

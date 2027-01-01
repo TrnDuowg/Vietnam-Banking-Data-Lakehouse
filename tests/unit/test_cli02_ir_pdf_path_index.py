@@ -81,3 +81,183 @@ def test_build_ir_pdf_path_index_handles_uppercase_pdf_and_ticker_disambiguation
     assert paths_by_ticker["MBB"] == (
         "data/02_bronze_raw/ir_filings_pdf/symbol=MBB/year=2023/MISSING.pdf"
     )
+
+
+def test_recover_ir_published_date_recovers_synthetic_jan1_and_preserves_real_dates() -> None:
+    """Synthetic YYYY-01-01 dates recover real upload dates from URL/filename; real dates stay untouched."""
+    from datetime import date
+
+    assert (
+        cli02.recover_ir_published_date(
+            "2026-01-01",
+            "https://cafef1.mediacdn.vn/download/060226/acb-thong-bao.pdf",
+            "acb-thong-bao.pdf",
+        )
+        == date(2026, 2, 6)
+    )
+    assert (
+        cli02.recover_ir_published_date(
+            date(2023, 1, 1),
+            "https://static2.vietstock.vn/vietstock/2024/4/22/ctg_2023.pdf",
+            "ctg_2023.pdf",
+        )
+        == date(2024, 4, 22)
+    )
+    assert (
+        cli02.recover_ir_published_date(
+            "2025-01-01",
+            "https://cafef1.mediacdn.vn/images/uploaded/dulieudownload/nghiquyet/20250708VCBHDQT.pdf",
+            "20250708VCBHDQT.pdf",
+        )
+        == date(2025, 7, 8)
+    )
+    # Missing/empty date also recovers from URL
+    assert (
+        cli02.recover_ir_published_date(
+            None,
+            "https://cafef1.mediacdn.vn/download/130526/stb-nq.pdf",
+            "stb-nq.pdf",
+        )
+        == date(2026, 5, 13)
+    )
+    # Real non-Jan-1 document signing date is preserved even if CDN upload URL is later
+    assert (
+        cli02.recover_ir_published_date(
+            "2026-08-14",
+            "https://cafefnew.mediacdn.vn/download/170826/eib-nq-232.pdf",
+            "eib-nq-232.pdf",
+        )
+        == date(2026, 8, 14)
+    )
+    # Unrecoverable Jan-1 remains untouched (no fabricated date)
+    assert (
+        cli02.recover_ir_published_date(
+            "2026-01-01",
+            "https://cafef1.mediacdn.vn/images/uploaded/dulieudownload/nghiquyet/MSB2026-093034.pdf",
+            "MSB2026-093034.pdf",
+        )
+        == date(2026, 1, 1)
+    )
+    # Invalid DDMMYY in URL (e.g. 99/99/26) does not crash or fabricate
+    assert (
+        cli02.recover_ir_published_date(
+            "2026-01-01",
+            "https://cafef1.mediacdn.vn/download/999926/bad.pdf",
+            "bad.pdf",
+        )
+        == date(2026, 1, 1)
+    )
+
+
+def test_recover_ir_published_date_handles_pd_nat_iso_and_unbounded_ids() -> None:
+    """Guard against pd.NaT (datetime subclass), ISO-T timestamps, and 8+ digit non-date IDs."""
+    from datetime import date, datetime
+    import pandas as pd
+
+    # pd.NaT must recover from URL instead of crashing or returning NaT
+    assert (
+        cli02.recover_ir_published_date(
+            pd.NaT,
+            "https://cafef1.mediacdn.vn/download/060226/acb.pdf",
+            "acb.pdf",
+        )
+        == date(2026, 2, 6)
+    )
+    assert cli02.recover_ir_published_date(pd.NaT, "https://example.test/no-date.pdf", "no-date.pdf") is None
+    assert cli02.recover_ir_published_date(float("nan"), "https://example.test/no-date.pdf", "no-date.pdf") is None
+    assert (
+        cli02.recover_ir_published_date(
+            "2026-03-15T10:20:30Z",
+            "https://cafef1.mediacdn.vn/download/200326/x.pdf",
+            "x.pdf",
+        )
+        == date(2026, 3, 15)
+    )
+    assert (
+        cli02.recover_ir_published_date(
+            datetime(2026, 4, 10, 9, 30),
+            "https://cafef1.mediacdn.vn/download/200426/x.pdf",
+            "x.pdf",
+        )
+        == date(2026, 4, 10)
+    )
+    # 8+ digit ID embedded in longer numeric token must NOT match YYYYMMDD
+    assert (
+        cli02.recover_ir_published_date(
+            "2026-01-01",
+            "https://example.test/DOC20250102999.pdf",
+            "DOC20250102999.pdf",
+        )
+        == date(2026, 1, 1)
+    )
+    # Invalid calendar dates in Vietstock/filename fall through safely
+    assert (
+        cli02.recover_ir_published_date(
+            "2026-01-01",
+            "https://static2.vietstock.vn/vietstock/2024/2/30/bad.pdf",
+            "20260230_bad.pdf",
+        )
+        == date(2026, 1, 1)
+    )
+
+
+def test_stamp_ir_filings_dataframe_handles_null_fiscal_year(tmp_path: Path, monkeypatch) -> None:
+    from datetime import date
+
+    custom_root = tmp_path / "data"
+    pdf_dir = custom_root / "02_bronze_raw" / "ir_filings_pdf"
+    pdf_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(cli02, "BRONZE_IR_FILINGS_PDF_DIR", pdf_dir)
+    monkeypatch.setattr(cli02, "LAKEHOUSE_DATA_ROOT", custom_root, raising=False)
+
+    con = duckdb.connect(":memory:")
+    try:
+        sql = """
+        SELECT
+            'ACB' AS ticker,
+            'data/02_bronze_raw/ir_filings_pdf/symbol=ACB/year=2026/a.pdf' AS raw_storage_path,
+            'https://cafef1.mediacdn.vn/download/060226/a.pdf' AS source_url,
+            'OTHER' AS ir_category_raw,
+            CAST(NULL AS INTEGER) AS fiscal_year,
+            'ANNUAL' AS report_period,
+            DATE '2026-01-01' AS published_date,
+            'a.pdf' AS original_filename
+        """
+        df = cli02._stamp_ir_filings_dataframe(con, sql)
+    finally:
+        con.close()
+
+    got = df.loc[0, "published_date"]
+    got_date = got.date() if hasattr(got, "date") else got
+    assert got_date == date(2026, 2, 6)
+
+
+def test_stamp_ir_filings_dataframe_recovers_published_date(tmp_path: Path, monkeypatch) -> None:
+    from datetime import date
+
+    custom_root = tmp_path / "data"
+    pdf_dir = custom_root / "02_bronze_raw" / "ir_filings_pdf"
+    pdf_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(cli02, "BRONZE_IR_FILINGS_PDF_DIR", pdf_dir)
+    monkeypatch.setattr(cli02, "LAKEHOUSE_DATA_ROOT", custom_root, raising=False)
+
+    con = duckdb.connect(":memory:")
+    try:
+        sql = """
+        SELECT
+            'ACB' AS ticker,
+            'data/02_bronze_raw/ir_filings_pdf/symbol=ACB/year=2026/a.pdf' AS raw_storage_path,
+            'https://cafef1.mediacdn.vn/download/060226/a.pdf' AS source_url,
+            'OTHER' AS ir_category_raw,
+            2026 AS fiscal_year,
+            'ANNUAL' AS report_period,
+            DATE '2026-01-01' AS published_date,
+            'a.pdf' AS original_filename
+        """
+        df = cli02._stamp_ir_filings_dataframe(con, sql)
+    finally:
+        con.close()
+
+    got = df.loc[0, "published_date"]
+    got_date = got.date() if hasattr(got, "date") else got
+    assert got_date == date(2026, 2, 6)

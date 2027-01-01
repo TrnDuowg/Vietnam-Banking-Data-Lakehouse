@@ -66,12 +66,101 @@ def test_normalize_url_and_ticker_detection_reuse_registry():
 
     assert normalize_news_url("https://vneconomy.vntai-chinh.htm") == "https://vneconomy.vn/tai-chinh.htm"
     assert normalize_news_url("/ngan-hang.htm") == "https://vneconomy.vn/ngan-hang.htm"
+    assert (
+        normalize_news_url("https://s.cafef.vn//cafef.vn/abc-188250925.chn")
+        == "https://cafef.vn/abc-188250925.chn"
+    )
+    assert (
+        normalize_news_url("http://s.cafef.vn//cafef.vn/abc-188250925.chn")
+        == "http://cafef.vn/abc-188250925.chn"
+    )
     assert normalize_title_key("VCB: Tăng mạnh!") == "vcb tăng mạnh"
 
     detected = detect_bank_tickers_strict("PG Bank muốn dừng sáp nhập vào HDBank", "", {"PGB", "HDB"})
     assert "PGB" in detected
     assert "HDB" in detected
     assert "MBB" in detect_bank_tickers_strict("MB được cấp giấy phép mới", "", {"MBB"})
+
+
+def test_sanitize_news_image_url_value_drops_synthetic_cafef_placeholders():
+    from src.layer2_silver_curation.news_nlp.news_rules import sanitize_news_image_url_value
+
+    assert (
+        sanitize_news_image_url_value(
+            "https://cafefcdn.com/thumb_w/1200/Cơ quan công an công bố thông tin ban đầu"
+        )
+        is None
+    )
+    assert (
+        sanitize_news_image_url_value(
+            "https://cafefcdn.com/thumb_w/1200/2026/10/01/real-photo.jpg"
+        )
+        == "https://cafefcdn.com/thumb_w/1200/2026/10/01/real-photo.jpg"
+    )
+    assert (
+        sanitize_news_image_url_value(
+            "https://cafefcdn.com/zoom/600_315/2026/10/01/avatar.png?v=1"
+        )
+        == "https://cafefcdn.com/zoom/600_315/2026/10/01/avatar.png?v=1"
+    )
+    assert sanitize_news_image_url_value("") is None
+    assert sanitize_news_image_url_value(None) is None
+    assert sanitize_news_image_url_value("ftp://invalid.example/img.jpg") is None
+
+
+def test_sql_news_url_and_image_helpers_in_duckdb():
+    import duckdb
+    import pytest
+
+    from src.layer2_silver_curation.news_nlp.news_rules import (
+        normalize_news_url,
+        sanitize_news_image_url_value,
+        sql_resolved_news_url,
+        sql_sanitized_image_url,
+    )
+
+    assert normalize_news_url(float("nan")) == ""
+    assert normalize_news_url("https://vneconomy.vn.evil.com/x") == "https://vneconomy.vn.evil.com/x"
+    assert normalize_news_url("https://vneconomy.vn:443/x") == "https://vneconomy.vn:443/x"
+    assert normalize_news_url("http://vneconomy.vnslug.htm") == "http://vneconomy.vn/slug.htm"
+    assert sanitize_news_image_url_value("HTTPS://cdn.test/a.webp#top") == "HTTPS://cdn.test/a.webp#top"
+    assert sanitize_news_image_url_value("httpd://cdn.test/a.jpg") is None
+    with pytest.raises(ValueError):
+        sql_resolved_news_url("n; DROP TABLE x; --")
+
+    con = duckdb.connect(":memory:")
+    try:
+        expr_u = sql_resolved_news_url("t.")
+        expr_i = sql_sanitized_image_url("t.img")
+        rows = con.execute(
+            f"""
+            WITH t(id, url, _source_url, source_url, img) AS (
+                VALUES
+                  (1, NULL, 'https://s.cafef.vn//cafef.vn/abc-188.chn', NULL, 'https://cafefcdn.com/thumb_w/1200/Tiêu đề giả'),
+                  (2, '', 'https://vneconomy.vnslug-1.htm', NULL, 'https://cafefcdn.com/thumb_w/1200/2026/a.jpg'),
+                  (3, NULL, 'http://s.cafef.vn//cafef.vn/xyz.chn', NULL, 'https://cafefcdn.com/zoom/600_315/a.png?v=1'),
+                  (4, 'https://cafef.vn/ok.chn', 'https://cafef.vn/ok.chn', NULL, 'HTTPS://cdn.test/a.webp#top'),
+                  (5, NULL, 'http://vneconomy.vnslug-2.htm', NULL, 'httpd://bad/img.jpg'),
+                  (6, '   ', '', 'https://vneconomy.vn/from-third.htm', '   '),
+                  (7, '/ngan-hang.htm', NULL, NULL, NULL),
+                  (8, 'https://vneconomy.vn.evil.com/x', NULL, NULL, 'https://cafefcdn.com/thumb_w/1200/2026/b.jpeg#frag')
+            )
+            SELECT t.id, {expr_u} AS u, {expr_i} AS i FROM t ORDER BY t.id
+            """
+        ).fetchall()
+    finally:
+        con.close()
+
+    assert rows == [
+        (1, "https://cafef.vn/abc-188.chn", None),
+        (2, "https://vneconomy.vn/slug-1.htm", "https://cafefcdn.com/thumb_w/1200/2026/a.jpg"),
+        (3, "http://cafef.vn/xyz.chn", "https://cafefcdn.com/zoom/600_315/a.png?v=1"),
+        (4, "https://cafef.vn/ok.chn", "HTTPS://cdn.test/a.webp#top"),
+        (5, "http://vneconomy.vn/slug-2.htm", None),
+        (6, "https://vneconomy.vn/from-third.htm", None),
+        (7, "https://vneconomy.vn/ngan-hang.htm", None),
+        (8, "https://vneconomy.vn.evil.com/x", "https://cafefcdn.com/thumb_w/1200/2026/b.jpeg#frag"),
+    ]
 
 
 def test_classify_news_dataframe_marks_topic_and_noise_consistently():

@@ -40,6 +40,10 @@ from src.layer2_silver_curation.filings_ocr.filing_metrics_extractor import (
 from src.layer2_silver_curation.financials_camels_curator import (
     extract_quarterly_financial_ratios,
 )
+from src.layer2_silver_curation.news_nlp.news_rules import (
+    sql_resolved_news_url,
+    sql_sanitized_image_url,
+)
 
 
 def _safe_drop(dconn: duckdb.DuckDBPyConnection, schema_name: str, obj_name: str) -> None:
@@ -188,9 +192,14 @@ def run_stage3a_silver_and_quarantine() -> Dict[str, int]:
             QUARANTINE_MARKET_PARQUET,
         )
 
+        resolved_n_url = sql_resolved_news_url("n.")
+        sanitized_n_img = sql_sanitized_image_url("n.image_url")
+        sanitized_q_img = sql_sanitized_image_url("image_url")
+        sanitized_v2_img = f"COALESCE({sql_sanitized_image_url('v2.image_url')}, ne.image_url)"
+
         counts["quarantine.news_articles"] = _export(
             "quarantine.news_articles",
-            """
+            f"""
             WITH base_q AS (
                 SELECT
                     CAST(article_id AS VARCHAR) AS article_id,
@@ -200,7 +209,7 @@ def run_stage3a_silver_and_quarantine() -> Dict[str, int]:
                     CAST(summary AS VARCHAR) AS summary,
                     CAST(source AS VARCHAR) AS source,
                     CAST(url AS VARCHAR) AS url,
-                    CAST(image_url AS VARCHAR) AS image_url,
+                    CAST({sanitized_q_img} AS VARCHAR) AS image_url,
                     CAST(quarantine_reason AS VARCHAR) AS quarantine_reason,
                     CAST(salience_score AS DOUBLE) AS salience_score,
                     CAST(quarantined_at AS VARCHAR) AS quarantined_at
@@ -213,18 +222,24 @@ def run_stage3a_silver_and_quarantine() -> Dict[str, int]:
                     CAST(n.published_at AS VARCHAR) AS published_at,
                     CAST(n.title AS VARCHAR) AS title,
                     CAST(n.summary AS VARCHAR) AS summary,
-                    CAST(COALESCE(n.source_domain, n.source) AS VARCHAR) AS source,
-                    CAST(n.url AS VARCHAR) AS url,
-                    CAST(n.image_url AS VARCHAR) AS image_url,
+                    CAST(COALESCE(NULLIF(TRIM(CAST(n.source_domain AS VARCHAR)), ''), NULLIF(TRIM(CAST(n.source AS VARCHAR)), '')) AS VARCHAR) AS source,
+                    CAST({resolved_n_url} AS VARCHAR) AS url,
+                    CAST({sanitized_n_img} AS VARCHAR) AS image_url,
                     'MISSING_SOURCE_URL' AS quarantine_reason,
                     COALESCE(TRY_CAST(n.salience_score AS DOUBLE), 0.0) AS salience_score,
                     CAST(CURRENT_TIMESTAMP AS VARCHAR) AS quarantined_at
                 FROM sqlite_db.news n
                 WHERE n._id IS NOT NULL
-                  AND (n.url IS NULL OR LOWER(TRIM(CAST(n.url AS VARCHAR))) NOT LIKE 'http%')
+                  AND (
+                    ({resolved_n_url}) IS NULL
+                    OR NOT (
+                        LOWER(TRIM(CAST(({resolved_n_url}) AS VARCHAR))) LIKE 'http://%'
+                        OR LOWER(TRIM(CAST(({resolved_n_url}) AS VARCHAR))) LIKE 'https://%'
+                    )
+                  )
             )
             SELECT * FROM base_q
-            QUALIFY ROW_NUMBER() OVER (PARTITION BY article_id ORDER BY quarantined_at DESC) = 1
+            QUALIFY ROW_NUMBER() OVER (PARTITION BY article_id ORDER BY TRY_CAST(quarantined_at AS TIMESTAMP) DESC NULLS LAST) = 1
             """,
             QUARANTINE_NEWS_PARQUET,
         )
@@ -367,7 +382,7 @@ def run_stage3a_silver_and_quarantine() -> Dict[str, int]:
         # 2.2. silver.news_articles_enriched (With Banking Topic Classification & Quarantine Anti-Join)
         counts["silver.news_articles_enriched"] = _export(
             "silver.news_articles_enriched",
-            """
+            f"""
             SELECT
                 n._id AS article_id,
                 n.title,
@@ -378,10 +393,10 @@ def run_stage3a_silver_and_quarantine() -> Dict[str, int]:
                 ) AS published_date,
                 n.summary,
                 n.content,
-                n.url,
+                {resolved_n_url} AS url,
                 n.source,
                 n.source_domain,
-                n.image_url,
+                {sanitized_n_img} AS image_url,
                 n.stream_type,
                 n.tickers AS inferred_tickers,
                 n.primary_ticker,
@@ -425,8 +440,11 @@ def run_stage3a_silver_and_quarantine() -> Dict[str, int]:
                 n.sentiment_confidence,
                 n._ingested_at
             FROM sqlite_db.news n
-            WHERE n.url IS NOT NULL
-              AND LOWER(TRIM(CAST(n.url AS VARCHAR))) LIKE 'http%'
+            WHERE ({resolved_n_url}) IS NOT NULL
+              AND (
+                LOWER(TRIM(CAST(({resolved_n_url}) AS VARCHAR))) LIKE 'http://%'
+                OR LOWER(TRIM(CAST(({resolved_n_url}) AS VARCHAR))) LIKE 'https://%'
+              )
               AND NOT EXISTS (
                 SELECT 1 FROM quarantine.news_articles q
                 WHERE COALESCE(TRY_CAST(q.article_id AS VARCHAR), '') = CAST(n._id AS VARCHAR)
@@ -438,7 +456,7 @@ def run_stage3a_silver_and_quarantine() -> Dict[str, int]:
         # 2.3. silver.news_ticker_mentions (1-to-N Article-Ticker & Macro Signal Bridge, excluding Quarantined)
         counts["silver.news_ticker_mentions"] = _export(
             "silver.news_ticker_mentions",
-            """
+            f"""
             WITH combined_mentions AS (
                 SELECT
                     v2.article_id,
@@ -450,9 +468,9 @@ def run_stage3a_silver_and_quarantine() -> Dict[str, int]:
                     ) AS published_date,
                     v2.title,
                     v2.summary,
-                    v2.source,
-                    v2.url,
-                    v2.image_url,
+                    COALESCE(NULLIF(TRIM(CAST(v2.source AS VARCHAR)), ''), NULLIF(TRIM(CAST(ne.source_domain AS VARCHAR)), ''), NULLIF(TRIM(CAST(ne.source AS VARCHAR)), '')) AS source,
+                    COALESCE(ne.url, NULLIF(TRIM(v2.url), '')) AS url,
+                    {sanitized_v2_img} AS image_url,
                     v2.signal_tier,
                     v2.signal_weight,
                     v2.text_source,

@@ -1,8 +1,10 @@
 """Unified banking news filtering, normalization, ticker tagging, and MDM topic rules.
 
-Single source of truth shared by `cli_06_curate_domain_signals.py` and
-`cli_15_vm_daily_incremental_sync.py`. Reuses `BANK_METADATA_REGISTRY` from
-`ticker_matcher.py` and preserves zero-pyspark runtime compatibility.
+Single source of truth shared by `cli_02_ingest_bronze_core.py`,
+`cli_05_curate_silver_all.py`, `cli_06_curate_domain_signals.py`,
+`news_gold_curator.py`, and `cli_15_vm_daily_incremental_sync.py`. Reuses
+`BANK_METADATA_REGISTRY` from `ticker_matcher.py` and preserves zero-pyspark
+runtime compatibility.
 """
 from __future__ import annotations
 
@@ -229,16 +231,76 @@ TOPIC_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
-def normalize_news_url(url: str) -> str:
-    """Fix malformed relative/scheme-glued VnEconomy URLs."""
-    raw = str(url or "").strip()
-    if raw.startswith("https://vneconomy.vn") and not raw.startswith("https://vneconomy.vn/"):
+_SYNTHETIC_IMG_EXT_RE = re.compile(r"\.(?:jpg|jpeg|png|webp|gif)(?:\?|#|$)", re.IGNORECASE)
+_SQL_PREFIX_RE = re.compile(r"^(?:[A-Za-z_][A-Za-z0-9_]*\.)?$")
+
+
+def normalize_news_url(url: object) -> str:
+    """Fix malformed relative, scheme-glued VnEconomy, and double-host CafeF URLs."""
+    if not url or not isinstance(url, str):
+        return ""
+    raw = url.strip()
+    if raw.startswith("https://s.cafef.vn//cafef.vn/"):
+        raw = "https://cafef.vn/" + raw[len("https://s.cafef.vn//cafef.vn/") :]
+    elif raw.startswith("http://s.cafef.vn//cafef.vn/"):
+        raw = "http://cafef.vn/" + raw[len("http://s.cafef.vn//cafef.vn/") :]
+    elif raw.startswith("https://vneconomy.vn") and len(raw) > 20 and raw[20] not in "/.:":
         raw = "https://vneconomy.vn/" + raw[len("https://vneconomy.vn") :].lstrip("/")
-    elif raw.startswith("http://vneconomy.vn") and not raw.startswith("http://vneconomy.vn/"):
-        raw = "https://vneconomy.vn/" + raw[len("http://vneconomy.vn") :].lstrip("/")
+    elif raw.startswith("http://vneconomy.vn") and len(raw) > 19 and raw[19] not in "/.:":
+        raw = "http://vneconomy.vn/" + raw[len("http://vneconomy.vn") :].lstrip("/")
     elif raw.startswith("/"):
         raw = urljoin("https://vneconomy.vn/", raw)
     return raw
+
+
+def sanitize_news_image_url_value(url: Optional[str]) -> Optional[str]:
+    """Return normalized image URL, or None for empty/non-http/synthetic CafeF placeholders."""
+    if not url or not isinstance(url, str):
+        return None
+    cleaned = url.strip()
+    if not cleaned.lower().startswith(("http://", "https://")):
+        return None
+    if "cafefcdn.com/thumb_w/1200/" in cleaned.lower() and not _SYNTHETIC_IMG_EXT_RE.search(cleaned):
+        return None
+    return cleaned
+
+
+def sql_resolved_news_url(prefix: str = "") -> str:
+    """DuckDB SQL expression resolving `url` -> `_source_url` -> `source_url` and normalizing bad hosts."""
+    if not _SQL_PREFIX_RE.match(prefix):
+        raise ValueError(f"Invalid SQL table prefix: {prefix!r}")
+    u = (
+        f"COALESCE("
+        f"NULLIF(TRIM(CAST({prefix}url AS VARCHAR)), ''), "
+        f"NULLIF(TRIM(CAST({prefix}_source_url AS VARCHAR)), ''), "
+        f"NULLIF(TRIM(CAST({prefix}source_url AS VARCHAR)), '')"
+        f")"
+    )
+    return (
+        "CASE "
+        f"WHEN {u} LIKE 'https://s.cafef.vn//cafef.vn/%' THEN 'https://cafef.vn/' || substr({u}, 30) "
+        f"WHEN {u} LIKE 'http://s.cafef.vn//cafef.vn/%' THEN 'http://cafef.vn/' || substr({u}, 29) "
+        f"WHEN {u} LIKE 'https://vneconomy.vn%' AND length({u}) > 20 "
+        f"AND substr({u}, 21, 1) NOT IN ('/', '.', ':') "
+        f"THEN 'https://vneconomy.vn/' || ltrim(substr({u}, 21), '/') "
+        f"WHEN {u} LIKE 'http://vneconomy.vn%' AND length({u}) > 19 "
+        f"AND substr({u}, 20, 1) NOT IN ('/', '.', ':') "
+        f"THEN 'http://vneconomy.vn/' || ltrim(substr({u}, 20), '/') "
+        f"WHEN {u} LIKE '/%' THEN 'https://vneconomy.vn' || {u} "
+        f"ELSE {u} END"
+    )
+
+
+def sql_sanitized_image_url(col_expr: str) -> str:
+    """DuckDB SQL expression dropping synthetic `cafefcdn.com/thumb_w/1200/<title>` image placeholders."""
+    c = f"NULLIF(TRIM(CAST({col_expr} AS VARCHAR)), '')"
+    return (
+        "CASE "
+        f"WHEN {c} IS NULL OR NOT (LOWER({c}) LIKE 'http://%' OR LOWER({c}) LIKE 'https://%') THEN NULL "
+        f"WHEN LOWER({c}) LIKE '%cafefcdn.com/thumb_w/1200/%' "
+        f"AND NOT regexp_matches(LOWER({c}), '\\.(jpg|jpeg|png|webp|gif)(\\?|#|$)') THEN NULL "
+        f"ELSE {c} END"
+    )
 
 
 def normalize_title_key(title: str) -> str:

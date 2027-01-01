@@ -13,7 +13,13 @@ from config.paths import (
     SILVER_QUARANTINE_DIR,
     SQLITE_OPERATIONAL_PATH,
 )
-from src.layer2_silver_curation.news_nlp.news_rules import classify_news_dataframe
+from src.layer2_silver_curation.news_nlp.news_rules import (
+    classify_news_dataframe,
+    normalize_news_url,
+    sanitize_news_image_url_value,
+    sql_resolved_news_url,
+    sql_sanitized_image_url,
+)
 
 SILVER_MENTIONS_PQ = SILVER_NEWS_CURATED_DIR / "silver_news_ticker_mentions.parquet"
 SILVER_ENRICHED_PQ = SILVER_NEWS_CURATED_DIR / "silver_news_articles_enriched.parquet"
@@ -63,7 +69,7 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
             clean_title AS title,
             clean_summary AS summary,
             source,
-            source AS source_domain,
+            COALESCE(NULLIF(TRIM(CAST(source AS VARCHAR)), ''), '') AS source_domain,
             url,
             image_url,
             published_at,
@@ -130,6 +136,12 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
 
     try:
         candidates_df = con.execute("SELECT * FROM raw_unified_news").fetchdf()
+        if "url" in candidates_df.columns:
+            candidates_df["url"] = candidates_df["url"].fillna("").astype(str).map(normalize_news_url)
+        if "image_url" in candidates_df.columns:
+            candidates_df["image_url"] = candidates_df["image_url"].map(
+                lambda v: sanitize_news_image_url_value(v if isinstance(v, str) else None)
+            )
         classified_df = classify_news_dataframe(candidates_df)
         classified_df["is_noise"] = classified_df["noise_reason"].notna().astype(int)
         classified_df["banking_topic_code"] = classified_df["topic_code"]
@@ -138,7 +150,7 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
         con.execute("CREATE OR REPLACE TEMP TABLE categorized_news AS SELECT * FROM categorized_news_df")
         print(f"[+] Classified {len(classified_df):,} candidate rows using unified news_rules.py")
 
-        esc_sqlite = str(SQLITE_OPERATIONAL_PATH).replace("\\", "/")
+        esc_sqlite = str(SQLITE_OPERATIONAL_PATH).replace("\\", "/").replace("'", "''")
         has_sqlite = SQLITE_OPERATIONAL_PATH.exists()
         if has_sqlite:
             con.execute("INSTALL sqlite; LOAD sqlite;")
@@ -146,7 +158,9 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
 
         sqlite_union = ""
         if has_sqlite:
-            sqlite_union = """
+            resolved_url_expr = sql_resolved_news_url()
+            sanitized_img_expr = sql_sanitized_image_url("image_url")
+            sqlite_union = f"""
                 UNION ALL
                 SELECT
                     CAST(_id AS VARCHAR) AS article_id,
@@ -154,15 +168,21 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
                     CAST(published_at AS VARCHAR) AS published_at,
                     CAST(title AS VARCHAR) AS title,
                     CAST(summary AS VARCHAR) AS summary,
-                    CAST(url AS VARCHAR) AS url,
-                    CAST(COALESCE(source_domain, source) AS VARCHAR) AS source,
-                    CAST(image_url AS VARCHAR) AS image_url,
+                    CAST({resolved_url_expr} AS VARCHAR) AS url,
+                    CAST(COALESCE(NULLIF(TRIM(CAST(source_domain AS VARCHAR)), ''), NULLIF(TRIM(CAST(source AS VARCHAR)), '')) AS VARCHAR) AS source,
+                    CAST({sanitized_img_expr} AS VARCHAR) AS image_url,
                     COALESCE(TRY_CAST(salience_score AS DOUBLE), 0.0) AS salience_score,
                     'MISSING_SOURCE_URL' AS quarantine_reason,
                     CAST(CURRENT_TIMESTAMP AS VARCHAR) AS quarantined_at
                 FROM sqlite_db.news
                 WHERE _id IS NOT NULL
-                  AND (url IS NULL OR LOWER(TRIM(CAST(url AS VARCHAR))) NOT LIKE 'http%')
+                  AND (
+                    ({resolved_url_expr}) IS NULL
+                    OR NOT (
+                        LOWER(TRIM(CAST(({resolved_url_expr}) AS VARCHAR))) LIKE 'http://%'
+                        OR LOWER(TRIM(CAST(({resolved_url_expr}) AS VARCHAR))) LIKE 'https://%'
+                    )
+                  )
                 UNION ALL
                 SELECT
                     CAST(article_id AS VARCHAR) AS article_id,
@@ -172,7 +192,7 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
                     CAST(summary AS VARCHAR) AS summary,
                     CAST(url AS VARCHAR) AS url,
                     CAST(source AS VARCHAR) AS source,
-                    CAST(image_url AS VARCHAR) AS image_url,
+                    CAST({sanitized_img_expr} AS VARCHAR) AS image_url,
                     COALESCE(TRY_CAST(salience_score AS DOUBLE), 0.0) AS salience_score,
                     COALESCE(CAST(quarantine_reason AS VARCHAR), 'NOISE_FILTER_RULE_VIOLATION') AS quarantine_reason,
                     CAST(quarantined_at AS VARCHAR) AS quarantined_at
@@ -189,7 +209,7 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
                     CAST(title AS VARCHAR) AS title,
                     CAST(summary AS VARCHAR) AS summary,
                     CAST(url AS VARCHAR) AS url,
-                    CAST(source_domain AS VARCHAR) AS source,
+                    CAST(COALESCE(NULLIF(TRIM(CAST(source_domain AS VARCHAR)), ''), NULLIF(TRIM(CAST(source AS VARCHAR)), '')) AS VARCHAR) AS source,
                     CAST(image_url AS VARCHAR) AS image_url,
                     COALESCE(TRY_CAST(salience_score AS DOUBLE), 0.0) AS salience_score,
                     CAST(quarantine_reason_rule AS VARCHAR) AS quarantine_reason,
@@ -201,7 +221,7 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
             SELECT
                 article_id, symbol, published_at, title, summary, url, source, image_url, salience_score, quarantine_reason, quarantined_at
             FROM combined_q
-            QUALIFY ROW_NUMBER() OVER (PARTITION BY article_id ORDER BY quarantined_at DESC) = 1
+            QUALIFY ROW_NUMBER() OVER (PARTITION BY article_id ORDER BY TRY_CAST(quarantined_at AS TIMESTAMP) DESC NULLS LAST) = 1
         ) TO '{QUARANTINE_NEWS_PQ.as_posix()}' (FORMAT 'PARQUET', COMPRESSION 'ZSTD')
         """
         con.execute(quarantine_export_sql)
@@ -240,7 +260,7 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
                     c.summary,
                     c.summary AS content,
                     c.url,
-                    c.source_domain,
+                    COALESCE(NULLIF(TRIM(CAST(c.source_domain AS VARCHAR)), ''), NULLIF(TRIM(CAST(c.source AS VARCHAR)), '')) AS source_domain,
                     c.image_url,
                     c.stream_type,
                     c.salience_score,
@@ -255,7 +275,11 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
                 WHERE c.is_noise = 0
                   AND q.article_id IS NULL
                   AND c.symbol IS NOT NULL AND c.symbol != ''
-                  AND c.url IS NOT NULL AND LOWER(TRIM(CAST(c.url AS VARCHAR))) LIKE 'http%'
+                  AND c.url IS NOT NULL
+                  AND (
+                    LOWER(TRIM(CAST(c.url AS VARCHAR))) LIKE 'http://%'
+                    OR LOWER(TRIM(CAST(c.url AS VARCHAR))) LIKE 'https://%'
+                  )
             )
             SELECT
                 article_id, symbol, inferred_tickers, banking_topic_code, title,
