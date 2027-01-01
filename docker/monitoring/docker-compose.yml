@@ -32,7 +32,6 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
       - prometheus_data:/prometheus
     depends_on:
       - node-exporter
@@ -53,6 +52,7 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=false
       - GF_ANALYTICS_REPORTING_ENABLED=false
       - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_UNIFIED_ALERTING_ENABLED=true
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -68,6 +68,7 @@ services:
 
 networks:
   da2-mon:
+    name: monitoring_da2-mon
     driver: bridge
 
 volumes:

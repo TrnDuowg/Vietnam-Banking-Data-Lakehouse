@@ -1,4 +1,4 @@
-"""Unit tests for `docker/monitoring/da2_export_metrics.py` and config consistency."""
+"""Unit tests for `docker/monitoring/da2_export_metrics.py`, Grafana Unified Alerting & Dashboard v3."""
 from __future__ import annotations
 
 import importlib.util
@@ -8,9 +8,12 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Thread
 
+import yaml
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXPORTER_PATH = REPO_ROOT / "docker" / "monitoring" / "da2_export_metrics.py"
-ALERT_RULES_PATH = REPO_ROOT / "docker" / "monitoring" / "prometheus" / "alert_rules.yml"
+PROMETHEUS_CFG_PATH = REPO_ROOT / "docker" / "monitoring" / "prometheus" / "prometheus.yml"
+ALERTING_DIR = REPO_ROOT / "docker" / "monitoring" / "grafana" / "provisioning" / "alerting"
 DASHBOARD_PATH = REPO_ROOT / "docker" / "monitoring" / "grafana" / "dashboards" / "da2_lakehouse_ops.json"
 
 
@@ -74,7 +77,6 @@ def test_exporter_emits_valid_prometheus_metrics_when_api_up_and_summary_valid(t
     assert 'da2_table_rows{table="gold.fact_market_bars"} 320689' in text
     assert 'da2_table_rows{table="mdm.banks"} 28' in text
 
-    # Every non-comment line must follow Prometheus exposition syntax
     sample_re = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]*(\{[^}]*\})?\s+-?\d+(\.\d+)?$")
     for line in text.splitlines():
         if line.strip() and not line.startswith("#"):
@@ -95,7 +97,7 @@ def test_exporter_handles_down_api_and_missing_or_corrupt_summary(tmp_path: Path
     assert "da2_dq_gate_ok 0" in t_corrupt
 
 
-def test_alert_rules_and_dashboard_reference_exported_da2_metrics(tmp_path: Path):
+def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Path):
     mod = _load_exporter()
     summary = tmp_path / "s.json"
     summary.write_text(
@@ -113,14 +115,65 @@ def test_alert_rules_and_dashboard_reference_exported_da2_metrics(tmp_path: Path
     exported_text = mod.build_metrics_text(summary_path=summary, health_url="http://127.0.0.1:1/unreachable")
     exported_names = set(re.findall(r"^# TYPE (da2_[a-z0-9_]+) ", exported_text, flags=re.M))
 
-    rules_text = ALERT_RULES_PATH.read_text(encoding="utf-8")
-    rule_exprs = " ".join(re.findall(r"^\s*expr:\s*(.+)$", rules_text, flags=re.M))
+    # 1. Prometheus scrapes da2_api and has no duplicated rule_files
+    prom_cfg = yaml.safe_load(PROMETHEUS_CFG_PATH.read_text(encoding="utf-8"))
+    assert "rule_files" not in prom_cfg
+    job_names = {j["job_name"] for j in prom_cfg["scrape_configs"]}
+    assert {"prometheus", "node_exporter", "da2_api"} <= job_names
+
+    # 2. Grafana Unified Alerting contact point, policy, and 7 rules
+    cp_cfg = yaml.safe_load((ALERTING_DIR / "contact-points.yml").read_text(encoding="utf-8"))
+    rec = cp_cfg["contactPoints"][0]["receivers"][0]
+    assert rec["type"] == "telegram"
+    assert rec["disableResolveMessage"] is False
+    assert rec["settings"]["bottoken"] == "${TELEGRAM_BOT_TOKEN}"
+    assert rec["settings"]["chatid"] == "${TELEGRAM_CHAT_ID}"
+    assert rec["settings"]["message_thread_id"] == "${TG_THREAD_VM_HEALTH}"
+
+    pol_cfg = yaml.safe_load((ALERTING_DIR / "policies.yml").read_text(encoding="utf-8"))
+    assert pol_cfg["policies"][0]["receiver"] == "da2-telegram-vm-health"
+
+    rules_cfg = yaml.safe_load((ALERTING_DIR / "rules.yml").read_text(encoding="utf-8"))
+    rules = rules_cfg["groups"][0]["rules"]
+    assert len(rules) == 7
+    rule_uids = {r["uid"] for r in rules}
+    assert rule_uids == {
+        "da2_api_down",
+        "da2_api_5xx_high",
+        "da2_api_p95_slow",
+        "da2_daily_sync_stale",
+        "da2_dq_gate_failed",
+        "da2_disk_low",
+        "da2_ram_low",
+    }
+    by_uid = {r["uid"]: r for r in rules}
+    assert by_uid["da2_api_5xx_high"]["noDataState"] == "OK"
+    assert by_uid["da2_api_p95_slow"]["noDataState"] == "OK"
+
+    rule_exprs = " ".join(
+        step["model"].get("expr", "")
+        for r in rules
+        for step in r["data"]
+        if step.get("datasourceUid") == "prometheus"
+    )
+
+    # 3. Dashboard v3 has 15 non-overlapping panels and all da2_* metrics match exporter
     dash_data = json.loads(DASHBOARD_PATH.read_text(encoding="utf-8"))
+    assert dash_data["version"] == 3
+    assert len(dash_data["panels"]) == 15
+
+    occupied: set[tuple[int, int]] = set()
+    for panel in dash_data["panels"]:
+        g = panel["gridPos"]
+        for gx in range(g["x"], g["x"] + g["w"]):
+            for gy in range(g["y"], g["y"] + g["h"]):
+                assert (gx, gy) not in occupied, f"Overlapping panel grid at ({gx},{gy}) for {panel['title']}"
+                occupied.add((gx, gy))
+
     dash_exprs = " ".join(
         t.get("expr", "") for p in dash_data["panels"] for t in p.get("targets", [])
     )
-
-    referenced = set(re.findall(r"\bda2_[a-z0-9_]+\b", rule_exprs + " " + dash_exprs))
+    unquoted_exprs = re.sub(r'"[^"]*"', "", rule_exprs + " " + dash_exprs)
+    referenced = set(re.findall(r"\bda2_[a-z0-9_]+\b", unquoted_exprs))
     missing = referenced - exported_names
     assert not missing, f"Metrics referenced in rules/dashboard but not exported: {sorted(missing)}"
-    assert len(dash_data["panels"]) == 12

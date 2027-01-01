@@ -12,6 +12,7 @@ import sys
 import re
 import hmac
 import asyncio
+import ipaddress
 import logging
 from contextlib import asynccontextmanager
 from typing import Optional, List
@@ -20,6 +21,7 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
+from src.serving.metrics import register_prometheus_metrics
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
@@ -232,6 +234,28 @@ app.add_middleware(
 )
 
 
+_METRICS_ALLOWED_NETS = (
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("10.0.0.0/8"),
+)
+
+
+def _is_internal_metrics_request(request: Request) -> bool:
+    """Allow /metrics strictly from local loopback or Docker private bridge with zero proxy headers."""
+    if request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip"):
+        return False
+    host = (request.client.host if request.client else "").strip()
+    if host == "testclient" and not _is_prod_env:
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return any(ip in net for net in _METRICS_ALLOWED_NETS)
+
+
 @app.middleware("http")
 async def security_and_auth_middleware(request: Request, call_next):
     """Middleware áp dụng Security Headers và xác thực API Key nếu REQUIRE_API_KEY=true."""
@@ -243,6 +267,18 @@ async def security_and_auth_middleware(request: Request, call_next):
         return resp
 
     path = request.url.path
+    if path == "/metrics" or path.startswith("/metrics/"):
+        if not _is_internal_metrics_request(request):
+            return _attach_security_headers(
+                _problem_response(
+                    request,
+                    403,
+                    "Forbidden",
+                    "Metrics endpoint is restricted to internal network.",
+                    code="FORBIDDEN",
+                )
+            )
+
     if not ENABLE_OPS_PLANE and (path == "/api/ops" or path.startswith("/api/ops/")):
         return _attach_security_headers(
             _problem_response(
@@ -414,6 +450,9 @@ ALLOWED_STATIC_EXTENSIONS = {
     ".html", ".js", ".css", ".png", ".jpg", ".jpeg",
     ".svg", ".ico", ".woff", ".woff2", ".ttf", ".json",
 }
+
+# Register Prometheus RED metrics (/metrics) strictly BEFORE the SPA catch-all route.
+register_prometheus_metrics(app)
 
 
 @app.get("/{full_path:path}", include_in_schema=False)

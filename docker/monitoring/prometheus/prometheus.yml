@@ -2,9 +2,6 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
-rule_files:
-  - /etc/prometheus/alert_rules.yml
-
 scrape_configs:
   - job_name: "prometheus"
     static_configs:
@@ -13,3 +10,10 @@ scrape_configs:
   - job_name: "node_exporter"
     static_configs:
       - targets: ["node-exporter:9100"]
+
+  - job_name: "da2_api"
+    metrics_path: "/metrics"
+    scrape_interval: 15s
+    scrape_timeout: 5s
+    static_configs:
+      - targets: ["da2-api:8000"]
