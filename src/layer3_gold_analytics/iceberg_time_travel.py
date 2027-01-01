@@ -158,7 +158,11 @@ class LakehouseTimeTravelManager:
 
     @staticmethod
     def _validate_where_clause(where_clause: Optional[str]) -> None:
-        if where_clause and (";" in where_clause or "--" in where_clause or "/*" in where_clause):
+        if not where_clause:
+            return
+        lowered = where_clause.lower()
+        forbidden = (";", "--", "/*", "*/", "union ", "select ", "read_", "getenv", "copy ", "attach ", "install ", "load ")
+        if any(tok in lowered for tok in forbidden):
             raise ValueError("Unsafe SQL tokens detected in where_clause")
 
     def query_as_of_version(
@@ -214,7 +218,9 @@ class LakehouseTimeTravelManager:
     def rollback_to_version(self, table_name: str, target_parquet: Path, version: int) -> Dict[str, Any]:
         """Atomically restore `target_parquet` from an immutable historical snapshot version and record a ROLLBACK snapshot."""
         snap = self.get_snapshot_by_version(table_name, version)
-        snap_path = Path(snap["snapshot_path"])
+        snap_path = Path(snap["snapshot_path"]).resolve()
+        if not snap_path.is_relative_to(self.warehouse_dir.resolve()):
+            raise ValueError(f"Snapshot path escapes warehouse directory: {snap_path}")
         if not snap_path.exists():
             raise FileNotFoundError(f"Historical snapshot file missing: {snap_path}")
         shutil.copy2(snap_path, target_parquet)

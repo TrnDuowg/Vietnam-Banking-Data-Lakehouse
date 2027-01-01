@@ -287,9 +287,12 @@ class GoldFeatureStore:
         con_duck = duckdb.connect(self.duckdb_path)
         if clean_inc_syms:
             con_duck.register("df_features_view", df_features)
-            sym_str = ",".join(f"'{s}'" for s in clean_inc_syms)
+            placeholders = ",".join(["?"] * len(clean_inc_syms))
             try:
-                con_duck.execute(f"DELETE FROM gold_bank_features WHERE symbol IN ({sym_str})")
+                con_duck.execute(
+                    f"DELETE FROM gold_bank_features WHERE symbol IN ({placeholders})",
+                    clean_inc_syms,
+                )
                 cols = ", ".join(f'"{c}"' for c in df_features.columns)
                 con_duck.execute(f"INSERT INTO gold_bank_features ({cols}) SELECT {cols} FROM df_features_view")
             except Exception as e:

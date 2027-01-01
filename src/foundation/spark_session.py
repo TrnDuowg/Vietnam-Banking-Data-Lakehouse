@@ -55,7 +55,10 @@ def get_spark_session(
         .config("spark.hadoop.fs.s3a.secret.key", settings.minio_root_password)
         .config("spark.hadoop.fs.s3a.path.style.access", "true")
         .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
-        .config("spark.hadoop.fs.s3a.connection.ssl.enabled", "false")
+        .config(
+            "spark.hadoop.fs.s3a.connection.ssl.enabled",
+            "true" if str(settings.minio_endpoint).lower().startswith("https://") else "false",
+        )
         .config(
             "spark.hadoop.fs.s3a.aws.credentials.provider",
             "org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider",

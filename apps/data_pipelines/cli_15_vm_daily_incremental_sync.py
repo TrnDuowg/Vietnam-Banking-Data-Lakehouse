@@ -579,13 +579,14 @@ def materialize_updated_tables_to_duckdb(paths: Dict[str, Path], materialize_all
         ]
         for sch, tbl, pq_path in targets:
             if materialize_all_updated or (sch == "gold" and tbl == "fact_macro_daily"):
+                esc_pq = pq_path.as_posix().replace("'", "''")
                 row = dconn.execute(
                     "SELECT table_type FROM information_schema.tables WHERE table_schema = ? AND table_name = ?",
                     [sch, tbl],
                 ).fetchone()
-                if row is not None:
-                    dconn.execute(f"DROP {'VIEW' if row[0] == 'VIEW' else 'TABLE'} IF EXISTS {sch}.{tbl};")
-                dconn.execute(f"CREATE TABLE {sch}.{tbl} AS SELECT * FROM read_parquet('{pq_path.as_posix()}');")
+                if row is not None and row[0] == "VIEW":
+                    dconn.execute(f"DROP VIEW IF EXISTS {sch}.{tbl};")
+                dconn.execute(f"CREATE OR REPLACE TABLE {sch}.{tbl} AS SELECT * FROM read_parquet('{esc_pq}');")
     finally:
         dconn.close()
 

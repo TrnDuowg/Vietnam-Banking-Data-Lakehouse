@@ -239,7 +239,8 @@ def read_airflow_dag_runs(
     limit: int = Query(15, ge=1, le=50),
     current_user: UserInfo = Depends(require_roles(ALL_AUTHENTICATED_ROLES)),
 ):
-    return list_airflow_dag_runs(dag_id=dag_id, limit=limit)
+    safe_dag_id = _assert_allowed_dag_id(dag_id)
+    return list_airflow_dag_runs(dag_id=safe_dag_id, limit=limit)
 
 
 @execution_router.get(
@@ -253,7 +254,8 @@ def read_airflow_dag_run_tasks(
     dag_run_id: str,
     current_user: UserInfo = Depends(require_roles(ALL_AUTHENTICATED_ROLES)),
 ):
-    return get_airflow_task_instances(dag_id=dag_id, dag_run_id=dag_run_id)
+    safe_dag_id = _assert_allowed_dag_id(dag_id)
+    return get_airflow_task_instances(dag_id=safe_dag_id, dag_run_id=dag_run_id)
 
 
 @execution_router.get(
@@ -269,8 +271,9 @@ def read_airflow_task_logs(
     try_number: int = Query(1, ge=1, le=20),
     current_user: UserInfo = Depends(require_roles(OPS_LOG_READ_ROLES)),
 ):
+    safe_dag_id = _assert_allowed_dag_id(dag_id)
     return get_airflow_task_log(
-        dag_id=dag_id,
+        dag_id=safe_dag_id,
         dag_run_id=dag_run_id,
         task_id=task_id,
         try_number=try_number,

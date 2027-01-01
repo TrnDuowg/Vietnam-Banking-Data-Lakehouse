@@ -9,10 +9,12 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tempfile
 import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 SUMMARY_PATH = Path(os.getenv("DA2_SYNC_SUMMARY", "/opt/da2/logs/last_sync_summary.json"))
 OUT_PATH = Path(os.getenv("DA2_METRICS_OUT", "/opt/da2/monitoring/textfile_collector/da2_lakehouse.prom"))
@@ -29,6 +31,16 @@ def _parse_iso_ts(val: str) -> float:
         return 0.0
 
 
+def _escape_prom_label(value: str) -> str:
+    """Escape Prometheus text exposition label value (backslash, double-quote, newline)."""
+    return str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "")
+
+
+def _is_safe_health_url(url: str) -> bool:
+    parsed = urlparse(url)
+    return parsed.scheme in ("http", "https") and bool(parsed.hostname)
+
+
 def build_metrics_text(summary_path: Path = SUMMARY_PATH, health_url: str = HEALTH_URL) -> str:
     lines: list[str] = []
 
@@ -37,6 +49,8 @@ def build_metrics_text(summary_path: Path = SUMMARY_PATH, health_url: str = HEAL
     latency_ms = 0.0
     t0 = time.monotonic()
     try:
+        if not _is_safe_health_url(health_url):
+            raise ValueError("Unsupported health URL scheme")
         with urllib.request.urlopen(health_url, timeout=5) as resp:
             if resp.status == 200:
                 api_up = 1
@@ -114,7 +128,7 @@ def build_metrics_text(summary_path: Path = SUMMARY_PATH, health_url: str = HEAL
             lines.append("# HELP da2_table_rows Row count of materialized Gold/MDM serving tables.")
             lines.append("# TYPE da2_table_rows gauge")
             for tbl, cnt in sorted(counts.items()):
-                lines.append(f'da2_table_rows{{table="{tbl}"}} {int(cnt)}')
+                lines.append(f'da2_table_rows{{table="{_escape_prom_label(tbl)}"}} {int(cnt)}')
 
     return "\n".join(lines) + "\n"
 
@@ -122,9 +136,20 @@ def build_metrics_text(summary_path: Path = SUMMARY_PATH, health_url: str = HEAL
 def main() -> int:
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     text = build_metrics_text()
-    tmp = OUT_PATH.with_suffix(".prom.tmp")
-    tmp.write_text(text, encoding="utf-8")
-    tmp.replace(OUT_PATH)
+    fd, tmp_name = tempfile.mkstemp(prefix=".da2_lakehouse.", suffix=".prom.tmp", dir=str(OUT_PATH.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, OUT_PATH)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
     return 0
 
 

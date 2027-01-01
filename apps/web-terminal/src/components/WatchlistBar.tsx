@@ -30,6 +30,12 @@ export const WatchlistBar: React.FC<WatchlistBarProps> = ({
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    if (file.size > 64 * 1024) {
+      setImportStatus('File JSON quá lớn (> 64 KB)')
+      setTimeout(() => setImportStatus(null), 2500)
+      e.target.value = ''
+      return
+    }
     const text = await file.text()
     const ok = importJson(text)
     setImportStatus(ok ? 'Đã nhập Watchlist' : 'File JSON không hợp lệ')

@@ -24,34 +24,104 @@ import requests
 import pypdf
 
 MAX_FILING_DOWNLOAD_BYTES = 50 * 1024 * 1024
+MAX_FEED_DOWNLOAD_BYTES = 5 * 1024 * 1024
 _MAX_SAFE_REDIRECTS = 3
+_MAX_VALIDATE_PDF_PAGES = 1000
+
+
+def _is_disallowed_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return (
+        not ip.is_global
+        or ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_multicast
+        or ip.is_unspecified
+    )
 
 
 def validate_public_http_url(url: str) -> None:
-    """Validate that url uses http(s) and does not resolve to loopback, private, or link-local IPs."""
+    """Validate that url uses http(s) and does not resolve to non-public IPs (fail closed on DNS errors)."""
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ValueError(f"Unsupported or malformed URL: {url}")
-    host = parsed.hostname.lower()
-    if host == "localhost" or host.endswith(".local"):
+    host = parsed.hostname.lower().rstrip(".")
+    if not host or host == "localhost" or host.endswith(".local"):
         raise ValueError(f"Blocked internal hostname in URL: {host}")
     try:
         ip = ipaddress.ip_address(host)
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+        if _is_disallowed_ip(ip):
             raise ValueError(f"Blocked non-public IP literal in URL: {host}")
         return
     except ValueError as exc:
         if "Blocked non-public IP literal" in str(exc):
             raise
     try:
-        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
-    except OSError:
-        return
+        infos = socket.getaddrinfo(
+            host,
+            parsed.port or (443 if parsed.scheme == "https" else 80),
+            type=socket.SOCK_STREAM,
+        )
+    except OSError as exc:
+        raise ValueError(f"Blocked unresolvable hostname in URL: {host}") from exc
+    if not infos:
+        raise ValueError(f"Blocked empty DNS resolution for host: {host}")
     for info in infos:
         addr_str = info[4][0]
         ip = ipaddress.ip_address(addr_str)
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+        if _is_disallowed_ip(ip):
             raise ValueError(f"Blocked DNS resolution to non-public IP ({addr_str}) for host: {host}")
+
+
+def safe_http_get_bytes(
+    session: requests.Session,
+    url: str,
+    timeout: int = 15,
+    max_bytes: int = MAX_FEED_DOWNLOAD_BYTES,
+    max_redirects: int = _MAX_SAFE_REDIRECTS,
+) -> tuple[int, bytes, str]:
+    """Fetch URL with per-hop SSRF validation, manual redirect handling, and streaming byte cap."""
+    current_url = url
+    for _ in range(max_redirects + 1):
+        validate_public_http_url(current_url)
+        with session.get(current_url, timeout=timeout, allow_redirects=False, stream=True) as resp:
+            if resp.is_redirect or resp.is_permanent_redirect:
+                location = resp.headers.get("Location")
+                if not location:
+                    return resp.status_code, b"", resp.headers.get("Content-Type", "")
+                current_url = urljoin(current_url, location)
+                continue
+            content_len = resp.headers.get("Content-Length")
+            if content_len and content_len.isdigit() and int(content_len) > max_bytes:
+                raise ValueError(f"Response exceeds max allowed size ({max_bytes} bytes)")
+            chunks: List[bytes] = []
+            total = 0
+            for chunk in resp.iter_content(chunk_size=65536):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > max_bytes:
+                    raise ValueError(f"Response stream exceeded max allowed size ({max_bytes} bytes)")
+                chunks.append(chunk)
+            return resp.status_code, b"".join(chunks), resp.headers.get("Content-Type", "")
+    raise ValueError(f"Too many redirects fetching URL: {url}")
+
+
+def safe_parse_xml(raw_bytes: bytes, max_bytes: int = MAX_FEED_DOWNLOAD_BYTES):
+    """Parse external XML safely by bounding byte size and rejecting DTD/ENTITY declarations."""
+    import xml.etree.ElementTree as ET
+
+    if not raw_bytes:
+        raise ValueError("Empty XML payload")
+    if len(raw_bytes) > max_bytes:
+        raise ValueError(f"XML payload exceeds max allowed size ({max_bytes} bytes)")
+    head_upper = raw_bytes.upper()
+    if b"<!DOCTYPE" in head_upper or b"<!ENTITY" in head_upper:
+        raise ValueError("Rejected XML containing DTD/ENTITY declaration")
+    return ET.fromstring(raw_bytes)
 
 logger = logging.getLogger(__name__)
 
@@ -340,7 +410,25 @@ class FilingDownloader:
         total_pages = 0
         try:
             reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+            if getattr(reader, "is_encrypted", False):
+                return {
+                    "valid": False,
+                    "reason": "Tệp PDF được mã hóa mật khẩu",
+                    "file_size": file_size,
+                    "has_magic_bytes": True,
+                    "sha256": sha256_hash,
+                    "md5": md5_hash,
+                }
             total_pages = len(reader.pages)
+            if total_pages > _MAX_VALIDATE_PDF_PAGES:
+                return {
+                    "valid": False,
+                    "reason": f"Số trang PDF vượt ngưỡng an toàn ({total_pages} > {_MAX_VALIDATE_PDF_PAGES})",
+                    "file_size": file_size,
+                    "has_magic_bytes": True,
+                    "sha256": sha256_hash,
+                    "md5": md5_hash,
+                }
             if total_pages > 0:
                 pages_to_check = min(total_pages, 5)
                 for p_idx in range(pages_to_check):
@@ -435,7 +523,9 @@ class FilingDownloader:
         with open(pdf_path, "wb") as f:
             f.write(pdf_bytes)
 
-        metadata_path = os.path.join(target_dir, f"{file_name}.metadata.json")
+        metadata_path = os.path.realpath(os.path.join(target_dir, f"{file_name}.metadata.json"))
+        if os.path.commonpath([target_dir, metadata_path]) != target_dir:
+            raise ValueError(f"Path traversal detected in metadata_path: {raw_file_name}")
         with open(metadata_path, "w", encoding="utf-8") as f:
             json.dump(metadata, f, ensure_ascii=False, indent=2)
 

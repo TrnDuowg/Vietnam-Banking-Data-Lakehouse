@@ -326,20 +326,21 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
         user_id: Optional[str] = None
 
         auth_header = request.headers.get("Authorization")
-        if auth_header and auth_header.startswith("Bearer "):
-            token = auth_header.split(" ", 1)[1]
-            try:
-                from src.serving.ops_control.auth.jwt_handler import decode_access_token
+        if auth_header:
+            parts = auth_header.split(None, 1)
+            if len(parts) == 2 and parts[0].lower() == "bearer":
+                token = parts[1].strip()
+                try:
+                    from src.serving.ops_control.auth.jwt_handler import decode_access_token
 
-                claims = decode_access_token(token)
-                if claims:
-                    username = claims.get("sub")
-                    roles = claims.get("roles", [])
-                    role_code = roles[0] if roles else None
-                    # Đọc đúng khóa "uid" hoặc "user_id"
-                    user_id = claims.get("uid") or claims.get("user_id")
-            except Exception:
-                pass
+                    claims = decode_access_token(token)
+                    if claims:
+                        username = claims.get("sub")
+                        roles = claims.get("roles", [])
+                        role_code = roles[0] if roles else None
+                        user_id = claims.get("uid") or claims.get("user_id")
+                except Exception:
+                    pass
 
         # 3. Trích xuất snippet tham số / payload (Bôi đen trước khi cắt ngắn chuỗi)
         snippet: Optional[str] = None
@@ -362,21 +363,25 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
                     except Exception:
                         pass
         elif request.query_params:
-            snippet = mask_sensitive_payload(str(request.query_params)[:512])
+            snippet = mask_sensitive_payload(str(request.query_params))[:512]
 
-        # 4. Trích xuất Client IP với cơ chế kiểm tra Reverse Proxy tin cậy (duyệt phải->trái)
+        # 4. Trích xuất Client IP với cơ chế kiểm tra Reverse Proxy tin cậy (duyệt phải->trái, xác thực IP)
         remote_ip = request.client.host if request.client else "unknown"
         forwarded = request.headers.get("x-forwarded-for")
         if forwarded and _is_trusted_audit_proxy(remote_ip):
+            import ipaddress as _ipaddr
             hops = [h.strip() for h in forwarded.split(",") if h.strip()]
             client_ip = remote_ip
             for hop in reversed(hops):
-                if not _is_trusted_audit_proxy(hop):
-                    client_ip = hop
+                try:
+                    parsed_hop = _ipaddr.ip_address(hop)
+                    norm_hop = str(parsed_hop.ipv4_mapped) if isinstance(parsed_hop, _ipaddr.IPv6Address) and parsed_hop.ipv4_mapped else str(parsed_hop)
+                except ValueError:
+                    client_ip = remote_ip
                     break
-            else:
-                if hops:
-                    client_ip = hops[0]
+                if not _is_trusted_audit_proxy(norm_hop):
+                    client_ip = norm_hop
+                    break
         else:
             client_ip = remote_ip
 
@@ -388,7 +393,7 @@ class AuditLoggingMiddleware(BaseHTTPMiddleware):
             status_code = response.status_code
             return response
         except Exception as exc:
-            error_msg = str(exc)
+            error_msg = mask_sensitive_payload(str(exc))[:512]
             raise exc
         finally:
             exec_time_ms = round((time.perf_counter() - start_time) * 1000, 2)

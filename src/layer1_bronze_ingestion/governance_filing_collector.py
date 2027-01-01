@@ -147,12 +147,14 @@ class GovernanceFilingCollector:
                     f"?symbol={sym}&floorID=0&configID=0&PageIndex={page}&PageSize=30&Type={event_type}"
                 )
                 try:
-                    resp = self.session.get(url, timeout=self.timeout)
-                    if resp.status_code != 200 or not resp.text.strip():
+                    from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
+                    status_code, body_bytes, _ = safe_http_get_bytes(self.session, url, timeout=self.timeout)
+                    body_text = body_bytes.decode("utf-8", errors="replace")
+                    if status_code != 200 or not body_text.strip():
                         break
-                    parsed = self.parse_cafef_event_list(resp.text, sym)
+                    parsed = self.parse_cafef_event_list(body_text, sym)
                     # Stop early if all items on page are older than min_year
-                    soup = BeautifulSoup(resp.text, "html.parser")
+                    soup = BeautifulSoup(body_text, "html.parser")
                     all_dates = [
                         self._parse_vn_date(sp.get_text(" ", strip=True))
                         for sp in soup.select("li span.time")
@@ -179,10 +181,12 @@ class GovernanceFilingCollector:
     def extract_pdf_urls_from_event_page(self, event_url: str) -> List[str]:
         """Lấy tất cả đường dẫn tải tệp PDF từ trang chi tiết sự kiện CafeF."""
         try:
-            resp = self.session.get(event_url, timeout=self.timeout)
-            if resp.status_code != 200:
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
+            status_code, body_bytes, _ = safe_http_get_bytes(self.session, event_url, timeout=self.timeout)
+            if status_code != 200:
                 return []
-            pdfs = re.findall(r'https?://[^\s"\'<>]+\.pdf(?:\?[^\s"\'<>]*)?', resp.text, re.I)
+            body_text = body_bytes.decode("utf-8", errors="replace")
+            pdfs = re.findall(r'https?://[^\s"\'<>]+\.pdf(?:\?[^\s"\'<>]*)?', body_text, re.I)
             dedup: List[str] = []
             seen: Set[str] = set()
             for u in pdfs:
@@ -246,10 +250,11 @@ class GovernanceFilingCollector:
                             else "shareholders_1pct"
                         )
                         orig_name = Path(clean_url).name or f"{sym}_{yr}_{sha_hex[:8]}.pdf"
+                        safe_sym = re.sub(r"[^A-Z0-9]", "", sym) or "UNKNOWN"
                         safe_slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", orig_name)[:80]
-                        target_dir = bronze_pdf_dir / f"symbol={sym}" / f"year={pub_year}" / f"doc_type={doc_sub}"
+                        target_dir = bronze_pdf_dir / f"symbol={safe_sym}" / f"year={pub_year}" / f"doc_type={doc_sub}"
                         target_dir.mkdir(parents=True, exist_ok=True)
-                        fname = f"{sym}_{yr}_{ev['event_kind']}_{sha_hex[:8]}_{safe_slug}"
+                        fname = f"{safe_sym}_{yr}_{ev['event_kind']}_{sha_hex[:8]}_{safe_slug}"
                         if not fname.lower().endswith(".pdf"):
                             fname += ".pdf"
                         dest = target_dir / fname
@@ -277,7 +282,7 @@ class GovernanceFilingCollector:
                             "original_filename": orig_name,
                             "file_size_bytes": len(pdf_bytes),
                             "mime_type": "application/pdf",
-                            "page_count": int(val.get("page_count") or 0),
+                            "page_count": int(val.get("total_pages") or 0),
                             "sha256_checksum": sha_hex,
                             "fiscal_year": yr,
                             "report_period": period,

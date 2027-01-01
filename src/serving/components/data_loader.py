@@ -704,7 +704,10 @@ def deduplicate_news_feed_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any
     return unique_rows
 
 
-@cache_data(ttl=120)
+from functools import lru_cache as _lru_cache
+
+
+@_lru_cache(maxsize=128)
 def build_vietnamese_unaccented_regex(query: str) -> str:
     """Chuyển đổi chuỗi truy vấn tiếng Việt thành Regex khớp cả có dấu lẫn không dấu, không phân biệt hoa thường."""
     import unicodedata

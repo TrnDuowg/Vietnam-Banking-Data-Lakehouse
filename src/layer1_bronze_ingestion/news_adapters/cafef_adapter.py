@@ -27,12 +27,13 @@ class CafeFAdapter(BaseNewsSourceAdapter):
         """Quét RSS chuyên mục Tài chính - Ngân hàng của CafeF."""
         articles = []
         try:
-            resp = self.session.get(CAFEF_RSS_URL, timeout=self.timeout)
-            if resp.status_code != 200:
-                logger.warning(f"[CafeF] Lỗi HTTP status {resp.status_code} khi tải RSS")
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes, safe_parse_xml
+            status_code, raw_bytes, _ = safe_http_get_bytes(self.session, CAFEF_RSS_URL, timeout=self.timeout)
+            if status_code != 200:
+                logger.warning(f"[CafeF] Lỗi HTTP status {status_code} khi tải RSS")
                 return []
 
-            root = ET.fromstring(resp.content)
+            root = safe_parse_xml(raw_bytes)
             for item in root.findall(".//item"):
                 title_elem = item.find("title")
                 link_elem = item.find("link")

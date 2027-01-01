@@ -330,6 +330,8 @@ def export_financials_xlsx(
         ws.append(["Chỉ tiêu (tỷ VND)"] + periods)
         for row_idx, (_, r) in enumerate(df_p.iterrows(), start=2):
             name_str = str(r["item_name"])
+            if name_str and name_str[0] in ("=", "+", "-", "@", "\t", "\r"):
+                name_str = "'" + name_str
             h_level = int(r.get("hierarchy_level", 2)) if pd.notna(r.get("hierarchy_level")) else 2
             vals = []
             for p in periods:

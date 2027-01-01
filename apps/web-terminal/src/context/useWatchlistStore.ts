@@ -88,25 +88,33 @@ export function useWatchlistStore() {
 
   const importJson = useCallback(
     (raw: string): boolean => {
+      if (raw.length > 64 * 1024) return false
       try {
-        const parsed = JSON.parse(raw) as { watchlist?: unknown; notes?: unknown }
-        if (Array.isArray(parsed.watchlist)) {
-          const clean = parsed.watchlist
+        const parsed = JSON.parse(raw) as unknown
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false
+        const obj = parsed as { watchlist?: unknown; notes?: unknown }
+        let updated = false
+        if (Array.isArray(obj.watchlist)) {
+          const clean = obj.watchlist
             .filter((x): x is string => typeof x === 'string')
             .map((s) => s.trim().toUpperCase())
-            .filter(Boolean)
+            .filter((s) => /^[A-Z0-9]{3,10}$/.test(s))
+            .slice(0, 50)
           persistWatchlist(Array.from(new Set(clean)))
+          updated = true
         }
-        if (parsed.notes && typeof parsed.notes === 'object' && !Array.isArray(parsed.notes)) {
+        if (obj.notes && typeof obj.notes === 'object' && !Array.isArray(obj.notes)) {
           const cleanNotes: Record<string, string> = {}
-          for (const [k, v] of Object.entries(parsed.notes as Record<string, unknown>)) {
-            if (typeof v === 'string' && v.trim()) {
-              cleanNotes[k.trim().toUpperCase()] = v
+          for (const [k, v] of Object.entries(obj.notes as Record<string, unknown>).slice(0, 50)) {
+            const key = k.trim().toUpperCase()
+            if (/^[A-Z0-9]{3,10}$/.test(key) && typeof v === 'string' && v.trim()) {
+              cleanNotes[key] = v.slice(0, 2000)
             }
           }
           persistNotes(cleanNotes)
+          updated = true
         }
-        return true
+        return updated
       } catch {
         return false
       }

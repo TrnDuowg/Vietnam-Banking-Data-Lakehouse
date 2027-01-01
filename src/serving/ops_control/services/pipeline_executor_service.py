@@ -49,11 +49,19 @@ _STRIPPED_CHILD_ENV_VARS = frozenset({
     "OPS_JWT_SECRET_KEY",
     "ADMIN_API_KEY",
     "API_KEYS",
+    "API_KEY",
     "AIRFLOW_API_PASSWORD",
     "AIRFLOW_API_USERNAME",
+    "AIRFLOW__WEBSERVER__SECRET_KEY",
+    "AIRFLOW_POSTGRES_PASSWORD",
     "TELEGRAM_BOT_TOKEN",
     "SMTP_PASSWORD",
+    "NEO4J_PASSWORD",
+    "MINIO_ROOT_PASSWORD",
+    "ICEBERG_S3_SECRET_KEY",
+    "GRAFANA_ADMIN_PASSWORD",
 })
+_STRIPPED_CHILD_ENV_PREFIXES = ("GEMINI_API_KEY", "OPS_SEED_")
 
 
 @dataclass(frozen=True)
@@ -662,7 +670,12 @@ def execute_single_run(run_id: str) -> PipelineRunItem:
             _ACTIVE_RUN_ID = run.run_id
 
         log_file.parent.mkdir(parents=True, exist_ok=True)
-        child_env = {k: v for k, v in os.environ.items() if k not in _STRIPPED_CHILD_ENV_VARS}
+        child_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in _STRIPPED_CHILD_ENV_VARS
+            and not any(k.startswith(pfx) for pfx in _STRIPPED_CHILD_ENV_PREFIXES)
+        }
         child_env["PYTHONIOENCODING"] = "utf-8"
         child_env["PYTHONUNBUFFERED"] = "1"
 
@@ -722,7 +735,7 @@ def execute_single_run(run_id: str) -> PipelineRunItem:
         try:
             log_file.parent.mkdir(parents=True, exist_ok=True)
             with log_file.open("a", encoding="utf-8", errors="replace") as log_f:
-                log_f.write(f"\n[EXECUTOR ERROR] {exc}\n")
+                log_f.write(f"\n[EXECUTOR ERROR] {mask_sensitive_payload(str(exc))}\n")
         except OSError:
             pass
     finally:
@@ -842,7 +855,7 @@ def read_run_log_tail(run_id: str, tail_lines: int = 200) -> PipelineRunLogRespo
         status=run.status,
         log_path=candidate.name,
         line_count=len(tail),
-        content="\n".join(tail),
+        content=mask_sensitive_payload("\n".join(tail)),
     )
 
 

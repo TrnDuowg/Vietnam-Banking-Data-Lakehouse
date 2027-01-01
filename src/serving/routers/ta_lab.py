@@ -473,6 +473,13 @@ _STUDIO_SEMAPHORE = threading.Semaphore(2)
 @limiter.limit(RATE_LIMIT_COMPUTE)
 def evaluate_custom_ta_formula(request: Request, payload: TaStudioEvaluateRequest) -> TaStudioEvaluateResponse:
     """Thực thi công thức AST tùy biến trong sandbox an toàn kèm SPA & PBO (Scenario 3)."""
+    from src.layer3_gold_analytics.ta_verification.formula_dsl import validate_formula_and_grid
+
+    try:
+        validate_formula_and_grid(payload.formula_expr, payload.param_grid)
+    except FormulaValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     if not _STUDIO_SEMAPHORE.acquire(blocking=False):
         raise HTTPException(
             status_code=429,

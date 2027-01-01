@@ -61,25 +61,29 @@ from src.serving.routers import (
     macro_router,
     news_router,
     ta_lab_router,
-    graph_router,
-)
-from src.serving.ops_control.routers import (
-    auth_router as ops_auth_router,
-    users_router as ops_users_router,
-    audit_router as ops_audit_router,
-    governance_router as ops_governance_router,
-    monitoring_router as ops_monitoring_router,
-    execution_router as ops_execution_router,
-)
-from src.serving.ops_control.services.pipeline_executor_service import (
-    ensure_ops_pipeline_runs_table,
-    recover_interrupted_runs,
-    start_pipeline_worker,
-    stop_pipeline_worker,
 )
 
 ENABLE_OPS_PLANE = os.getenv("ENABLE_OPS_PLANE", "false").lower() in ("true", "1", "yes")
 ENABLE_GRAPH_PLANE = os.getenv("ENABLE_GRAPH_PLANE", "false").lower() in ("true", "1", "yes")
+
+if ENABLE_GRAPH_PLANE:
+    from src.serving.routers import graph_router
+
+if ENABLE_OPS_PLANE:
+    from src.serving.ops_control.routers import (
+        auth_router as ops_auth_router,
+        users_router as ops_users_router,
+        audit_router as ops_audit_router,
+        governance_router as ops_governance_router,
+        monitoring_router as ops_monitoring_router,
+        execution_router as ops_execution_router,
+    )
+    from src.serving.ops_control.services.pipeline_executor_service import (
+        ensure_ops_pipeline_runs_table,
+        recover_interrupted_runs,
+        start_pipeline_worker,
+        stop_pipeline_worker,
+    )
 _HEALTH_CACHE_TTL_SEC = 30.0
 _health_cache_payload: Optional[HealthResponse] = None
 _health_cache_ts: float = 0.0
@@ -124,7 +128,7 @@ def _resolve_allowed_cors_origin(request: Request) -> Optional[str]:
         return None
     if origin in ALLOWED_ORIGINS:
         return origin
-    if _CORS_ORIGIN_REGEX and re.match(_CORS_ORIGIN_REGEX, origin):
+    if _CORS_ORIGIN_REGEX and re.fullmatch(_CORS_ORIGIN_REGEX, origin):
         return origin
     return None
 
@@ -221,7 +225,7 @@ _DEFAULT_DEV_ORIGINS = [
 ]
 _env_cors = [o.strip() for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
 _is_prod_env = os.getenv("ENVIRONMENT", "development").strip().lower() == "production"
-ALLOWED_ORIGINS = list(dict.fromkeys(_env_cors if _is_prod_env and _env_cors else (_DEFAULT_DEV_ORIGINS + _env_cors)))
+ALLOWED_ORIGINS = list(dict.fromkeys(_env_cors if _is_prod_env else (_DEFAULT_DEV_ORIGINS + _env_cors)))
 _CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
 
 app.add_middleware(
@@ -242,9 +246,19 @@ _METRICS_ALLOWED_NETS = (
 )
 
 
+_PROXY_HEADER_NAMES = (
+    "x-forwarded-for",
+    "x-real-ip",
+    "forwarded",
+    "cf-connecting-ip",
+    "true-client-ip",
+    "x-client-ip",
+)
+
+
 def _is_internal_metrics_request(request: Request) -> bool:
     """Allow /metrics strictly from local loopback or Docker private bridge with zero proxy headers."""
-    if request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip"):
+    if any(hdr in request.headers for hdr in _PROXY_HEADER_NAMES):
         return False
     host = (request.client.host if request.client else "").strip()
     if host == "testclient" and not _is_prod_env:
@@ -253,7 +267,9 @@ def _is_internal_metrics_request(request: Request) -> bool:
         ip = ipaddress.ip_address(host)
     except ValueError:
         return False
-    return any(ip in net for net in _METRICS_ALLOWED_NETS)
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return any(ip in net for net in _METRICS_ALLOWED_NETS if ip.version == net.version)
 
 
 @app.middleware("http")
@@ -267,7 +283,8 @@ async def security_and_auth_middleware(request: Request, call_next):
         return resp
 
     path = request.url.path
-    if path == "/metrics" or path.startswith("/metrics/"):
+    path_lower = path.lower()
+    if path_lower == "/metrics" or path_lower.startswith("/metrics/"):
         if not _is_internal_metrics_request(request):
             return _attach_security_headers(
                 _problem_response(
@@ -318,7 +335,10 @@ async def security_and_auth_middleware(request: Request, call_next):
         )
     ):
         api_key = request.headers.get("X-API-Key")
-        if not api_key or not any(hmac.compare_digest(api_key, k) for k in VALID_API_KEYS):
+        api_key_bytes = api_key.encode("utf-8", errors="surrogateescape") if api_key else b""
+        if not api_key_bytes or not any(
+            hmac.compare_digest(api_key_bytes, k.encode("utf-8")) for k in VALID_API_KEYS
+        ):
             return _attach_security_headers(
                 _problem_response(
                     request,
@@ -460,7 +480,7 @@ def serve_spa_fallback(request: Request, full_path: str):
     clean_path = full_path.lstrip("/")
 
     # Không bao giờ fallback về index.html nếu đường dẫn thuộc về /api/ (bảo đảm API 404 trả về JSON)
-    if clean_path.startswith("api/") or clean_path == "api":
+    if clean_path.lower().startswith("api/") or clean_path.lower() == "api":
         raise HTTPException(status_code=404, detail="API endpoint not found")
 
     # Nếu Frontend chưa được build (INDEX_HTML chưa tồn tại trên đĩa)
@@ -477,9 +497,12 @@ def serve_spa_fallback(request: Request, full_path: str):
         try:
             # Chặn tuyệt đối leo thư mục ra ngoài dist/ (ví dụ ../.env, data/...)
             if os.path.commonpath([base_dir, target_path]) == base_dir:
+                rel_parts = os.path.relpath(target_path, base_dir).replace("\\", "/").split("/")
+                if any(part.startswith(".") for part in rel_parts if part):
+                    raise HTTPException(status_code=403, detail="Access denied")
                 if os.path.isfile(target_path):
                     ext = os.path.splitext(target_path)[1].lower()
-                    if ext in ALLOWED_STATIC_EXTENSIONS and not os.path.basename(target_path).startswith("."):
+                    if ext in ALLOWED_STATIC_EXTENSIONS:
                         return FileResponse(target_path)
                     raise HTTPException(status_code=403, detail="File type not permitted")
                 if "." in os.path.basename(clean_path):

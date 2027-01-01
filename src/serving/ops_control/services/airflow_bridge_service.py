@@ -358,10 +358,12 @@ def get_airflow_task_log(
             content = ""
     if len(content) > _MAX_AIRFLOW_LOG_CHARS:
         content = content[:_MAX_AIRFLOW_LOG_CHARS] + "\n...[AIRFLOW LOG TRUNCATED AT 2MB]"
+    from src.serving.ops_control.middleware.audit_buffer import mask_sensitive_payload
+
     return AirflowTaskLogResponse(
         dag_id=clean_dag_id,
         dag_run_id=clean_run_id,
         task_id=clean_task_id,
         try_number=safe_try,
-        content=content,
+        content=mask_sensitive_payload(content),
     )

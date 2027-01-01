@@ -67,7 +67,7 @@ def _collect_storage_health() -> StorageHealthSummary:
     total_bytes = sum(p.stat().st_size for p in parquet_files if p.is_file())
     spill_exists, spill_lines = _count_spillover_lines()
     return StorageHealthSummary(
-        storage_root=str(root_path),
+        storage_root=root_path.name,
         free_disk_gb=round(usage.free / (1024**3), 2),
         total_disk_gb=round(usage.total / (1024**3), 2),
         gold_parquet_files=len(parquet_files),

@@ -19,8 +19,22 @@ send_telegram() {
     local detail_msg="${3:-}"
     [ -f "${TG_ENV}" ] || return 0
     python3 - "${TG_ENV}" "${SUMMARY_FILE}" "${thread_key}" "${status_label}" "${detail_msg}" <<'PY' || true
-import json, sys, urllib.request, urllib.parse
+import json, os, stat, sys, urllib.request, urllib.parse
 from pathlib import Path
+
+def _safe_load_json(path_str: str, max_bytes: int = 1048576):
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path_str, flags)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > max_bytes:
+            raise ValueError("summary file is not a regular bounded file")
+        with os.fdopen(fd, "r", encoding="utf-8") as fh:
+            fd = -1
+            return json.loads(fh.read(max_bytes + 1))
+    finally:
+        if fd >= 0:
+            os.close(fd)
 
 tg_env, summary_path, thread_key, status_label, detail_msg = sys.argv[1:6]
 creds = {}
@@ -42,7 +56,7 @@ if detail_msg:
 sp = Path(summary_path)
 if sp.exists():
     try:
-        s = json.loads(sp.read_text(encoding="utf-8"))
+        s = _safe_load_json(str(sp))
         m = s.get("stage1_market", {})
         f = s.get("stage2_flow", {})
         n = s.get("stage3_news", {})
@@ -87,9 +101,11 @@ alert_error() {
 ping_deadmans_switch() {
     [ -f "${TG_ENV}" ] || return 0
     local hc_url
-    hc_url=$(awk -F= '/^HEALTHCHECKS_PING_URL=/ {sub(/^[^=]*=/,""); gsub(/^["'\'']|["'\'']$/,""); print}' "${TG_ENV}" 2>/dev/null || true)
-    if [ -n "${hc_url}" ]; then
-        curl -fsS -m 10 --retry 2 "${hc_url}" >/dev/null 2>&1 || echo "[WARN] External Healthchecks ping failed (non-fatal)."
+    hc_url=$(awk -F= '/^HEALTHCHECKS_PING_URL=/ {sub(/^[^=]*=/,""); sub(/\r$/,""); gsub(/^["'\'']|["'\'']$/,""); print}' "${TG_ENV}" 2>/dev/null || true)
+    if [[ "${hc_url}" == https://* ]]; then
+        curl -fsS -m 10 --retry 2 -- "${hc_url}" >/dev/null 2>&1 || echo "[WARN] External Healthchecks ping failed (non-fatal)."
+    elif [ -n "${hc_url}" ]; then
+        echo "[WARN] Ignoring non-HTTPS HEALTHCHECKS_PING_URL."
     fi
 }
 
@@ -119,6 +135,7 @@ trap cleanup_staging EXIT
 
 # 3. Execute cli_15 inside ephemeral memory-capped container (image embeds cli_15 + src/)
 if ! docker run --rm \
+    --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 \
     --memory=1536m --memory-swap=2048m --cpus=1.5 \
     -v "${STAGING_DIR}:/data" \
     -v "${LOG_DIR}:/logs" \
@@ -138,7 +155,30 @@ if ! docker run --rm \
 fi
 
 # 4. Check summary status and skip swap if zero new rows (weekend/holiday)
-GATE_OK=$(python3 -c 'import json; d=json.load(open("/opt/da2/logs/last_sync_summary.json")); print("1" if d.get("integrity_gate",{}).get("ok") else "0")')
+read_summary_field() {
+    python3 - "$1" "$2" <<'PY'
+import json, os, stat, sys
+path, mode = sys.argv[1], sys.argv[2]
+flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+fd = os.open(path, flags)
+try:
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode) or st.st_size > 1048576:
+        raise ValueError("unsafe summary file")
+    with os.fdopen(fd, "r", encoding="utf-8") as fh:
+        fd = -1
+        d = json.loads(fh.read(1048577))
+finally:
+    if fd >= 0:
+        os.close(fd)
+if mode == "gate":
+    print("1" if d.get("integrity_gate", {}).get("ok") else "0")
+else:
+    print(int(d.get("total_new_rows", 0)))
+PY
+}
+
+GATE_OK=$(read_summary_field "${SUMMARY_FILE}" gate || echo "0")
 if [ "${GATE_OK}" != "1" ]; then
     echo "[ERROR] Integrity gate failed; keeping live data untouched."
     alert_error "🚨 INTEGRITY GATE FAIL" "Chặn swap để bảo vệ dữ liệu đang chạy."
@@ -146,7 +186,7 @@ if [ "${GATE_OK}" != "1" ]; then
     exit 1
 fi
 
-TOTAL_NEW=$(python3 -c 'import json; d=json.load(open("/opt/da2/logs/last_sync_summary.json")); print(int(d.get("total_new_rows", 0)))')
+TOTAL_NEW=$(read_summary_field "${SUMMARY_FILE}" total_new || echo "0")
 if [ "${TOTAL_NEW}" -le 0 ]; then
     echo "[NOOP] total_new_rows=${TOTAL_NEW}; skipping atomic swap and da2-api restart."
     /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
@@ -176,10 +216,12 @@ done
 
 if [ "${HEALTHY}" -ne 1 ]; then
     echo "[ERROR] Post-swap healthcheck failed; rolling back to ${PREV_DIR}!"
-    rm -rf "${FAILED_DIR}"
-    mv "${DATA_DIR}" "${FAILED_DIR}"
-    mv "${PREV_DIR}" "${DATA_DIR}"
-    docker restart da2-api
+    if [ -d "${PREV_DIR}" ]; then
+        rm -rf "${FAILED_DIR}"
+        mv "${DATA_DIR}" "${FAILED_DIR}"
+        mv "${PREV_DIR}" "${DATA_DIR}"
+    fi
+    docker restart da2-api || true
     /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
     alert_error "🚨 ROLLBACK TỰ ĐỘNG" "Healthcheck /api/healthz lỗi sau swap. Đã khôi phục bản /opt/da2/data_prev!"
     exit 1

@@ -241,12 +241,13 @@ class NewsCrawler:
         articles = []
 
         try:
-            resp = self.session.get(rss_url, timeout=self.timeout)
-            if resp.status_code != 200:
-                logger.error(f"Lỗi tải RSS {rss_url}: HTTP {resp.status_code}")
+            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes, safe_parse_xml
+            status_code, raw_bytes, _ = safe_http_get_bytes(self.session, rss_url, timeout=self.timeout)
+            if status_code != 200:
+                logger.error(f"Lỗi tải RSS {rss_url}: HTTP {status_code}")
                 return []
 
-            root = ET.fromstring(resp.content)
+            root = safe_parse_xml(raw_bytes)
             items = root.findall(".//item")
             logger.info(f"Tìm thấy {len(items)} bài báo từ {source_tag}")
 
@@ -312,12 +313,13 @@ class NewsCrawler:
 
         for attempt in range(1, self.max_retries + 1):
             try:
-                resp = self.session.get(article_url, timeout=self.timeout)
-                if resp.status_code != 200:
+                from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
+                status_code, raw_bytes, _ = safe_http_get_bytes(self.session, article_url, timeout=self.timeout)
+                if status_code != 200:
                     time.sleep(0.5)
                     continue
 
-                soup = BeautifulSoup(resp.content, "html.parser")
+                soup = BeautifulSoup(raw_bytes, "html.parser")
 
                 # Tìm ảnh đại diện từ meta og:image
                 og_img = soup.find("meta", property="og:image")

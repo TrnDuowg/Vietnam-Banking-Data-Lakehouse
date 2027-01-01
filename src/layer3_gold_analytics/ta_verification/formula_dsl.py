@@ -163,24 +163,24 @@ def validate_formula_and_grid(
     param_grid_spec = param_grid_spec or {}
     if len(param_grid_spec) > 12:
         raise FormulaValidationError("Parameter grid exceeds maximum 12 parameters")
-    for pname, vals in param_grid_spec.items():
-        if not pname.isidentifier() or pname.startswith("_") or pname in ALLOWED_SERIES_NAMES or pname in ALLOWED_FUNCTIONS:
-            raise FormulaValidationError(f"Invalid parameter name '{pname}'")
-        if not vals:
-            raise FormulaValidationError(f"Parameter '{pname}' grid list cannot be empty")
-        for v in vals:
-            if not isinstance(v, (int, float)) or isinstance(v, bool) or not np.isfinite(float(v)):
-                raise FormulaValidationError(f"Parameter '{pname}' contains invalid value")
-
     if param_grid_spec:
         keys = sorted(param_grid_spec.keys())
         total_combos = 1
         for k in keys:
-            total_combos *= len(param_grid_spec[k])
+            vals = param_grid_spec[k]
+            if not vals:
+                raise FormulaValidationError(f"Parameter '{k}' grid list cannot be empty")
+            total_combos *= len(vals)
             if total_combos > MAX_GRID_COMBINATIONS:
                 raise FormulaValidationError(
                     f"Parameter grid exceeds maximum {MAX_GRID_COMBINATIONS} combinations"
                 )
+        for pname, vals in param_grid_spec.items():
+            if not pname.isidentifier() or pname.startswith("_") or pname in ALLOWED_SERIES_NAMES or pname in ALLOWED_FUNCTIONS:
+                raise FormulaValidationError(f"Invalid parameter name '{pname}'")
+            for v in vals:
+                if not isinstance(v, (int, float)) or isinstance(v, bool) or not np.isfinite(float(v)):
+                    raise FormulaValidationError(f"Parameter '{pname}' contains invalid value")
         grid_combos = [dict(zip(keys, combo)) for combo in product(*(param_grid_spec[k] for k in keys))]
     else:
         grid_combos = [{}]

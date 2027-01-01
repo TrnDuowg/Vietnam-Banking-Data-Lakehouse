@@ -19,7 +19,7 @@ from typing import Any, Dict, Optional
 # Secret key configured via environment variable, with ephemeral fallback for dev/test
 DEFAULT_DEV_SECRET = "lakehouse-enterprise-ops-jwt-secret-key-32chars-min-dev-2026!!"
 _env_secret = os.getenv("OPS_JWT_SECRET_KEY")
-ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower()
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development").strip().lower()
 
 if _env_secret == DEFAULT_DEV_SECRET:
     raise RuntimeError(
@@ -111,7 +111,10 @@ def decode_access_token(
     expected_sig = hmac.new(key, signing_input, hashlib.sha256).digest()
     expected_sig_b64 = _b64url_encode(expected_sig)
 
-    if not hmac.compare_digest(sig_b64, expected_sig_b64):
+    if not hmac.compare_digest(
+        sig_b64.encode("utf-8", errors="surrogateescape"),
+        expected_sig_b64.encode("utf-8"),
+    ):
         raise ValueError("Invalid JWT signature.")
 
     # 3. Parse claims
@@ -122,9 +125,13 @@ def decode_access_token(
 
     # 4. Check expiration
     exp = claims.get("exp")
-    if exp is None:
+    if exp is None or isinstance(exp, bool):
         raise ValueError("Invalid JWT token: missing required 'exp' expiration claim.")
-    if int(time.time()) > int(exp):
+    try:
+        exp_ts = int(exp)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Invalid JWT token: malformed 'exp' claim.") from exc
+    if int(time.time()) > exp_ts:
         raise ValueError("JWT token has expired.")
 
     return claims

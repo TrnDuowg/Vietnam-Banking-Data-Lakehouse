@@ -181,9 +181,9 @@ services:
     container_name: da2-neo4j-gds
     environment:
       NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env or shell}"
-      NEO4J_PLUGINS: '["apoc", "graph-data-science"]'
-      NEO4J_dbms_security_procedures_unrestricted: "gds.*,apoc.*"
-      NEO4J_dbms_security_procedures_allowlist: "gds.*,apoc.*"
+      NEO4J_PLUGINS: '["graph-data-science"]'
+      NEO4J_dbms_security_procedures_unrestricted: "gds.*"
+      NEO4J_dbms_security_procedures_allowlist: "gds.*"
       NEO4J_server_memory_heap_initial__size: "512m"
       NEO4J_server_memory_heap_max__size: "768m"
       NEO4J_server_memory_pagecache_size: "256m"
@@ -223,6 +223,9 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       CORS_ORIGIN_REGEX: ${CORS_ORIGIN_REGEX:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,::1,172.16.0.0/12,10.0.0.0/8}
+      REQUIRE_API_KEY: ${REQUIRE_API_KEY:-false}
+      API_KEYS: ${API_KEYS:-}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
       OPS_JWT_SECRET_KEY: ${OPS_JWT_SECRET_KEY:-}
     ports:
       - "${API_SERVING_BIND:-127.0.0.1:8000}:8000"

@@ -31,6 +31,12 @@ HTTP_REQUESTS_INPROGRESS = Gauge(
 )
 
 _EXCLUDED_HANDLERS = frozenset({"/metrics", "/{full_path:path}"})
+_ALLOWED_METHODS = frozenset({"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"})
+
+
+def _normalize_method(method: str) -> str:
+    upper = (method or "").upper()
+    return upper if upper in _ALLOWED_METHODS else "OTHER"
 
 
 def _status_group(status_code: int) -> str:
@@ -60,7 +66,7 @@ def register_prometheus_metrics(app: FastAPI) -> None:
             handler = getattr(route, "path", None)
             if handler and handler not in _EXCLUDED_HANDLERS:
                 status_lbl = _status_group(status_code)
-                method = request.method.upper()
+                method = _normalize_method(request.method)
                 HTTP_REQUESTS_TOTAL.labels(method=method, handler=handler, status=status_lbl).inc()
                 HTTP_REQUEST_DURATION_SECONDS.labels(
                     method=method, handler=handler, status=status_lbl

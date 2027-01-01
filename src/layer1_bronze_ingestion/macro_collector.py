@@ -209,7 +209,8 @@ class MacroCollector:
         else:
             xml_bytes = xml_content
 
-        root = ET.fromstring(xml_bytes)
+        from src.layer1_bronze_ingestion.filing_downloader import safe_parse_xml
+        root = safe_parse_xml(xml_bytes)
         records: List[Dict[str, Any]] = []
 
         # Find DateTime if present in XML root/header

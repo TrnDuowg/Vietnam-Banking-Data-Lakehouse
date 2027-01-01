@@ -15,7 +15,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "da2-api /metrics scrape is DOWN (up{job='da2_api'} < 1)"
+          summary: "da2-api /metrics scrape is DOWN (up{job='da2_api'} == 0)"
         data:
           - refId: A
             relativeTimeRange:
@@ -247,7 +247,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Pre-Gold DQ integrity gate failed on last sync (da2_dq_gate_ok < 1)"
+          summary: "Pre-Gold DQ integrity gate failed on last sync (da2_dq_gate_ok == 0)"
         data:
           - refId: A
             relativeTimeRange:

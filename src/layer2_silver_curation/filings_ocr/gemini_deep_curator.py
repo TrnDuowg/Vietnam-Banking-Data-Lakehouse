@@ -532,7 +532,7 @@ class GeminiDeepCurator:
                             f"⚡ <b>Cấu hình:</b> <code>{actual_workers} Workers song song (2 Accounts)</code>\n"
                             f"⏱️ <b>Tốc độ trung bình:</b> ~<code>{avg_sec:.1f}s / tệp</code>\n"
                             f"⏳ <b>ETA dự kiến:</b> ~<code>{rem_min:.1f} phút</code> (~{rem_min/60:.1f}h)\n"
-                            f"📄 <b>Tệp vừa bóc tách:</b> <code>[{symbol}] {file_name}</code> ({pages} trang)\n"
+                            f"📄 <b>Tệp vừa bóc tách:</b> <code>[{_html.escape(str(symbol))}] {_html.escape(str(file_name))}</code> ({pages} trang)\n"
                             f"🕒 <i>Cập nhật: {datetime.now().strftime('%H:%M:%S')}</i>"
                         )
 

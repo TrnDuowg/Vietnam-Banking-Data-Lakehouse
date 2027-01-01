@@ -97,8 +97,11 @@ class FilingSummaryResult:
     target_token_conf: Optional[float] = None
 
 
+MAX_PDF_PREFLIGHT_BYTES = 50 * 1024 * 1024
+
+
 def validate_pdf_preflight_gates(file_path: str) -> Tuple[bool, str]:
-    """Kiểm định cổng an toàn nhị phân trước khi mở file."""
+    """Kiểm định cổng an toàn nhị phân và trần dung lượng trước khi mở file."""
     if not os.path.exists(file_path):
         return False, "FILE_NOT_FOUND"
 
@@ -109,6 +112,8 @@ def validate_pdf_preflight_gates(file_path: str) -> Tuple[bool, str]:
 
     if size_bytes < 10240:  # < 10 KB
         return False, f"FILE_TOO_SMALL: {size_bytes} bytes < 10 KB"
+    if size_bytes > MAX_PDF_PREFLIGHT_BYTES:
+        return False, f"FILE_TOO_LARGE: {size_bytes} bytes > {MAX_PDF_PREFLIGHT_BYTES}"
 
     try:
         with open(file_path, "rb") as f:

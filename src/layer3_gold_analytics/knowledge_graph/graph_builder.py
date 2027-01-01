@@ -305,7 +305,11 @@ class GovernanceGraphBuilder:
                     "years": {year} if 2005 <= year <= 2030 else set(),
                     "max_year": year,
                     "source_table": source_table,
-                    "source_url": _clean_text(source_url),
+                    "source_url": (
+                        _clean_text(source_url)
+                        if _clean_text(source_url).lower().startswith(("http://", "https://"))
+                        else ""
+                    ),
                 }
             else:
                 if 2005 <= year <= 2030:

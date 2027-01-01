@@ -19,7 +19,8 @@ def test_build_ir_pdf_path_index_normalizes_data_prefix_for_custom_root(tmp_path
     monkeypatch.setattr(cli02, "LAKEHOUSE_DATA_ROOT", custom_root, raising=False)
 
     idx = cli02._build_ir_pdf_path_index()
-    assert idx["VCB_2026_AGM.pdf"] == (
+    assert "VCB_2026_AGM.pdf" not in idx
+    assert idx["VCB/VCB_2026_AGM.pdf"] == (
         "data/02_bronze_raw/ir_filings_pdf/symbol=VCB/year=2026/doc_type=agm_packages/VCB_2026_AGM.pdf"
     )
 

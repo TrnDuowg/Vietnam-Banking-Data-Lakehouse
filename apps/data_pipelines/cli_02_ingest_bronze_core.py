@@ -69,24 +69,34 @@ def _connect_bronze_engine() -> tuple[duckdb.DuckDBPyConnection, bool]:
 
 
 def _build_ir_pdf_path_index() -> Dict[str, str]:
-    """Index existing Bronze IR PDFs into deterministic `data/...` POSIX paths."""
+    """Index existing Bronze IR PDFs into deterministic ticker-scoped `data/...` POSIX paths."""
     index: Dict[str, str] = {}
     if not BRONZE_IR_FILINGS_PDF_DIR.exists():
         return index
+    resolved_pdf_dir = BRONZE_IR_FILINGS_PDF_DIR.resolve()
+    resolved_data_root = LAKEHOUSE_DATA_ROOT.resolve()
     for pdf_file in sorted(BRONZE_IR_FILINGS_PDF_DIR.rglob("*")):
-        if not pdf_file.is_file() or pdf_file.suffix.lower() != ".pdf":
+        if pdf_file.is_symlink() or not pdf_file.is_file() or pdf_file.suffix.lower() != ".pdf":
             continue
         try:
-            rel_to_root = pdf_file.relative_to(LAKEHOUSE_DATA_ROOT).as_posix()
-            rel_to_pdf_dir = pdf_file.relative_to(BRONZE_IR_FILINGS_PDF_DIR).parts
+            resolved_file = pdf_file.resolve()
+            resolved_file.relative_to(resolved_pdf_dir)
+            rel_to_root = resolved_file.relative_to(resolved_data_root).as_posix()
+            rel_to_pdf_dir = resolved_file.relative_to(resolved_pdf_dir).parts
         except ValueError:
             continue
         rel_posix = f"data/{rel_to_root}"
         if rel_to_pdf_dir and rel_to_pdf_dir[0].startswith("symbol="):
             symbol = rel_to_pdf_dir[0].split("=", 1)[1].upper()
             index.setdefault(f"{symbol}/{pdf_file.name}", rel_posix)
-        index.setdefault(pdf_file.name, rel_posix)
     return index
+
+
+def _sanitize_fallback_storage_path(raw_path: str) -> str:
+    """Normalize slash direction and drop traversal segments from legacy SQLite fallback paths."""
+    normalized = (raw_path or "").replace("\\", "/")
+    parts = [p for p in normalized.split("/") if p and p not in (".", "..")]
+    return "/".join(parts)
 
 
 def _stamp_ir_filings_dataframe(dconn: duckdb.DuckDBPyConnection, select_sql: str):
@@ -98,16 +108,14 @@ def _stamp_ir_filings_dataframe(dconn: duckdb.DuckDBPyConnection, select_sql: st
     resolved_paths: List[str] = []
     for row in df.itertuples(index=False):
         raw_path = str(row.raw_storage_path or "")
-        file_name = Path(raw_path).name
+        file_name = Path(raw_path.replace("\\", "/")).name
         source_url = str(row.source_url or "")
         existing_cat = str(row.ir_category_raw or "")
         fiscal_year = int(row.fiscal_year) if row.fiscal_year is not None else None
         report_period = str(row.report_period or "")
         ticker = str(row.ticker or "").upper()
-        resolved_paths.append(
-            disk_index.get(f"{ticker}/{file_name}")
-            or disk_index.get(file_name, raw_path.replace("\\", "/"))
-        )
+        fallback_path = _sanitize_fallback_storage_path(raw_path)
+        resolved_paths.append(disk_index.get(f"{ticker}/{file_name}", fallback_path))
         categories.append(
             classify_ir_filing_category(
                 file_name=file_name,

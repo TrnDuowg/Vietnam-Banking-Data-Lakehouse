@@ -108,25 +108,25 @@ def infer_entity_type(name: str, code: str = "") -> str:
 FAST_MODEL_CASCADE = ["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.5-flash", "gemini-3.6-flash"]
 
 
-def fetch_article_full_text(url: str, timeout: int = 15) -> str:
-    """Tải nội dung toàn bài từ URL bài báo (vietnambiz/vietstock/cafef) khi summary quá ngắn."""
-    if not url or not url.startswith("http"):
+def fetch_article_full_text(url: str, timeout: int = 15, max_bytes: int = 2 * 1024 * 1024) -> str:
+    """Tải nội dung toàn bài từ URL bài báo với kiểm tra SSRF, redirect và giới hạn dung lượng."""
+    if not url or not url.startswith(("http://", "https://")):
         return ""
     try:
         import requests
         from bs4 import BeautifulSoup
-        from src.layer1_bronze_ingestion.filing_downloader import validate_public_http_url
+        from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
 
-        validate_public_http_url(url)
-        resp = requests.get(
-            url,
-            timeout=timeout,
-            allow_redirects=False,
-            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
-        )
-        if resp.status_code != 200 or not resp.text:
+        with requests.Session() as sess:
+            sess.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
+            status_code, raw_bytes, ctype = safe_http_get_bytes(
+                sess, url, timeout=timeout, max_bytes=max_bytes, max_redirects=0
+            )
+        if status_code != 200 or not raw_bytes:
             return ""
-        soup = BeautifulSoup(resp.text, "html.parser")
+        if ctype and "html" not in ctype.lower() and "text/" not in ctype.lower():
+            return ""
+        soup = BeautifulSoup(raw_bytes, "html.parser")
         for tag in soup(["script", "style", "nav", "header", "footer"]):
             tag.decompose()
         paragraphs = [p.get_text(" ", strip=True) for p in soup.find_all("p")]

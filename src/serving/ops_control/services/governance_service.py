@@ -589,19 +589,34 @@ def verify_random_documents_sha256(sample_size: int = 5) -> VerifySha256Response
         )
         candidates = cursor.fetchall()
 
+        resolved_data_dir = DATA_DIR.resolve()
         selected_files: List[tuple[Path, str, str, str, str]] = []
         for fid, sym, yr, fname, sha in candidates:
             cand_p = DATA_DIR / "02_bronze_raw" / "ir_filings_pdf" / f"symbol={sym}" / f"year={yr}" / fname
             if not cand_p.exists():
                 cand_p = DATA_DIR / "00_landing_zone" / "incoming_filings" / fname
-            if cand_p.exists():
-                selected_files.append((cand_p, fid, sym, fname, sha))
-                if len(selected_files) >= sample_size:
-                    break
+            try:
+                resolved_p = cand_p.resolve()
+                if not resolved_p.is_relative_to(resolved_data_dir) or not resolved_p.is_file():
+                    continue
+            except OSError:
+                continue
+            selected_files.append((resolved_p, fid, sym, fname, sha))
+            if len(selected_files) >= sample_size:
+                break
 
         # Fallback nếu cấu trúc thư mục phân vùng chưa có
         if not selected_files:
-            pdf_paths = list(DATA_DIR.glob("**/*.pdf"))[:sample_size]
+            pdf_paths = []
+            for p in DATA_DIR.glob("**/*.pdf"):
+                try:
+                    rp = p.resolve()
+                    if not p.is_symlink() and rp.is_relative_to(resolved_data_dir) and rp.is_file():
+                        pdf_paths.append(rp)
+                except OSError:
+                    continue
+                if len(pdf_paths) >= sample_size:
+                    break
             if not pdf_paths:
                 raise FileNotFoundError("Không tìm thấy tệp PDF nào trên đĩa cứng.")
             for p in pdf_paths:
@@ -626,18 +641,22 @@ def verify_random_documents_sha256(sample_size: int = 5) -> VerifySha256Response
                     (file_name,),
                 )
                 r = cursor.fetchone()
-                stored_sha = r[0] if r else computed_sha
+                stored_sha = r[0] if (r and r[0]) else ""
 
-            is_match = (stored_sha.lower() == computed_sha.lower())
+            is_match = bool(stored_sha) and (stored_sha.lower() == computed_sha.lower())
             if not is_match:
                 all_passed = False
 
+            try:
+                rel_display = p.relative_to(resolved_data_dir).as_posix()
+            except ValueError:
+                rel_display = file_name
             results.append(
                 VerifySha256ResultItem(
                     file_id=file_id,
                     file_name=file_name,
                     symbol=symbol,
-                    file_path=str(p).replace("\\", "/"),
+                    file_path=rel_display,
                     stored_sha256=stored_sha,
                     computed_sha256=computed_sha,
                     is_match=is_match,

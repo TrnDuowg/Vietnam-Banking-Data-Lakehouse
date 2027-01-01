@@ -38,9 +38,12 @@ RUN useradd -m -u 10001 -s /bin/bash lakehouseuser && \
 COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 
-COPY . /app
-
-RUN chown -R lakehouseuser:lakehouseuser /app
+COPY pyproject.toml /app/pyproject.toml
+COPY config /app/config
+COPY src /app/src
+COPY apps/__init__.py /app/apps/__init__.py
+COPY apps/api_serving /app/apps/api_serving
+COPY apps/data_pipelines /app/apps/data_pipelines
 
 USER lakehouseuser
 

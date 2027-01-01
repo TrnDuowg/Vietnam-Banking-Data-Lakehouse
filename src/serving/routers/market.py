@@ -1066,12 +1066,17 @@ def get_bank_ownership(
 @router.get("/api/market/indices", tags=["Market"])
 def get_market_indices(
     request: Request,
-    symbols: str = Query("VNINDEX,VN30,VNFINLEAD", description="Danh sách chỉ số cách nhau bởi dấu phẩy"),
+    symbols: str = Query("VNINDEX,VN30,VNFINLEAD", max_length=256, description="Danh sách chỉ số cách nhau bởi dấu phẩy"),
     start_date: str = Query("2023-01-01", description="Ngày bắt đầu YYYY-MM-DD"),
 ):
     """Lấy chuỗi điểm chỉ số thị trường (VNINDEX, VN30, VNFINLEAD) phục vụ so sánh benchmark."""
     clean_start = _validate_iso_date(start_date, "start_date")
     idx_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
+    if len(idx_list) > 27:
+        raise HTTPException(status_code=400, detail="Tối đa 27 mã chỉ số mỗi truy vấn.")
+    for sym in idx_list:
+        if not VALID_TICKER_REGEX.match(sym):
+            raise HTTPException(status_code=400, detail=f"Mã chỉ số không hợp lệ: {sym}")
     series_map = load_market_index_series(idx_list, start_date=clean_start)
     return {
         "start_date": clean_start,
