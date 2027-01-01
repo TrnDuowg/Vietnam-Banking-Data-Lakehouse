@@ -12,10 +12,29 @@ client = TestClient(api_mod.app)
 
 def test_metrics_endpoint_returns_200_and_red_metrics_internally():
     """Internal requests receive Prometheus exposition with RED metrics grouped by route template."""
+    import pandas as pd
+    from src.serving.routers import market as market_router
+
+    sample_df = pd.DataFrame(
+        [
+            {
+                "symbol": "VCB",
+                "daily_change_pct": 1.2,
+                "volume": 1_000_000,
+                "close": 90_000.0,
+                "pb": 2.1,
+                "pe": 12.5,
+                "roe": 20.0,
+                "nim": 3.2,
+                "total_assets": 1.9e15,
+            }
+        ]
+    )
     # Generate sample traffic on an included templated router route, health route, and 404 probe
     r_health = client.get("/api/healthz")
     assert r_health.status_code == 200
-    r_router = client.get("/api/market/sector-pulse")
+    with patch.object(market_router, "load_leaderboard_data", return_value=sample_df):
+        r_router = client.get("/api/market/sector-pulse")
     assert r_router.status_code == 200
     r_missing = client.get("/api/nonexistent-scanner-probe-xyz-99999")
     assert r_missing.status_code == 404
