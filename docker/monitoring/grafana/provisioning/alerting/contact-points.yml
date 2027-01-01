@@ -13,6 +13,6 @@ contactPoints:
           message_thread_id: ${TG_THREAD_VM_HEALTH}
           parse_mode: HTML
           message: |
-            <b>[DA2 #vm-health] {{ if eq .Status "firing" }}🚨 FIRING{{ else }}✅ RESOLVED{{ end }}</b>
+            <b>[DA2 #vm-health] {{ if eq .Status "firing" }}🚨 CẢNH BÁO{{ else }}✅ ĐÃ KHÔI PHỤC{{ end }}</b>
             {{ range .Alerts }}• <b>{{ .Labels.alertname }}</b> ({{ .Labels.severity }}): {{ .Annotations.summary }}
             {{ end }}

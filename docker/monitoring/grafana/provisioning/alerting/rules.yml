@@ -15,7 +15,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "da2-api /metrics scrape is DOWN (up{job='da2_api'} == 0)"
+          summary: "Không thu thập được /metrics từ da2-api (up{job='da2_api'} == 0)"
         data:
           - refId: A
             relativeTimeRange:
@@ -38,7 +38,7 @@ groups:
               expression: A
               reducer: last
               settings:
-                mode: dropNonNumeric
+                mode: dropNN
               refId: B
           - refId: C
             relativeTimeRange:
@@ -73,7 +73,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "da2-api HTTP 5xx error rate exceeded 5% over 5m"
+          summary: "Tỷ lệ lỗi HTTP 5xx của da2-api vượt 5% trong 5 phút"
         data:
           - refId: A
             relativeTimeRange:
@@ -96,7 +96,7 @@ groups:
               expression: A
               reducer: last
               settings:
-                mode: dropNonNumeric
+                mode: dropNN
               refId: B
           - refId: C
             relativeTimeRange:
@@ -131,7 +131,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "da2-api p95 latency exceeded 2.5s over 5m"
+          summary: "Độ trễ p95 của da2-api vượt 2,5 giây trong 5 phút"
         data:
           - refId: A
             relativeTimeRange:
@@ -154,7 +154,7 @@ groups:
               expression: A
               reducer: last
               settings:
-                mode: dropNonNumeric
+                mode: dropNN
               refId: B
           - refId: C
             relativeTimeRange:
@@ -189,7 +189,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Daily Lakehouse sync is older than 28 hours (SLA breach)"
+          summary: "Đồng bộ Lakehouse hằng ngày đã trễ quá 28 giờ (vi phạm SLA)"
         data:
           - refId: A
             relativeTimeRange:
@@ -212,7 +212,7 @@ groups:
               expression: A
               reducer: last
               settings:
-                mode: dropNonNumeric
+                mode: dropNN
               refId: B
           - refId: C
             relativeTimeRange:
@@ -247,7 +247,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Pre-Gold DQ integrity gate failed on last sync (da2_dq_gate_ok == 0)"
+          summary: "Cổng kiểm định dữ liệu Pre-Gold thất bại ở lần sync gần nhất (da2_dq_gate_ok == 0)"
         data:
           - refId: A
             relativeTimeRange:
@@ -270,7 +270,7 @@ groups:
               expression: A
               reducer: last
               settings:
-                mode: dropNonNumeric
+                mode: dropNN
               refId: B
           - refId: C
             relativeTimeRange:
@@ -305,7 +305,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "VM root disk available space dropped below 5 GB"
+          summary: "Dung lượng đĩa trống (/) trên VM giảm xuống dưới 5 GB"
         data:
           - refId: A
             relativeTimeRange:
@@ -328,7 +328,7 @@ groups:
               expression: A
               reducer: last
               settings:
-                mode: dropNonNumeric
+                mode: dropNN
               refId: B
           - refId: C
             relativeTimeRange:
@@ -363,7 +363,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "VM available RAM dropped below 400 MB"
+          summary: "RAM khả dụng trên VM giảm xuống dưới 400 MB"
         data:
           - refId: A
             relativeTimeRange:
@@ -386,7 +386,7 @@ groups:
               expression: A
               reducer: last
               settings:
-                mode: dropNonNumeric
+                mode: dropNN
               refId: B
           - refId: C
             relativeTimeRange:

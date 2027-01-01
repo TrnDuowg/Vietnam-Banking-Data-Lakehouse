@@ -149,6 +149,11 @@ def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Pa
     by_uid = {r["uid"]: r for r in rules}
     assert by_uid["da2_api_5xx_high"]["noDataState"] == "OK"
     assert by_uid["da2_api_p95_slow"]["noDataState"] == "OK"
+    for r in rules:
+        for step in r["data"]:
+            if step.get("model", {}).get("type") == "reduce":
+                mode = step["model"].get("settings", {}).get("mode")
+                assert mode in {"dropNN", "replaceNN"}, f"Unsupported Grafana reduce mode in {r['uid']}: {mode}"
 
     rule_exprs = " ".join(
         step["model"].get("expr", "")
