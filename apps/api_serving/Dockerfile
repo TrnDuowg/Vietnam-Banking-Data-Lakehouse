@@ -14,11 +14,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     g++ \
     && rm -rf /var/lib/apt/lists/*
 
+RUN pip install --upgrade pip
+
 COPY pyproject.toml .
-COPY src ./src
-COPY config ./config
-RUN pip install --upgrade pip && \
-    pip install .
+RUN python -c "import pathlib, tomllib; deps = tomllib.loads(pathlib.Path('pyproject.toml').read_text(encoding='utf-8'))['project']['dependencies']; pathlib.Path('/tmp/requirements.runtime.txt').write_text('\n'.join(deps) + '\n', encoding='utf-8')" && \
+    pip install -r /tmp/requirements.runtime.txt && \
+    rm -f /tmp/requirements.runtime.txt
 
 # Stage 2: Hardened, Unprivileged Runtime Container
 FROM python:3.12-slim AS runner

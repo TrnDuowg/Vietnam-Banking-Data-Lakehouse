@@ -106,3 +106,221 @@ def test_item_level_fault_isolation():
     # Tin-1 bị lỗi parser nhưng Tin-2 vẫn được bóc tách và nạp thành công
     assert len(collected) == 1
     assert collected[0]["url"] == "https://faulty.vn/tin-2.html"
+
+
+def test_news_crawler_safe_fetch_retries_transient_timeout_and_does_not_retry_ssrf():
+    """_safe_fetch_bytes retries transient TLS/ReadTimeout with fast connect tuple and Connection: close, but fails fast on ValueError."""
+    import requests
+    from src.layer1_bronze_ingestion import filing_downloader
+
+    crawler = NewsCrawler(timeout=15, max_retries=3)
+    calls = []
+
+    def fake_get(session, url, timeout=15, max_bytes=0, headers=None):
+        calls.append({"url": url, "timeout": timeout, "headers": headers})
+        if len(calls) == 1:
+            raise requests.exceptions.ReadTimeout("HTTPSConnectionPool: Read timed out")
+        return 200, b"<rss><channel></channel></rss>", "application/rss+xml"
+
+    with (
+        patch.object(filing_downloader, "safe_http_get_bytes", side_effect=fake_get),
+        patch("src.layer1_bronze_ingestion.news_collector.time.sleep", return_value=None),
+    ):
+        status, payload, _ = crawler._safe_fetch_bytes("https://vneconomy.vn/tai-chinh.rss")
+
+    assert status == 200
+    assert b"<rss>" in payload
+    assert len(calls) == 2
+    assert calls[0]["timeout"] == (5.0, 15.0)
+    assert calls[0]["headers"] is None
+    assert calls[1]["headers"] == {"Connection": "close"}
+
+    # SSRF ValueError must NOT be retried
+    ssrf_calls = []
+
+    def fake_ssrf_block(*args, **kwargs):
+        ssrf_calls.append(1)
+        raise ValueError("Blocked non-public IP literal")
+
+    with patch.object(filing_downloader, "safe_http_get_bytes", side_effect=fake_ssrf_block):
+        with pytest.raises(ValueError, match="Blocked"):
+            crawler._safe_fetch_bytes("http://127.0.0.1/secret")
+    assert len(ssrf_calls) == 1
+
+
+def test_crawl_vneconomy_banking_uses_rss_primary_and_falls_back_to_html_on_rss_empty():
+    """crawl_vneconomy_banking prefers official VnEconomy RSS feeds, dedups URLs, and falls back to HTML if RSS fails."""
+    crawler = NewsCrawler(timeout=15, max_retries=2)
+
+    rss_sample = {
+        "https://vneconomy.vn/tai-chinh.rss": [
+            {
+                "title": "Vietcombank dẫn đầu tăng trưởng tín dụng ngành ngân hàng",
+                "url": "https://vneconomy.vn/vcb-tin-dung.htm?utm=1",
+                "summary": "VCB báo lãi tích cực",
+                "published_at": "2027-01-02 09:00:00",
+                "image_url": "https://premedia.vneconomy.vn/vcb.jpg",
+            },
+            {
+                "title": "Bài đã có sẵn trong kho dữ liệu trước đó",
+                "url": "https://vneconomy.vn/already-seen.htm",
+                "summary": "Old",
+                "published_at": "2027-01-01 09:00:00",
+                "image_url": "",
+            },
+        ],
+        "https://vneconomy.vn/chung-khoan.rss": [
+            {
+                "title": "Vietcombank dẫn đầu tăng trưởng tín dụng ngành ngân hàng",
+                "url": "https://vneconomy.vn/vcb-tin-dung.htm",
+                "summary": "Duplicate across RSS feeds",
+                "published_at": "2027-01-02 09:00:00",
+                "image_url": "",
+            },
+            {
+                "title": "Cổ phiếu ngân hàng bứt phá thanh khoản phiên đầu năm 2027",
+                "url": "https://vneconomy.vn/cp-ngan-hang.htm",
+                "summary": "Thanh khoản nhóm ngân hàng tăng mạnh",
+                "published_at": "2027-01-02 10:00:00",
+                "image_url": "",
+            },
+        ],
+    }
+
+    with (
+        patch.object(crawler, "fetch_rss_feed", side_effect=lambda url, source_tag="": rss_sample.get(url, [])),
+        patch.object(crawler, "_safe_fetch_bytes", side_effect=AssertionError("Should not hit HTML when RSS succeeds on max_pages=1")),
+    ):
+        items = crawler.crawl_vneconomy_banking(
+            max_pages=1,
+            existing_urls={"https://vneconomy.vn/already-seen.htm"},
+        )
+
+    assert len(items) == 2
+    assert [it["url"] for it in items] == [
+        "https://vneconomy.vn/vcb-tin-dung.htm",
+        "https://vneconomy.vn/cp-ngan-hang.htm",
+    ]
+    assert all(it["source"] == "vneconomy.banking" and it["source_domain"] == "vneconomy.vn" for it in items)
+
+    # Edge case: RSS succeeds but every URL is already seen -> return [] without redundant HTML fallback
+    with (
+        patch.object(crawler, "fetch_rss_feed", side_effect=lambda url, source_tag="": rss_sample.get(url, [])),
+        patch.object(crawler, "_safe_fetch_bytes", side_effect=AssertionError("Should not fall back to HTML when RSS succeeded with 0 new URLs")),
+    ):
+        all_seen = crawler.crawl_vneconomy_banking(
+            max_pages=1,
+            existing_urls={
+                "https://vneconomy.vn/vcb-tin-dung.htm",
+                "https://vneconomy.vn/already-seen.htm",
+                "https://vneconomy.vn/cp-ngan-hang.htm",
+            },
+        )
+    assert all_seen == []
+
+    # Fallback path: when RSS returns empty, fall back to HTML page via _safe_fetch_bytes
+    sample_html = (
+        b"<html><body>"
+        b'<a href="/ngan-hang-nha-nuoc-dieu-hanh-lai-suat-2027.htm">'
+        b"Ng\xc3\xa2n h\xc3\xa0ng Nh\xc3\xa0 n\xc6\xb0\xe1\xbb\x9bc \xc4\x91i\xe1\xbb\x81u h\xc3\xa0nh l\xc3\xa3i su\xe1\xba\xa5t n\xc4\x83m 2027"
+        b"</a></body></html>"
+    )
+    with (
+        patch.object(crawler, "fetch_rss_feed", return_value=[]),
+        patch.object(crawler, "_safe_fetch_bytes", return_value=(200, sample_html, "text/html")),
+        patch.object(
+            crawler,
+            "scrape_article_content_and_image",
+            return_value={"content": "Nội dung chính sách tiền tệ NHNN", "image_url": "", "published_at": "2027-01-02 08:00:00"},
+        ),
+        patch("src.layer1_bronze_ingestion.news_collector.time.sleep", return_value=None),
+    ):
+        fallback_items = crawler.crawl_vneconomy_banking(max_pages=1)
+
+    assert len(fallback_items) == 1
+    assert fallback_items[0]["url"] == "https://vneconomy.vn/ngan-hang-nha-nuoc-dieu-hanh-lai-suat-2027.htm"
+
+
+def test_vneconomy_adapter_retries_transient_read_timeout():
+    """VnEconomyAdapter retries transient TLS/ReadTimeout via safe_http_get_bytes and returns parsed articles."""
+    import requests
+    from src.layer1_bronze_ingestion import filing_downloader
+
+    adapter = VnEconomyAdapter(timeout=15, max_retries=3)
+    attempts = []
+    html = (
+        b'<html><body><article>'
+        b'<a href="/vcb-bao-lai-ky-luc-nam-2026.htm">Vietcombank b\xc3\xa1o l\xc3\xa3i k\xe1\xbb\xb7 l\xe1\xbb\xa5c n\xc4\x83m 2026</a>'
+        b'<p>L\xe1\xbb\xa3i nhu\xe1\xba\xadn tr\xc6\xb0\xe1\xbb\x9bc thu\xe1\xba\xbf t\xc4\x83ng m\xe1\xba\xa1nh.</p>'
+        b'</article></body></html>'
+    )
+
+    def flaky_fetch(session, url, timeout=15, max_bytes=0, headers=None):
+        attempts.append({"timeout": timeout, "headers": headers})
+        if len(attempts) == 1:
+            raise requests.exceptions.ReadTimeout("TLS handshake timed out")
+        return 200, html, "text/html"
+
+    with (
+        patch.object(filing_downloader, "safe_http_get_bytes", side_effect=flaky_fetch),
+        patch("src.layer1_bronze_ingestion.news_adapters.vneconomy_adapter.time.sleep", return_value=None),
+    ):
+        items = adapter.fetch_feed(limit=5)
+
+    assert len(attempts) == 2
+    assert attempts[0]["timeout"] == (5.0, 15.0)
+    assert attempts[1]["headers"] == {"Connection": "close"}
+    assert len(items) == 1
+    assert items[0]["url"] == "https://vneconomy.vn/vcb-bao-lai-ky-luc-nam-2026.htm"
+
+
+def test_scrape_article_content_uses_safe_fetch_retry_and_fails_fast_on_ssrf():
+    """scrape_article_content_and_image retries transient TLS timeouts with (5.0, timeout) and never retries SSRF ValueError."""
+    import requests
+    from src.layer1_bronze_ingestion import filing_downloader
+
+    crawler = NewsCrawler(timeout=15, max_retries=5)
+    vne_adapters = [a for a in crawler.adapters if isinstance(a, VnEconomyAdapter)]
+    assert len(vne_adapters) == 1 and vne_adapters[0].max_retries == 5
+
+    calls = []
+    article_html = (
+        b'<html><head><meta property="og:image" content="https://premedia.vneconomy.vn/img.jpg"/></head>'
+        b'<body><div class="detail__content"><p>L\xe1\xbb\xa3i nhu\xe1\xba\xadn Vietcombank t\xc4\x83ng tr\xc6\xb0\xe1\xbb\x9fng m\xe1\xba\xa1nh trong qu\xc3\xbd 4 n\xc4\x83m 2026.</p></div></body></html>'
+    )
+
+    def flaky_article(session, url, timeout=15, max_bytes=0, headers=None):
+        calls.append({"timeout": timeout, "headers": headers})
+        if len(calls) == 1:
+            raise requests.exceptions.ReadTimeout("TLS handshake timed out")
+        return 200, article_html, "text/html"
+
+    with (
+        patch.object(filing_downloader, "safe_http_get_bytes", side_effect=flaky_article),
+        patch("src.layer1_bronze_ingestion.news_collector.time.sleep", return_value=None),
+    ):
+        res = crawler.scrape_article_content_and_image("https://vneconomy.vn/vcb-q4.htm")
+
+    assert len(calls) == 2
+    assert calls[0]["timeout"] == (5.0, 15.0)
+    assert calls[1]["headers"] == {"Connection": "close"}
+    assert "Vietcombank" in res["content"]
+    assert res["image_url"] == "https://premedia.vneconomy.vn/img.jpg"
+
+    # SSRF ValueError must fail fast in 1 attempt with 0 sleep calls
+    ssrf_calls = []
+    sleep_mock = MagicMock()
+
+    def block_ssrf(*args, **kwargs):
+        ssrf_calls.append(1)
+        raise ValueError("Blocked non-public IP literal")
+
+    with (
+        patch.object(filing_downloader, "safe_http_get_bytes", side_effect=block_ssrf),
+        patch("src.layer1_bronze_ingestion.news_collector.time.sleep", sleep_mock),
+    ):
+        blocked = crawler.scrape_article_content_and_image("http://127.0.0.1/internal")
+
+    assert blocked == {"content": "", "image_url": ""}
+    assert len(ssrf_calls) == 1
+    sleep_mock.assert_not_called()

@@ -11,9 +11,13 @@ SUMMARY_FILE="${LOG_DIR}/last_sync_summary.json"
 STATE_FILE="${LOG_DIR}/last_sync_state.json"
 TG_ENV="/opt/da2/telegram.env"
 
+SYNC_STATE_RECORDED=0
+CLEANUP_STAGING=0
+
 record_sync_state() {
     local st="$1"
     local reason="${2:-}"
+    SYNC_STATE_RECORDED=1
     python3 - "${STATE_FILE}" "${st}" "${reason}" <<'PY' || true
 import json, os, sys, tempfile
 from datetime import datetime, timezone
@@ -144,23 +148,33 @@ if ! flock -n 9; then
     exit 0
 fi
 
+on_exit() {
+    local rc=$?
+    if [ "${CLEANUP_STAGING}" -eq 1 ]; then
+        rm -rf "${STAGING_DIR}"
+    fi
+    if [ "${rc}" -ne 0 ] && [ "${SYNC_STATE_RECORDED}" -eq 0 ]; then
+        record_sync_state "failed" "unexpected_exit_${rc}"
+        /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
+    fi
+}
+trap on_exit EXIT
+
 # 1. Disk space guard (>= 3 GB free)
 FREE_KB=$(df -Pk /opt/da2 | awk 'NR==2 {print $4}')
 if [ "${FREE_KB}" -lt "${MIN_FREE_KB}" ]; then
     echo "[ERROR] Insufficient disk space on /opt/da2: ${FREE_KB} KB < ${MIN_FREE_KB} KB"
+    record_sync_state "failed" "insufficient_disk_space"
+    /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
     alert_error "🚨 LỖI ĐẦY Ổ ĐĨA" "Ổ /opt/da2 chỉ còn $((FREE_KB / 1024)) MB trống (< 3072 MB)."
     exit 1
 fi
 
 # 2. Prepare isolated staging copy (never touch live :ro bind-mount while running)
 rm -rf "${STAGING_DIR}"
+CLEANUP_STAGING=1
 cp -a "${DATA_DIR}" "${STAGING_DIR}"
 chown -R 10001:10001 "${STAGING_DIR}" "${LOG_DIR}"
-
-cleanup_staging() {
-    rm -rf "${STAGING_DIR}"
-}
-trap cleanup_staging EXIT
 
 # 3. Execute cli_15 inside ephemeral memory-capped container (image embeds cli_15 + src/)
 if ! docker run --rm \
@@ -179,8 +193,8 @@ if ! docker run --rm \
         --summary-json /logs/last_sync_summary.json; then
     echo "[ERROR] cli_15 exited non-zero; keeping live data untouched."
     record_sync_state "failed" "cli_15_nonzero"
-    alert_error "🚨 SYNC THẤT BẠI" "cli_15 lỗi khi chạy. Dữ liệu live vẫn an toàn. Kiểm tra: journalctl -u da2-daily-sync.service -n 50"
     /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
+    alert_error "🚨 SYNC THẤT BẠI" "cli_15 lỗi khi chạy. Dữ liệu live vẫn an toàn. Kiểm tra: journalctl -u da2-daily-sync.service -n 50"
     exit 1
 fi
 
@@ -212,8 +226,8 @@ GATE_OK=$(read_summary_field "${SUMMARY_FILE}" gate || echo "0")
 if [ "${GATE_OK}" != "1" ]; then
     echo "[ERROR] Integrity gate failed; keeping live data untouched."
     record_sync_state "failed" "integrity_gate_failed"
-    alert_error "🚨 INTEGRITY GATE FAIL" "Chặn swap để bảo vệ dữ liệu đang chạy."
     /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
+    alert_error "🚨 INTEGRITY GATE FAIL" "Chặn swap để bảo vệ dữ liệu đang chạy."
     exit 1
 fi
 
@@ -232,7 +246,7 @@ chown -R 10001:10001 "${STAGING_DIR}"
 rm -rf "${PREV_DIR}"
 mv "${DATA_DIR}" "${PREV_DIR}"
 mv "${STAGING_DIR}" "${DATA_DIR}"
-trap - EXIT
+CLEANUP_STAGING=0
 
 docker restart da2-api
 

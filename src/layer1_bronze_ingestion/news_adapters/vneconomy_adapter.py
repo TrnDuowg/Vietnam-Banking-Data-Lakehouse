@@ -4,7 +4,10 @@ Thu thập tin tức ngành ngân hàng từ VnEconomy.
 """
 
 import logging
+import time
 from typing import List, Dict, Any
+from urllib.parse import urljoin
+import requests
 from bs4 import BeautifulSoup
 
 from src.layer1_bronze_ingestion.news_adapters.base_adapter import BaseNewsSourceAdapter
@@ -17,16 +20,39 @@ VNECONOMY_SECTOR_URL = "https://vneconomy.vn/tai-chinh-ngan-hang.htm"
 class VnEconomyAdapter(BaseNewsSourceAdapter):
     """Adapter chuyên biệt cào tin tức từ VnEconomy."""
 
-    def __init__(self, timeout: int = 15):
+    def __init__(self, timeout: int = 15, max_retries: int = 3):
         super().__init__(name="vneconomy", source_domain="vneconomy.vn", timeout=timeout)
+        self.max_retries = max(1, int(max_retries))
+
+    def _fetch_bytes_with_retry(self, url: str, max_bytes: int) -> tuple[int, bytes, str]:
+        from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
+
+        conn_timeout = min(5.0, float(self.timeout))
+        read_timeout = float(self.timeout)
+        for attempt in range(1, self.max_retries + 1):
+            extra_headers = {"Connection": "close"} if attempt > 1 else None
+            try:
+                return safe_http_get_bytes(
+                    self.session,
+                    url,
+                    timeout=(conn_timeout, read_timeout),
+                    max_bytes=max_bytes,
+                    headers=extra_headers,
+                )
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError, TimeoutError, OSError) as exc:
+                if attempt < self.max_retries:
+                    logger.warning(f"[VnEconomy] Lỗi kết nối/TLS tạm thời ({attempt}/{self.max_retries}) cho {url}: {exc}")
+                    time.sleep(0.4 * attempt)
+                    continue
+                raise
+        raise ConnectionError(f"Failed to fetch {url}")
 
     def fetch_feed(self, limit: int = 20) -> List[Dict[str, Any]]:
         """Quét danh mục Tài chính - Ngân hàng của VnEconomy."""
         articles = []
         try:
-            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
-            status_code, raw_bytes, _ = safe_http_get_bytes(
-                self.session, VNECONOMY_SECTOR_URL, timeout=self.timeout, max_bytes=5 * 1024 * 1024
+            status_code, raw_bytes, _ = self._fetch_bytes_with_retry(
+                VNECONOMY_SECTOR_URL, max_bytes=5 * 1024 * 1024
             )
             if status_code != 200:
                 logger.warning(f"[VnEconomy] HTTP {status_code} khi tải danh mục")
@@ -48,7 +74,7 @@ class VnEconomyAdapter(BaseNewsSourceAdapter):
                     continue
 
                 href = target_a["href"].strip()
-                full_url = href if href.startswith("http") else f"https://vneconomy.vn{href}"
+                full_url = urljoin("https://vneconomy.vn/", href)
                 clean_url = full_url.split("?")[0].strip()
                 title = target_a.get_text(strip=True)
 
@@ -88,9 +114,8 @@ class VnEconomyAdapter(BaseNewsSourceAdapter):
         image_url = ""
         pub_time = ""
 
-        from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
-        status_code, raw_bytes, _ = safe_http_get_bytes(
-            self.session, url, timeout=self.timeout, max_bytes=2 * 1024 * 1024
+        status_code, raw_bytes, _ = self._fetch_bytes_with_retry(
+            url, max_bytes=2 * 1024 * 1024
         )
         if status_code != 200:
             raise ConnectionError(f"HTTP {status_code} when fetching {url}")

@@ -17,6 +17,8 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Optional, List
 
+import anyio
+
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -87,16 +89,35 @@ if ENABLE_OPS_PLANE:
 _HEALTH_CACHE_TTL_SEC = 30.0
 _health_cache_payload: Optional[HealthResponse] = None
 _health_cache_ts: float = 0.0
+logger = logging.getLogger(__name__)
+
+
+def _warmup_serving_engine() -> None:
+    """Pre-warm DuckDB read-only connection, OS page cache, and hot serving caches on startup."""
+    if os.getenv("SKIP_STARTUP_WARMUP", "false").strip().lower() in ("true", "1", "yes"):
+        return
+    try:
+        from src.serving.components.data_loader import get_duckdb_client
+
+        client = get_duckdb_client()
+        if not os.path.exists(client.duckdb_path) and not os.path.exists(client.gold_serving_dir):
+            return
+        client.query_bars_with_features(symbol="VCB", timeframe="1D", limit=10)
+        load_leaderboard_data()
+        count_total_market_bars()
+    except Exception as exc:
+        logger.warning("Startup DuckDB warmup skipped: %s", exc)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Quản lý vòng đời khởi động/tắt: Khởi chạy audit flusher, recovery run ledger & Single-Writer worker."""
+    """Quản lý vòng đời khởi động/tắt: Khởi chạy audit flusher, recovery run ledger, warmup DuckDB & Single-Writer worker."""
     flusher_task = asyncio.create_task(log_batch_flusher_task()) if ENABLE_OPS_PLANE else None
     if ENABLE_OPS_PLANE:
         ensure_ops_pipeline_runs_table()
         recover_interrupted_runs()
         start_pipeline_worker()
+    await anyio.to_thread.run_sync(_warmup_serving_engine)
     try:
         yield
     finally:
@@ -119,7 +140,6 @@ app = FastAPI(
 )
 
 app.state.limiter = limiter
-logger = logging.getLogger(__name__)
 
 
 def _resolve_allowed_cors_origin(request: Request) -> Optional[str]:

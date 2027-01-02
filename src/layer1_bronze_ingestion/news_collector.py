@@ -24,7 +24,7 @@ import logging
 from typing import List, Dict, Any, Optional, Set, Tuple
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 import xml.etree.ElementTree as ET
 import requests
 from bs4 import BeautifulSoup
@@ -54,6 +54,11 @@ CAFEF_RSS_ENDPOINTS = [
     ("cafef_stock", "https://cafef.vn/thi-truong-chung-khoan.rss"),
     ("cafef_macro", "https://cafef.vn/tai-chinh-quoc-te.rss"),
     ("vnexpress_business", "https://vnexpress.net/rss/kinh-doanh.rss")
+]
+
+VNECONOMY_RSS_ENDPOINTS = [
+    ("vneconomy_finance", "https://vneconomy.vn/tai-chinh.rss"),
+    ("vneconomy_stock", "https://vneconomy.vn/chung-khoan.rss"),
 ]
 
 
@@ -117,7 +122,7 @@ class NewsCrawler:
         self.adapters: List[BaseNewsSourceAdapter] = [
             CafeFAdapter(timeout=timeout),
             VietstockAdapter(timeout=timeout),
-            VnEconomyAdapter(timeout=timeout),
+            VnEconomyAdapter(timeout=timeout, max_retries=max_retries),
             VietnamBizAdapter(timeout=timeout)
         ]
 
@@ -234,15 +239,53 @@ class NewsCrawler:
         """Giãn cách ngẫu nhiên để chống chặn IP (Anti-blocking & Adaptive Rate Limiting)."""
         time.sleep(random.uniform(min_sec, max_sec))
 
+    def _safe_fetch_bytes(
+        self,
+        url: str,
+        connect_timeout: float = 5.0,
+        max_bytes: int = 5 * 1024 * 1024,
+    ) -> Tuple[int, bytes, str]:
+        """Fetch URL via safe_http_get_bytes with bounded retry on transient TLS/connect timeouts."""
+        from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
+
+        attempts = max(1, int(self.max_retries))
+        read_timeout = float(self.timeout)
+        conn_timeout = min(float(connect_timeout), read_timeout)
+        last_exc: Optional[Exception] = None
+
+        for attempt in range(1, attempts + 1):
+            self._rotate_user_agent()
+            extra_headers = {"Connection": "close"} if attempt > 1 else None
+            try:
+                return safe_http_get_bytes(
+                    self.session,
+                    url,
+                    timeout=(conn_timeout, read_timeout),
+                    max_bytes=max_bytes,
+                    headers=extra_headers,
+                )
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError, TimeoutError, OSError) as exc:
+                last_exc = exc
+                if attempt < attempts:
+                    logger.warning(
+                        f"Lỗi mạng/TLS tạm thời khi tải {url} (lần {attempt}/{attempts}): {exc}. Thử lại..."
+                    )
+                    time.sleep(0.4 * attempt)
+                    continue
+                raise
+
+        if last_exc is not None:
+            raise last_exc
+        raise RuntimeError(f"Failed to fetch URL: {url}")
+
     def fetch_rss_feed(self, rss_url: str, source_tag: str = "cafef") -> List[Dict[str, Any]]:
         """Tải và bóc tách danh sách bài viết từ RSS feed XML."""
         logger.info(f"Đọc RSS feed từ: {rss_url}")
-        self._rotate_user_agent()
         articles = []
 
         try:
-            from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes, safe_parse_xml
-            status_code, raw_bytes, _ = safe_http_get_bytes(self.session, rss_url, timeout=self.timeout)
+            from src.layer1_bronze_ingestion.filing_downloader import safe_parse_xml
+            status_code, raw_bytes, _ = self._safe_fetch_bytes(rss_url)
             if status_code != 200:
                 logger.error(f"Lỗi tải RSS {rss_url}: HTTP {status_code}")
                 return []
@@ -311,65 +354,61 @@ class NewsCrawler:
         image_url = ""
         article_pub_time = ""
 
-        for attempt in range(1, self.max_retries + 1):
-            try:
-                from src.layer1_bronze_ingestion.filing_downloader import safe_http_get_bytes
-                status_code, raw_bytes, _ = safe_http_get_bytes(self.session, article_url, timeout=self.timeout)
-                if status_code != 200:
-                    time.sleep(0.5)
-                    continue
+        try:
+            status_code, raw_bytes, _ = self._safe_fetch_bytes(article_url)
+            if status_code != 200:
+                return {"content": content, "image_url": image_url}
 
-                soup = BeautifulSoup(raw_bytes, "html.parser")
+            soup = BeautifulSoup(raw_bytes, "html.parser")
 
-                # Tìm ảnh đại diện từ meta og:image
-                og_img = soup.find("meta", property="og:image")
-                if og_img and og_img.get("content"):
-                    image_url = og_img.get("content").strip()
+            # Tìm ảnh đại diện từ meta og:image
+            og_img = soup.find("meta", property="og:image")
+            if og_img and og_img.get("content"):
+                image_url = og_img.get("content").strip()
 
-                # Tìm thời gian xuất bản từ meta tag nếu có
-                pub_meta = (
-                    soup.find("meta", property="article:published_time") or
-                    soup.find("meta", {"name": "article:published_time"}) or
-                    soup.find("meta", property="pubdate") or
-                    soup.find("meta", {"name": "pubdate"})
-                )
-                article_pub_time = ""
-                if pub_meta and pub_meta.get("content"):
-                    raw_dt = pub_meta.get("content").strip()
-                    try:
-                        from dateutil import parser as dt_parser
-                        dt_parsed = dt_parser.parse(raw_dt)
-                        article_pub_time = dt_parsed.strftime("%Y-%m-%d %H:%M:%S")
-                    except Exception:
-                        article_pub_time = raw_dt[:19].replace("T", " ")
+            # Tìm thời gian xuất bản từ meta tag nếu có
+            pub_meta = (
+                soup.find("meta", property="article:published_time") or
+                soup.find("meta", {"name": "article:published_time"}) or
+                soup.find("meta", property="pubdate") or
+                soup.find("meta", {"name": "pubdate"})
+            )
+            if pub_meta and pub_meta.get("content"):
+                raw_dt = pub_meta.get("content").strip()
+                try:
+                    from dateutil import parser as dt_parser
+                    dt_parsed = dt_parser.parse(raw_dt)
+                    article_pub_time = dt_parsed.strftime("%Y-%m-%d %H:%M:%S")
+                except Exception:
+                    article_pub_time = raw_dt[:19].replace("T", " ")
 
-                # Loại bỏ các thẻ không phải văn bản
-                for tag in soup(["script", "style", "iframe", "video", "button", "nav"]):
-                    tag.decompose()
+            # Loại bỏ các thẻ không phải văn bản
+            for tag in soup(["script", "style", "iframe", "video", "button", "nav"]):
+                tag.decompose()
 
-                # Định vị khối nội dung bài viết
-                content_div = (
-                    soup.find("div", {"id": "mainContent"}) or
-                    soup.find("div", class_="article-detail-section__main") or
-                    soup.find("div", class_="content-detail") or
-                    soup.find("div", class_="fck_detail") or
-                    soup.find("div", class_="detail-content") or
-                    soup.find("div", class_="detail__content") or
-                    soup.find("div", class_="post-content") or
-                    soup.find("article")
-                )
+            # Định vị khối nội dung bài viết
+            content_div = (
+                soup.find("div", {"id": "mainContent"}) or
+                soup.find("div", class_="article-detail-section__main") or
+                soup.find("div", class_="content-detail") or
+                soup.find("div", class_="fck_detail") or
+                soup.find("div", class_="detail-content") or
+                soup.find("div", class_="detail__content") or
+                soup.find("div", class_="post-content") or
+                soup.find("article")
+            )
 
-                if content_div:
-                    for ad_or_rel in content_div.find_all(class_=["link-content-footer", "relate-news", "box-taitro", "ads"]):
-                        ad_or_rel.decompose()
-                    content = content_div.get_text(separator=" ", strip=True)
-                else:
-                    paragraphs = soup.find_all("p")
-                    content = " ".join(p.get_text(strip=True) for p in paragraphs if len(p.get_text(strip=True)) > 40)
-
-                break
-            except Exception as e:
-                time.sleep(0.5 * attempt)
+            if content_div:
+                for ad_or_rel in content_div.find_all(class_=["link-content-footer", "relate-news", "box-taitro", "ads"]):
+                    ad_or_rel.decompose()
+                content = content_div.get_text(separator=" ", strip=True)
+            else:
+                paragraphs = soup.find_all("p")
+                content = " ".join(p.get_text(strip=True) for p in paragraphs if len(p.get_text(strip=True)) > 40)
+        except ValueError as e:
+            logger.warning(f"Chặn tải trang chi tiết không hợp lệ ({article_url}): {e}")
+        except Exception as e:
+            logger.warning(f"Lỗi bóc tách trang chi tiết ({article_url}): {e}")
 
         res = {"content": content, "image_url": image_url}
         if article_pub_time:
@@ -552,39 +591,85 @@ class NewsCrawler:
 
     def crawl_vneconomy_banking(
         self,
-        max_articles: int = 50,
+        max_articles: int = 100,
         max_pages: int = 5,
         start_page: int = 1,
         existing_urls: Optional[Set[str]] = None,
         existing_ids: Optional[Set[str]] = None
     ) -> List[Dict[str, Any]]:
-        """Cào chuyên mục Tài chính - Ngân hàng từ báo VnEconomy (vneconomy.vn) kèm phân trang và Pre-flight Deduplication."""
+        """Cào chuyên mục Tài chính - Ngân hàng từ VnEconomy (ưu tiên RSS chính thức có retry, fallback HTML)."""
         logger.info(f"Đang cào chuyên mục Tài chính Ngân hàng từ VnEconomy (Trang {start_page}..{start_page + max_pages - 1})")
         self._rotate_user_agent()
-        articles = []
-        seen_urls = set()
+        articles: List[Dict[str, Any]] = []
+        seen_urls: Set[str] = set()
 
+        # 1. Ưu tiên RSS chính thức của VnEconomy khi thu thập trang đầu (nhanh, đầy đủ metadata, tránh cào từng trang chi tiết)
+        rss_fetched_any = False
+        if start_page <= 1:
+            for tag, rss_url in VNECONOMY_RSS_ENDPOINTS:
+                rss_items = self.fetch_rss_feed(rss_url, source_tag=tag)
+                if rss_items:
+                    rss_fetched_any = True
+                for item in rss_items:
+                    raw_url = str(item.get("url") or "").strip()
+                    title = str(item.get("title") or "").strip()
+                    if not raw_url or not title:
+                        continue
+                    clean_url = raw_url.split("?")[0]
+                    if clean_url in seen_urls:
+                        continue
+                    seen_urls.add(clean_url)
+
+                    url_hash = hashlib.md5(clean_url.encode("utf-8")).hexdigest()
+                    if existing_urls and clean_url in existing_urls:
+                        continue
+                    if existing_ids and url_hash in existing_ids:
+                        continue
+
+                    summary = str(item.get("summary") or title).strip()
+                    articles.append({
+                        "title": title,
+                        "url": clean_url,
+                        "summary": summary,
+                        "content": summary,
+                        "image_url": str(item.get("image_url") or ""),
+                        "published_at": str(item.get("published_at") or self.resolve_published_at("", "", clean_url)),
+                        "source": "vneconomy.banking",
+                        "source_domain": "vneconomy.vn",
+                        "source_tag": tag,
+                    })
+                    if len(articles) >= max_articles:
+                        break
+                if len(articles) >= max_articles:
+                    break
+
+            if rss_fetched_any and max_pages <= 1:
+                logger.info(f"Đã thu thập thành công {len(articles)} bài báo mới từ VnEconomy RSS.")
+                return articles
+
+        # 2. Fallback HTML (hoặc cào phân trang sâu khi max_pages > 1) dùng safe fetch có retry TLS
         for page in range(start_page, start_page + max_pages):
+            if len(articles) >= max_articles:
+                break
             if page <= 1:
                 url = "https://vneconomy.vn/tai-chinh-ngan-hang.htm"
             else:
                 url = f"https://vneconomy.vn/tai-chinh-ngan-hang.htm?page={page}"
 
             try:
-                self._rotate_user_agent()
-                resp = self.session.get(url, timeout=self.timeout)
-                if resp.status_code != 200:
-                    logger.warning(f"Lỗi tải VnEconomy trang {page}: HTTP {resp.status_code}")
+                status_code, raw_bytes, _ = self._safe_fetch_bytes(url)
+                if status_code != 200:
+                    logger.warning(f"Lỗi tải VnEconomy trang {page}: HTTP {status_code}")
                     continue
 
-                soup = BeautifulSoup(resp.content, "html.parser")
+                soup = BeautifulSoup(raw_bytes, "html.parser")
                 raw_links = [a for a in soup.find_all("a") if a.get("href") and ".htm" in a.get("href") and len(a.get_text(strip=True)) > 25]
 
                 page_new_count = 0
                 for a in raw_links:
                     href = a.get("href", "").strip()
                     title = a.get_text(strip=True)
-                    full_url = href if href.startswith("http") else f"https://vneconomy.vn{href}"
+                    full_url = urljoin("https://vneconomy.vn/", href)
                     clean_url = full_url.split("?")[0]
 
                     if clean_url in seen_urls:

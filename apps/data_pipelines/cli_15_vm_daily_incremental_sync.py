@@ -373,7 +373,7 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
         paths["silver_news"], paths["gold_news"], paths["quarantine_news"], _normalize_title_key
     )
 
-    crawler = NewsCrawler(timeout=15, max_retries=2)
+    crawler = NewsCrawler(timeout=15, max_retries=3)
     raw_items: List[Dict[str, Any]] = []
     for tag, rss_url in CAFEF_RSS_ENDPOINTS:
         try:

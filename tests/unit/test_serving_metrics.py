@@ -78,3 +78,87 @@ def test_metrics_endpoint_exempt_from_api_key_for_internal_prometheus_scrape():
         r = client.get("/metrics")
         assert r.status_code == 200
         assert "http_requests_total" in r.text
+
+
+def test_startup_warmup_prewarms_duckdb_without_caching_cold_sla_and_handles_offline(monkeypatch):
+    """Startup warmup pre-warms DuckDB & leaderboard in lifespan and degrades safely offline."""
+    from unittest.mock import MagicMock
+
+    fake_client = MagicMock()
+    fake_client.duckdb_path = __file__  # existing path so warmup proceeds
+    fake_client.gold_serving_dir = __file__
+
+    leaderboard_mock = MagicMock()
+    count_mock = MagicMock(return_value=100)
+    tech_bars_mock = MagicMock()
+
+    monkeypatch.delenv("SKIP_STARTUP_WARMUP", raising=False)
+    with (
+        patch("src.serving.components.data_loader.get_duckdb_client", return_value=fake_client),
+        patch.object(api_mod, "load_leaderboard_data", leaderboard_mock),
+        patch.object(api_mod, "count_total_market_bars", count_mock),
+        patch.object(api_mod, "load_technical_bars", tech_bars_mock),
+    ):
+        with TestClient(api_mod.app) as scoped_client:
+            assert scoped_client.get("/api/healthz").status_code == 200
+
+    fake_client.query_bars_with_features.assert_called_once_with(symbol="VCB", timeframe="1D", limit=10)
+    leaderboard_mock.assert_called_once()
+    count_mock.assert_called_once()
+    # Must NOT call load_technical_bars directly (would cache cold-start sla_ms in _GLOBAL_CACHE)
+    tech_bars_mock.assert_not_called()
+
+    # Edge case 1: SKIP_STARTUP_WARMUP=true bypasses warmup completely
+    fake_client.reset_mock()
+    monkeypatch.setenv("SKIP_STARTUP_WARMUP", "true")
+    with patch("src.serving.components.data_loader.get_duckdb_client", return_value=fake_client):
+        api_mod._warmup_serving_engine()
+    fake_client.query_bars_with_features.assert_not_called()
+
+    # Edge case 2: Missing storage paths or DuckDB error never crash FastAPI startup
+    monkeypatch.delenv("SKIP_STARTUP_WARMUP", raising=False)
+    broken_client = MagicMock()
+    broken_client.duckdb_path = __file__
+    broken_client.gold_serving_dir = __file__
+    broken_client.query_bars_with_features.side_effect = RuntimeError("simulated cold db lock")
+    with patch("src.serving.components.data_loader.get_duckdb_client", return_value=broken_client):
+        api_mod._warmup_serving_engine()  # must not raise
+
+
+def test_startup_warmup_runs_in_anyio_worker_pool_matching_sync_routes(monkeypatch):
+    """Lifespan warmup must use AnyIO's threadpool so sync routes reuse the same thread-local DuckDB handle."""
+    import threading
+    from unittest.mock import MagicMock
+
+    tids: dict[str, int] = {}
+
+    def record_warmup_tid(*args, **kwargs):
+        tids["warmup"] = threading.get_ident()
+
+    def record_health_tid(*args, **kwargs):
+        tids["health"] = threading.get_ident()
+        return (None, 1.5)
+
+    fake_client = MagicMock()
+    fake_client.duckdb_path = __file__
+    fake_client.gold_serving_dir = __file__
+    fake_client.query_bars_with_features.side_effect = record_warmup_tid
+
+    monkeypatch.delenv("SKIP_STARTUP_WARMUP", raising=False)
+    monkeypatch.setattr(api_mod, "_health_cache_payload", None)
+    monkeypatch.setattr(api_mod, "_health_cache_ts", 0.0)
+    with (
+        patch("src.serving.components.data_loader.get_duckdb_client", return_value=fake_client),
+        patch.object(api_mod, "load_leaderboard_data", return_value=[]),
+        patch.object(api_mod, "count_total_market_bars", return_value=10),
+        patch.object(api_mod, "load_technical_bars", side_effect=record_health_tid),
+    ):
+        with TestClient(api_mod.app) as scoped_client:
+            r = scoped_client.get("/api/health")
+            assert r.status_code == 200
+
+    assert "warmup" in tids and "health" in tids
+    assert tids["warmup"] == tids["health"], (
+        f"Warmup ran on thread {tids['warmup']} but /api/health ran on {tids['health']} "
+        "(expected shared AnyIO worker pool to reuse thread-local DuckDB connection)"
+    )

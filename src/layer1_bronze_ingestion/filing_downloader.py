@@ -79,7 +79,7 @@ def validate_public_http_url(url: str) -> None:
 def safe_http_get_bytes(
     session: requests.Session,
     url: str,
-    timeout: int = 15,
+    timeout: int | float | tuple[float, float] = 15,
     max_bytes: int = MAX_FEED_DOWNLOAD_BYTES,
     max_redirects: int = _MAX_SAFE_REDIRECTS,
     headers: Optional[Dict[str, str]] = None,

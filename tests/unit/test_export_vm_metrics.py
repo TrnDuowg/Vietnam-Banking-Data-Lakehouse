@@ -277,3 +277,82 @@ def test_render_contact_points_quotes_strings_atomically_and_fails_closed(tmp_pa
             output_path=tmp_path / "bad.yml",
             apply_grafana_owner=False,
         )
+
+
+def test_daily_sync_script_records_failed_state_on_all_error_exits_including_low_disk(tmp_path: Path):
+    """Every `exit 1` branch in da2_daily_sync.sh (including disk guard & unexpected set -e trap) records failed state and exports metrics."""
+    script_path = REPO_ROOT / "docker" / "systemd" / "da2_daily_sync.sh"
+    raw_bytes = script_path.read_bytes()
+    assert b"\r\n" not in raw_bytes, "da2_daily_sync.sh must use LF line endings for Linux systemd"
+    script_text = raw_bytes.decode("utf-8")
+    lines = script_text.splitlines()
+    exit1_lines = [idx for idx, line in enumerate(lines) if line.strip() == "exit 1"]
+    assert len(exit1_lines) >= 4, f"Expected >= 4 failure exits in da2_daily_sync.sh, got {len(exit1_lines)}"
+
+    for idx in exit1_lines:
+        window = "\n".join(lines[max(0, idx - 10) : idx])
+        assert 'record_sync_state "failed"' in window, (
+            f"exit 1 at da2_daily_sync.sh:{idx + 1} missing record_sync_state \"failed\""
+        )
+        assert "da2_export_metrics.py" in window, (
+            f"exit 1 at da2_daily_sync.sh:{idx + 1} missing da2_export_metrics.py refresh"
+        )
+        assert window.index("da2_export_metrics.py") < window.index("alert_error"), (
+            f"exit 1 at da2_daily_sync.sh:{idx + 1} should export metrics BEFORE blocking on Telegram alert_error"
+        )
+
+    # Unexpected set -e exit trap must remain installed (no `trap - EXIT`) and record failed state
+    assert "trap on_exit EXIT" in script_text
+    assert "trap - EXIT" not in script_text
+    assert 'record_sync_state "failed" "unexpected_exit_${rc}"' in script_text
+
+    # Specifically confirm insufficient_disk_space reason sets da2_sync_status=0 in exporter
+    mod = _load_exporter()
+    summary = tmp_path / "last_sync_summary.json"
+    summary.write_text(
+        json.dumps(
+            {
+                "status": "ok",
+                "finished_at": "2027-01-01T19:02:38Z",
+                "duration_sec": 60.0,
+                "total_new_rows": 100,
+                "integrity_gate": {"ok": True, "db_size_bytes": 1000, "counts": {}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    state = tmp_path / "last_sync_state.json"
+    state.write_text(
+        json.dumps({"status": "failed", "updated_at": "2027-01-02T19:00:05Z", "reason": "insufficient_disk_space"}),
+        encoding="utf-8",
+    )
+    text = mod.build_metrics_text(summary_path=summary, state_path=state, health_url="http://127.0.0.1:1/unreachable")
+    assert "da2_sync_status 0" in text
+
+
+def test_api_dockerfile_decouples_dependency_install_from_src_copy():
+    """Builder stage installs runtime deps solely from pyproject.toml before copying src/ or config/."""
+    import tomllib
+
+    dockerfile_path = REPO_ROOT / "apps" / "api_serving" / "Dockerfile"
+    raw_bytes = dockerfile_path.read_bytes()
+    assert b"\r\n" not in raw_bytes, "Dockerfile must use LF line endings"
+    text = raw_bytes.decode("utf-8")
+    builder_stage, _, runner_stage = text.partition("AS runner")
+    assert builder_stage and runner_stage, "Expected multi-stage builder + runner Dockerfile"
+
+    assert "COPY pyproject.toml" in builder_stage
+    assert "COPY src" not in builder_stage, "src/ must NOT be copied into builder stage before pip install"
+    assert "COPY config" not in builder_stage, "config/ must NOT be copied into builder stage before pip install"
+    assert "pip install -r" in builder_stage
+
+    # Runner copies site-packages from builder BEFORE copying mutable app source code
+    copy_site_pos = runner_stage.index("COPY --from=builder /usr/local/lib/python3.12/site-packages")
+    copy_src_pos = runner_stage.index("COPY src /app/src")
+    assert copy_site_pos < copy_src_pos
+
+    # Verify pyproject.toml dependency extraction produces valid non-empty requirement lines
+    deps = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    assert len(deps) >= 15
+    dep_names = {re.split(r"[<>=!~;\[]", d)[0].strip().lower() for d in deps}
+    assert {"duckdb", "fastapi", "uvicorn", "prometheus-client", "pyarrow", "requests"} <= dep_names
