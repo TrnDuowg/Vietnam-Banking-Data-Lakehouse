@@ -386,8 +386,8 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
             tk for (t,) in con_idx.execute(f"SELECT DISTINCT CAST(title AS VARCHAR) FROM read_parquet('{s_pq}')").fetchall()
             if t is not None and (tk := _normalize_title_key(str(t)))
         }
-        old_gold_len = int(con_idx.execute(f"SELECT COUNT(*) FROM read_parquet('{g_pq}')").fetchone()[0])
-        old_quar_len = int(con_idx.execute(f"SELECT COUNT(*) FROM read_parquet('{q_pq}')").fetchone()[0])
+        old_gold_len = int(con_idx.execute(f"SELECT COUNT(*) FROM read_parquet('{g_pq}')").fetchall()[0][0])
+        old_quar_len = int(con_idx.execute(f"SELECT COUNT(*) FROM read_parquet('{q_pq}')").fetchall()[0][0])
     finally:
         con_idx.close()
 
@@ -609,11 +609,11 @@ def materialize_updated_tables_to_duckdb(paths: Dict[str, Path], materialize_all
         for sch, tbl, pq_path in targets:
             if materialize_all_updated or (sch == "gold" and tbl == "fact_macro_daily"):
                 esc_pq = pq_path.as_posix().replace("'", "''")
-                row = dconn.execute(
+                rows_t = dconn.execute(
                     "SELECT table_type FROM information_schema.tables WHERE table_schema = ? AND table_name = ?",
                     [sch, tbl],
-                ).fetchone()
-                if row is not None and row[0] == "VIEW":
+                ).fetchall()
+                if rows_t and rows_t[0][0] == "VIEW":
                     dconn.execute(f"DROP VIEW IF EXISTS {sch}.{tbl};")
                 dconn.execute(f"CREATE OR REPLACE TABLE {sch}.{tbl} AS SELECT * FROM read_parquet('{esc_pq}');")
     finally:
@@ -659,7 +659,7 @@ def verify_integrity(
         try:
             for fqn in MATERIALIZED_TABLES:
                 try:
-                    new_counts[fqn] = int(con.execute(f"SELECT COUNT(*) FROM {fqn}").fetchone()[0])
+                    new_counts[fqn] = int(con.execute(f"SELECT COUNT(*) FROM {fqn}").fetchall()[0][0])
                 except Exception:
                     pass
         finally:
@@ -689,7 +689,7 @@ def main() -> int:
 
     con_pre = duckdb.connect(str(paths["duckdb"]), read_only=True)
     prev_size = paths["duckdb"].stat().st_size
-    prev_counts = {tbl: int(con_pre.execute(f"SELECT count(*) FROM {tbl}").fetchone()[0]) for tbl in MATERIALIZED_TABLES}
+    prev_counts = {tbl: int(con_pre.execute(f"SELECT count(*) FROM {tbl}").fetchall()[0][0]) for tbl in MATERIALIZED_TABLES}
     banks_df = con_pre.execute("SELECT ticker, current_exchange FROM mdm.banks WHERE ticker != 'SECTOR' ORDER BY ticker").fetchdf()
     con_pre.close()
 

@@ -226,7 +226,7 @@ def upsert_parquet_out_of_core(
         existing_cols: List[str] = [
             str(r[0]) for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{esc}')").fetchall()
         ]
-        existing_rows = int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{esc}')").fetchone()[0])
+        existing_rows = int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{esc}')").fetchall()[0][0])
 
         new_df = pd.DataFrame(list(new_rows))
         for col in existing_cols:
@@ -267,7 +267,7 @@ def upsert_parquet_out_of_core(
 
         con.execute(f"COPY ({query}) TO '{tmp_esc}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 5000)")
         tmp.replace(target)
-        return int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{_sql_path(target)}')").fetchone()[0])
+        return int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{_sql_path(target)}')").fetchall()[0][0])
     finally:
         con.close()
 

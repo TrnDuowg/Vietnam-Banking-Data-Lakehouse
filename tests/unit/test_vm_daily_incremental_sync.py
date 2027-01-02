@@ -398,3 +398,11 @@ def test_coerce_temporal_cols_handles_null_dates_and_writes_date32(tmp_path: Pat
     assert loaded["date_id"].iloc[0] == date(2026, 12, 30)
     assert loaded["date_id"].iloc[1] == date(2027, 1, 2)
     assert pd.isna(loaded["date_id"].iloc[2])
+
+
+def test_storage_io_and_cli_15_drain_duckdb_results_without_fetchone():
+    root = Path(__file__).resolve().parents[2]
+    storage_src = (root / "src" / "foundation" / "storage_io.py").read_text(encoding="utf-8")
+    cli15_src = (root / "apps" / "data_pipelines" / "cli_15_vm_daily_incremental_sync.py").read_text(encoding="utf-8")
+    assert ".fetchone(" not in storage_src
+    assert ".fetchone(" not in cli15_src
