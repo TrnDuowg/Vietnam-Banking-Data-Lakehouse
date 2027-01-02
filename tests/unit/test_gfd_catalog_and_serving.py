@@ -206,3 +206,15 @@ def test_duckdb_serving_client_ttl_fresh_thread_bars_corrupt_ref_and_concurrency
     assert all(n in (1, 2) for n in counts)
     assert client.query_one("SELECT COUNT(*) AS n FROM gold.fact_news_signals")["n"] == 1
     assert changes[-1] == (c2.commit_id, c1.commit_id)
+
+
+def test_data_loader_routes_p2_tables_through_gfd_views_when_env_set(monkeypatch):
+    from src.serving.components import data_loader as dl
+
+    monkeypatch.delenv("LAKEHOUSE_GIT_ROOT", raising=False)
+    assert dl._table_or_parquet("gold.fact_investor_flow", "/x/flow.parquet") == "read_parquet('/x/flow.parquet')"
+
+    monkeypatch.setenv("LAKEHOUSE_GIT_ROOT", "/lake")
+    assert dl._table_or_parquet("gold.fact_investor_flow", "/x/flow.parquet") == "gold.fact_investor_flow"
+    assert dl._table_or_parquet("gold.fact_market_indices", "/x/idx.parquet") == "gold.fact_market_indices"
+    assert dl._table_or_parquet("gold.dim_ownership", "/x/own.parquet") == "gold.dim_ownership"

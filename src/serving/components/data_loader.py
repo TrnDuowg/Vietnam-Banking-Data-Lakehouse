@@ -3157,7 +3157,7 @@ def load_news_ml_calibration_summary(symbol: Optional[str] = None) -> Dict[str, 
 def load_foreign_net_10d_map() -> Dict[str, float]:
     """Tính tổng giá trị mua/bán ròng Khối ngoại 10 phiên gần nhất (tỷ VND) cho 27 ngân hàng."""
     pq_path = str(GOLD_FACTS_DIR / "gold_fact_investor_flow.parquet").replace("\\", "/")
-    if not os.path.exists(pq_path):
+    if not os.getenv("LAKEHOUSE_GIT_ROOT") and not os.path.exists(pq_path):
         return {}
     client = get_duckdb_client()
     try:
@@ -3166,7 +3166,7 @@ def load_foreign_net_10d_map() -> Dict[str, float]:
             WITH ranked AS (
                 SELECT symbol, foreign_net_val,
                        ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY trading_date DESC) AS rn
-                FROM read_parquet('{pq_path}')
+                FROM {_table_or_parquet('gold.fact_investor_flow', pq_path)}
             )
             SELECT symbol, ROUND(SUM(foreign_net_val) / 1e9, 2) AS net_10d_ty
             FROM ranked
@@ -3184,7 +3184,7 @@ def load_investor_flow(symbol: str, limit: int = 30) -> List[Dict[str, Any]]:
     """Nạp chuỗi dòng tiền Khối ngoại và Tự doanh EOD cho 1 mã ngân hàng."""
     clean_sym = symbol.strip().upper()
     pq_path = str(GOLD_FACTS_DIR / "gold_fact_investor_flow.parquet").replace("\\", "/")
-    if not os.path.exists(pq_path):
+    if not os.getenv("LAKEHOUSE_GIT_ROOT") and not os.path.exists(pq_path):
         return []
     client = get_duckdb_client()
     try:
@@ -3196,7 +3196,7 @@ def load_investor_flow(symbol: str, limit: int = 30) -> List[Dict[str, Any]]:
                    foreign_room_remaining, foreign_ownership_pct,
                    prop_buy_vol, prop_sell_vol, prop_net_vol,
                    prop_buy_val, prop_sell_val, prop_net_val
-            FROM read_parquet('{pq_path}')
+            FROM {_table_or_parquet('gold.fact_investor_flow', pq_path)}
             WHERE symbol = ?
             ORDER BY trading_date DESC
             LIMIT ?
@@ -3226,11 +3226,11 @@ def load_bank_ownership(symbol: str) -> Dict[str, Any]:
     sub_pq = str(GOLD_FACTS_DIR / "gold_dim_subsidiaries.parquet").replace("\\", "/")
 
     try:
-        if os.path.exists(own_pq):
+        if os.getenv("LAKEHOUSE_GIT_ROOT") or os.path.exists(own_pq):
             df_sh = client.query(
                 f"""
                 SELECT shareholder_name, shares_held, ownership_pct, updated_date
-                FROM read_parquet('{own_pq}')
+                FROM {_table_or_parquet('gold.dim_ownership', own_pq)}
                 WHERE symbol = ?
                 ORDER BY ownership_pct DESC, shares_held DESC
                 LIMIT 20
@@ -3243,12 +3243,12 @@ def load_bank_ownership(symbol: str) -> Dict[str, Any]:
         pass
 
     try:
-        if os.path.exists(ins_pq):
+        if os.getenv("LAKEHOUSE_GIT_ROOT") or os.path.exists(ins_pq):
             df_ins = client.query(
                 f"""
                 SELECT insider_name, position, action, plan_volume, executed_volume,
                        shares_after, ownership_pct_after, published_date, execution_date
-                FROM read_parquet('{ins_pq}')
+                FROM {_table_or_parquet('gold.fact_insider_trades', ins_pq)}
                 WHERE symbol = ?
                 ORDER BY COALESCE(NULLIF(execution_date, ''), published_date) DESC
                 LIMIT 20
@@ -3261,11 +3261,11 @@ def load_bank_ownership(symbol: str) -> Dict[str, Any]:
         pass
 
     try:
-        if os.path.exists(sub_pq):
+        if os.getenv("LAKEHOUSE_GIT_ROOT") or os.path.exists(sub_pq):
             df_sub = client.query(
                 f"""
                 SELECT company_name, relation_type, ownership_pct, charter_capital_vnd
-                FROM read_parquet('{sub_pq}')
+                FROM {_table_or_parquet('gold.dim_subsidiaries', sub_pq)}
                 WHERE symbol = ?
                 ORDER BY ownership_pct DESC
                 """,
@@ -3303,7 +3303,7 @@ def load_bank_ownership(symbol: str) -> Dict[str, Any]:
 def load_market_index_series(indices: Optional[List[str]] = None, start_date: str = "2023-01-01") -> Dict[str, List[Dict[str, Any]]]:
     """Nạp chuỗi điểm chỉ số thị trường (VNINDEX, VN30, VNFINLEAD) từ gold_fact_market_indices.parquet."""
     pq_path = str(GOLD_FACTS_DIR / "gold_fact_market_indices.parquet").replace("\\", "/")
-    if not os.path.exists(pq_path):
+    if not os.getenv("LAKEHOUSE_GIT_ROOT") and not os.path.exists(pq_path):
         return {}
     clean_indices = [s.strip().upper() for s in (indices or ["VNINDEX", "VN30", "VNFINLEAD"]) if s.strip()]
     if not clean_indices:
@@ -3314,7 +3314,7 @@ def load_market_index_series(indices: Optional[List[str]] = None, start_date: st
         df = client.query(
             f"""
             SELECT symbol, CAST(trading_date AS VARCHAR) AS date, open, high, low, close, volume
-            FROM read_parquet('{pq_path}')
+            FROM {_table_or_parquet('gold.fact_market_indices', pq_path)}
             WHERE symbol IN ({placeholders}) AND trading_date >= ?
             ORDER BY symbol ASC, trading_date ASC
             """,
@@ -3334,7 +3334,7 @@ def compute_beta_1y(symbol: str) -> Optional[float]:
     """Tính hệ số Beta 1 năm (252 phiên) của mã ngân hàng so với VNINDEX."""
     clean_sym = symbol.strip().upper()
     idx_pq = str(GOLD_FACTS_DIR / "gold_fact_market_indices.parquet").replace("\\", "/")
-    if not os.path.exists(idx_pq):
+    if not os.getenv("LAKEHOUSE_GIT_ROOT") and not os.path.exists(idx_pq):
         return None
     client = get_duckdb_client()
     try:
@@ -3348,7 +3348,7 @@ def compute_beta_1y(symbol: str) -> Optional[float]:
         df_idx = client.query(
             f"""
             SELECT CAST(trading_date AS VARCHAR) AS d, close AS idx_close
-            FROM read_parquet('{idx_pq}')
+            FROM {_table_or_parquet('gold.fact_market_indices', idx_pq)}
             WHERE symbol = 'VNINDEX'
             ORDER BY trading_date ASC
             """

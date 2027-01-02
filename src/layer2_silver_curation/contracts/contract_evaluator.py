@@ -326,6 +326,11 @@ def evaluate_dataframe_against_contract(
     # Freshness SLA check (uses reference_time when provided for deterministic testing)
     if contract.freshness and contract.freshness.timestamp_column in working_df.columns and total_rows > 0:
         parsed_ts = pd.to_datetime(working_df[contract.freshness.timestamp_column], errors="coerce").dropna()
+        now_ref = reference_time or datetime.now(timezone.utc)
+        if contract.freshness.ignore_future_dates and not parsed_ts.empty:
+            now_cutoff = now_ref.replace(tzinfo=None)
+            comparable = parsed_ts.dt.tz_localize(None) if parsed_ts.dt.tz is not None else parsed_ts
+            parsed_ts = parsed_ts[comparable <= now_cutoff]
         if parsed_ts.empty:
             violations.append(
                 ContractViolation(
@@ -340,7 +345,6 @@ def evaluate_dataframe_against_contract(
             max_ts = parsed_ts.max().to_pydatetime()
             if max_ts.tzinfo is None:
                 max_ts = max_ts.replace(tzinfo=timezone.utc)
-            now_ref = reference_time or datetime.now(timezone.utc)
             delta_hours = (now_ref - max_ts).total_seconds() / 3600.0
             if delta_hours < -24.0:
                 violations.append(

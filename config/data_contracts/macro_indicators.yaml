@@ -9,6 +9,7 @@ freshness:
   timestamp_column: "date"
   sla_hours: 72
   policy: "WARN"
+  ignore_future_dates: true
 
 circuit_breaker:
   max_quarantine_ratio: 0.15

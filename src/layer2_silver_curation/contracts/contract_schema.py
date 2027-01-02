@@ -20,6 +20,7 @@ class FreshnessSpec(_StrictModel):
     timestamp_column: str = Field(min_length=1)
     sla_hours: int = Field(gt=0)
     policy: Literal["WARN", "BLOCK"] = "WARN"
+    ignore_future_dates: bool = False
 
 
 class CircuitBreakerSpec(_StrictModel):

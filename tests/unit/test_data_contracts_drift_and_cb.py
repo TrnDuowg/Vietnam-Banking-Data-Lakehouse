@@ -212,6 +212,32 @@ def test_circuit_breaker_boundaries_bool_inf_geometry_coa_null_rate_and_freshnes
     )
     assert any(v.rule_name == "freshness_sla" and v.observed_value == "ALL_NULL_OR_NAT" for v in r_nat.violations)
 
+    # Macro forward-calendar rows (up to 2027-05-31) must NOT trigger future-date freshness WARN
+    r_mac_fwd = evaluate_dataframe_against_contract(
+        pd.DataFrame(
+            [
+                {"date": "2027-01-01", "vn10y": 3.0, "interbank_on": 4.0, "usd_vnd_vcb_sell": 25000.0},
+                {"date": "2027-05-31", "vn10y": 3.0, "interbank_on": 4.0, "usd_vnd_vcb_sell": 25000.0},
+            ]
+        ),
+        macro_contract,
+        reference_time=ref_now,
+    )
+    assert not any(v.rule_name == "freshness_sla" for v in r_mac_fwd.violations)
+
+    # Macro with stale past-only date (no fresh row <= ref_now) MUST still emit freshness WARN
+    r_mac_stale = evaluate_dataframe_against_contract(
+        pd.DataFrame(
+            [
+                {"date": "2026-12-01", "vn10y": 3.0, "interbank_on": 4.0, "usd_vnd_vcb_sell": 25000.0},
+                {"date": "2027-05-31", "vn10y": 3.0, "interbank_on": 4.0, "usd_vnd_vcb_sell": 25000.0},
+            ]
+        ),
+        macro_contract,
+        reference_time=ref_now,
+    )
+    assert any(v.rule_name == "freshness_sla" and float(v.observed_value) > 72.0 for v in r_mac_stale.violations)
+
     # Explicit bool dtype: string "yes" caught by schema_drift; null on nullable=False triggers column_block:flag
     bool_contract = DataContract(
         contract_version="1.0",
