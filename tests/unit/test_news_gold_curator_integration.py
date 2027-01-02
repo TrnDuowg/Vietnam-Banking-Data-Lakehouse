@@ -6,6 +6,7 @@ from pathlib import Path
 
 import duckdb
 import pandas as pd
+import pyarrow.parquet as pq
 
 from src.layer2_silver_curation.news_nlp import news_gold_curator as ngc
 
@@ -227,3 +228,5 @@ def test_run_news_curation_resolves_source_url_and_sanitizes_fields(
         ("a1", "https://cafef.vn/vcb-bao-lai-188.chn", None, "cafef.vn"),
         ("a2", "https://vneconomy.vn/tcb-tang-von.htm", "https://cafefcdn.com/zoom/600_315/ok.jpg", "vneconomy"),
     ]
+    gold_schema = pq.ParquetFile(gold_pq).schema_arrow
+    assert str(gold_schema.field("date_id").type) == "date32[day]"

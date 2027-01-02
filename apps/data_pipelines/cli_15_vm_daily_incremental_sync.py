@@ -79,6 +79,21 @@ def _write_parquet_atomic(df: pd.DataFrame, path: Path) -> None:
     tmp.replace(path)
 
 
+def _coerce_temporal_cols(
+    df: pd.DataFrame,
+    date_cols: tuple[str, ...] = (),
+    ts_cols: tuple[str, ...] = (),
+) -> pd.DataFrame:
+    for col in date_cols:
+        if col in df.columns:
+            parsed = pd.to_datetime(df[col], errors="coerce")
+            df[col] = parsed.dt.date.where(parsed.notna(), None)
+    for col in ts_cols:
+        if col in df.columns:
+            df[col] = pd.to_datetime(df[col], errors="coerce")
+    return df
+
+
 def _article_id_from_url(url: str) -> str:
     return hashlib.md5(str(url or "").strip().lower().encode("utf-8")).hexdigest()
 
@@ -299,6 +314,8 @@ def sync_market_bars_and_indices(
             gold_merged = gold_merged[~((gold_merged["timeframe"] == "1W") & (pd.to_datetime(gold_merged["bar_time"]) >= cutoff_mon))]
             gold_merged = pd.concat([gold_merged, w1_recent[gold_cols]], ignore_index=True).drop_duplicates(subset=["symbol", "timeframe", "bar_time"], keep="last")
 
+        silver_merged = _coerce_temporal_cols(silver_merged, date_cols=("trading_date",))
+        gold_merged = _coerce_temporal_cols(gold_merged, date_cols=("date_id",), ts_cols=("bar_time",))
         _write_parquet_atomic(silver_merged.sort_values(["symbol", "timeframe", "timestamp"]).reset_index(drop=True), paths["silver_bars"])
         gold_merged = gold_merged.sort_values(["symbol", "timeframe", "bar_time"]).reset_index(drop=True)
         _write_parquet_atomic(gold_merged, paths["gold_bars"])
@@ -479,9 +496,18 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
         gold_new.append({"article_id": aid, "symbol": primary, "inferred_tickers": inferred, "banking_topic_code": topic, "title": title, "published_time": pub_dt.to_pydatetime().replace(tzinfo=None), "date_id": pub_date, "summary": summary, "content": content, "url": url, "source_domain": src_domain, "image_url": img, "stream_type": stream, "salience_score": salience, "is_quant_relevant": 1, "sentiment_score": 0.0, "sentiment_label": "NEUTRAL", "sentiment_confidence": 0.5})
 
     if silver_new:
-        _write_parquet_atomic(pd.concat([silver_df, pd.DataFrame(silver_new)[list(silver_df.columns)]], ignore_index=True).drop_duplicates(subset=["article_id"], keep="last"), paths["silver_news"])
+        silver_merged = _coerce_temporal_cols(
+            pd.concat([silver_df, pd.DataFrame(silver_new)[list(silver_df.columns)]], ignore_index=True).drop_duplicates(subset=["article_id"], keep="last"),
+            date_cols=("published_date",),
+        )
+        _write_parquet_atomic(silver_merged, paths["silver_news"])
     if gold_new:
-        _write_parquet_atomic(pd.concat([gold_df, pd.DataFrame(gold_new)[list(gold_df.columns)]], ignore_index=True).drop_duplicates(subset=["article_id", "symbol"], keep="last"), paths["gold_news"])
+        gold_merged = _coerce_temporal_cols(
+            pd.concat([gold_df, pd.DataFrame(gold_new)[list(gold_df.columns)]], ignore_index=True).drop_duplicates(subset=["article_id", "symbol"], keep="last"),
+            date_cols=("date_id",),
+            ts_cols=("published_time",),
+        )
+        _write_parquet_atomic(gold_merged, paths["gold_news"])
     if quar_new:
         _write_parquet_atomic(pd.concat([quar_df, pd.DataFrame(quar_new)[list(quar_df.columns)]], ignore_index=True).drop_duplicates(subset=["article_id"], keep="last"), paths["quarantine_news"])
 

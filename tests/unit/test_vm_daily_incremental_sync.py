@@ -262,3 +262,128 @@ def test_cli_21_compute_incremental_bank_features_pure_python_no_sqlite():
     assert pd.notna(merged.iloc[-1]["log_return"])
     assert pd.notna(merged.iloc[-1]["vwap"])
     assert merged.iloc[-1]["interbank_on"] == 4.1
+
+
+def test_sync_news_coerces_timestamp_date_id_to_date32_without_arrow_error(tmp_path: Path, monkeypatch):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from apps.data_pipelines import cli_15_vm_daily_incremental_sync as cli15
+
+    paths = cli15._data_paths(tmp_path)
+    for k in ("bronze_news", "silver_news", "gold_news", "quarantine_news"):
+        paths[k].parent.mkdir(parents=True, exist_ok=True)
+
+    # Seed existing Gold & Silver parquet with drifted timestamp[us] date columns (reproducing 2027-01-02 VM failure)
+    silver_existing = pd.DataFrame(
+        [
+            {
+                "article_id": "old1",
+                "title": "Vietcombank cong bo ket qua kinh doanh quy 4",
+                "published_at": "2026-12-30 09:00:00",
+                "published_date": pd.Timestamp("2026-12-30"),
+                "summary": "Loi nhuan ngan hang",
+                "content": "Loi nhuan ngan hang",
+                "url": "https://cafef.vn/old-vcb.chn",
+                "source": "cafef",
+                "source_domain": "cafef.vn",
+                "image_url": "",
+                "stream_type": "FINANCIAL_NEWS",
+                "inferred_tickers": "VCB",
+                "primary_ticker": "VCB",
+                "banking_topic_code": "EARNINGS_CAPITAL_DIVIDEND",
+                "salience_score": 0.8,
+                "is_quant_relevant": 1,
+                "simhash_64": "0123456789abcdef",
+                "sentiment_score": 0.2,
+                "sentiment_label": "POSITIVE",
+                "sentiment_confidence": 0.8,
+                "_ingested_at": "2026-12-30T09:00:00Z",
+            }
+        ]
+    )
+    silver_table = pa.Table.from_pandas(silver_existing, preserve_index=False)
+    silver_idx = silver_table.schema.get_field_index("published_date")
+    silver_table = silver_table.set_column(silver_idx, "published_date", silver_table.column(silver_idx).cast(pa.timestamp("us")))
+    pq.write_table(silver_table, paths["silver_news"])
+
+    gold_existing = pd.DataFrame(
+        [
+            {
+                "article_id": "old1",
+                "symbol": "VCB",
+                "inferred_tickers": "VCB",
+                "banking_topic_code": "EARNINGS_CAPITAL_DIVIDEND",
+                "title": "Vietcombank cong bo ket qua kinh doanh quy 4",
+                "published_time": pd.Timestamp("2026-12-30 09:00:00"),
+                "date_id": pd.Timestamp("2026-12-30"),
+                "summary": "Loi nhuan ngan hang",
+                "content": "Loi nhuan ngan hang",
+                "url": "https://cafef.vn/old-vcb.chn",
+                "source_domain": "cafef.vn",
+                "image_url": "",
+                "stream_type": "FINANCIAL_NEWS",
+                "salience_score": 0.8,
+                "is_quant_relevant": 1,
+                "sentiment_score": 0.2,
+                "sentiment_label": "POSITIVE",
+                "sentiment_confidence": 0.8,
+            }
+        ]
+    )
+    gold_table = pa.Table.from_pandas(gold_existing, preserve_index=False)
+    date_idx = gold_table.schema.get_field_index("date_id")
+    gold_table = gold_table.set_column(date_idx, "date_id", gold_table.column(date_idx).cast(pa.timestamp("us")))
+    pq.write_table(gold_table, paths["gold_news"])
+
+    pd.DataFrame(
+        columns=[
+            "article_id", "symbol", "published_at", "title", "summary", "url",
+            "source", "image_url", "salience_score", "quarantine_reason", "quarantined_at",
+        ]
+    ).to_parquet(paths["quarantine_news"], index=False)
+
+    monkeypatch.setattr(cli15, "CAFEF_RSS_ENDPOINTS", [("cafef_banking", "https://cafef.vn/test.rss")])
+    monkeypatch.setattr(
+        cli15.NewsCrawler,
+        "fetch_rss_feed",
+        lambda self, rss_url, source_tag="": [
+            {
+                "url": "https://cafef.vn/vcb-tang-von-2027.chn",
+                "title": "Vietcombank trinh phuong an tang von dieu le nam 2027",
+                "summary": "VCB du kien chia co tuc bang co phieu",
+                "published_at": "2027-01-02 08:30:00",
+                "image_url": "",
+            }
+        ],
+    )
+    monkeypatch.setattr(cli15.NewsCrawler, "crawl_vneconomy_banking", lambda self, max_pages=1: [])
+
+    res = cli15.sync_news(paths, ["VCB"], skip_fetch=False)
+    assert res["news_added"] == 1
+
+    gold_out_pf = pq.ParquetFile(paths["gold_news"])
+    silver_out_pf = pq.ParquetFile(paths["silver_news"])
+    assert str(gold_out_pf.schema_arrow.field("date_id").type) == "date32[day]"
+    assert str(silver_out_pf.schema_arrow.field("published_date").type) == "date32[day]"
+    assert len(pd.read_parquet(paths["gold_news"])) == 2
+
+
+def test_coerce_temporal_cols_handles_null_dates_and_writes_date32(tmp_path: Path):
+    import pyarrow.parquet as pq
+    from apps.data_pipelines.cli_15_vm_daily_incremental_sync import _coerce_temporal_cols, _write_parquet_atomic
+
+    df = pd.DataFrame(
+        {
+            "date_id": [pd.Timestamp("2026-12-30"), date(2027, 1, 2), None],
+            "published_time": [pd.Timestamp("2026-12-30 09:00:00"), "2027-01-02 08:30:00", None],
+        }
+    )
+    out = _coerce_temporal_cols(df.copy(), date_cols=("date_id",), ts_cols=("published_time",))
+    pq_path = tmp_path / "mixed_null_dates.parquet"
+    _write_parquet_atomic(out, pq_path)
+    schema = pq.ParquetFile(pq_path).schema_arrow
+    assert str(schema.field("date_id").type) == "date32[day]"
+    loaded = pd.read_parquet(pq_path)
+    assert loaded["date_id"].iloc[0] == date(2026, 12, 30)
+    assert loaded["date_id"].iloc[1] == date(2027, 1, 2)
+    assert pd.isna(loaded["date_id"].iloc[2])

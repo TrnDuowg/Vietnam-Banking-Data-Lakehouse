@@ -256,7 +256,7 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
                         TRY_CAST(c.published_at AS TIMESTAMP),
                         TRY_CAST(c.published_date AS TIMESTAMP)
                     ) AS published_time,
-                    c.published_date AS date_id,
+                    TRY_CAST(c.published_date AS DATE) AS date_id,
                     c.summary,
                     c.summary AS content,
                     c.url,
