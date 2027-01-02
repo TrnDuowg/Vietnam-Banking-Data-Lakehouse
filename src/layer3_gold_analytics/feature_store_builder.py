@@ -417,7 +417,8 @@ def compute_incremental_bank_features(
                 m_work = m_work.dropna(subset=obs_cols, how="all")
             macro_ready = m_work[keep_m].drop_duplicates(subset=["_macro_dt"], keep="last").sort_values("_macro_dt").reset_index(drop=True)
 
-    now_tz = pd.Timestamp.now(tz="Asia/Saigon")
+    calc_tz = getattr(old_df["_calculated_at"].dtype, "tz", None) if "_calculated_at" in old_df.columns else None
+    now_tz = pd.Timestamp.now(tz=calc_tz if calc_tz is not None else "Asia/Saigon")
     bars_work = bars_df.copy().reset_index(drop=True)
     bars_work["bar_time"] = pd.to_datetime(bars_work["bar_time"])
     new_frames: List[pd.DataFrame] = []
@@ -497,12 +498,19 @@ def compute_incremental_bank_features(
             src_tz = getattr(merged[c].dtype, "tz", None)
             dst_tz = getattr(dtype, "tz", None)
             if pd.api.types.is_datetime64_any_dtype(dtype) and src_tz != dst_tz:
-                if src_tz is None:
-                    merged[c] = pd.to_datetime(merged[c], errors="coerce").dt.tz_localize(dst_tz)
-                elif dst_tz is None:
-                    merged[c] = pd.to_datetime(merged[c], errors="coerce").dt.tz_convert("UTC").dt.tz_localize(None)
+                has_aware = (src_tz is not None) or merged[c].map(lambda v: getattr(v, "tzinfo", None) is not None).any()
+                if has_aware:
+                    parsed_dt = pd.to_datetime(merged[c], errors="coerce", utc=True)
+                    merged[c] = (
+                        parsed_dt.dt.tz_convert(dst_tz)
+                        if dst_tz is not None
+                        else parsed_dt.dt.tz_localize(None)
+                    )
                 else:
-                    merged[c] = pd.to_datetime(merged[c], errors="coerce").dt.tz_convert(dst_tz)
+                    parsed_dt = pd.to_datetime(merged[c], errors="coerce")
+                    merged[c] = parsed_dt.dt.tz_localize(dst_tz) if dst_tz is not None else parsed_dt
+                if merged[c].dtype != dtype:
+                    merged[c] = merged[c].astype(dtype)
             elif pd.api.types.is_float_dtype(dtype) or not merged[c].isna().any():
                 merged[c] = merged[c].astype(dtype)
     merged = merged[cols]

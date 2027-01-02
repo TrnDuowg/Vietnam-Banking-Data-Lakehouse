@@ -748,7 +748,10 @@ def test_compute_incremental_bank_features_emits_zero_future_warning():
     existing["vn10y_yield"] = 2.8
     existing["interbank_on"] = 3.0
     existing["usd_vnd_central"] = 25000.0
-    existing["_calculated_at"] = pd.Timestamp.now(tz="Asia/Saigon")
+    existing["_calculated_at"] = pd.Series(
+        [pd.Timestamp("2026-12-14 12:36:52", tz="UTC")] * len(existing),
+        dtype="datetime64[us, UTC]",
+    )
 
     macro = pd.DataFrame(
         [
@@ -775,6 +778,7 @@ def test_compute_incremental_bank_features_emits_zero_future_warning():
     assert added == 14
     assert list(merged.columns) == list(existing.columns)
     assert merged["sentiment_score_weighted"].dtype == existing["sentiment_score_weighted"].dtype
+    assert merged["_calculated_at"].dtype == existing["_calculated_at"].dtype
     assert list(merged_empty_ret.columns) == list(existing.columns)
     assert merged_empty_ret["sentiment_score_weighted"].dtype == existing["sentiment_score_weighted"].dtype
     d12 = merged[(merged["symbol"] == "VCB") & (merged["date_id"] == date(2026, 12, 12))].iloc[0]
