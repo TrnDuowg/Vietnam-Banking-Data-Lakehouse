@@ -249,20 +249,26 @@ def upsert_parquet_out_of_core(
             return ident
 
         proj_sql = ", ".join(_proj(c) for c in existing_cols)
-        plain_sql = ", ".join(_sql_ident(c) for c in existing_cols)
         tmp = target.with_suffix(".tmp.parquet")
         tmp_esc = _sql_path(tmp)
 
         if existing_rows == 0 or not valid_pks:
             query = f"SELECT {proj_sql} FROM _new_batch"
         else:
-            part_sql = ", ".join(f"CAST({_sql_ident(k)} AS VARCHAR)" for k in valid_pks)
+            anti_pred = " AND ".join(
+                f"CAST(e.{_sql_ident(k)} AS VARCHAR) IS NOT DISTINCT FROM CAST(n.{_sql_ident(k)} AS VARCHAR)"
+                for k in valid_pks
+            )
+            e_proj_sql = ", ".join(
+                f"TRY_CAST(e.{_sql_ident(c)} AS DATE) AS {_sql_ident(c)}" if c in date_set
+                else (f"TRY_CAST(e.{_sql_ident(c)} AS TIMESTAMP) AS {_sql_ident(c)}" if c in ts_set else f"e.{_sql_ident(c)}")
+                for c in existing_cols
+            )
             query = (
-                f"SELECT {plain_sql} FROM ("
-                f"SELECT {proj_sql}, 0 AS _upsert_ord FROM read_parquet('{esc}') "
+                f"SELECT {e_proj_sql} FROM read_parquet('{esc}') e "
+                f"WHERE NOT EXISTS (SELECT 1 FROM _new_batch n WHERE {anti_pred}) "
                 f"UNION ALL "
-                f"SELECT {proj_sql}, 1 AS _upsert_ord FROM _new_batch"
-                f") QUALIFY ROW_NUMBER() OVER (PARTITION BY {part_sql} ORDER BY _upsert_ord DESC) = 1"
+                f"SELECT {proj_sql} FROM _new_batch"
             )
 
         con.execute(f"COPY ({query}) TO '{tmp_esc}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 5000)")
