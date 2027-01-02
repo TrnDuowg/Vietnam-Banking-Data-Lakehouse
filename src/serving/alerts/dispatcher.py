@@ -168,6 +168,8 @@ def drain_outbox(
     provider_message_ids: Dict[int, str] = {}
 
     for row in due_rows:
+        if not (row.get("to_email") or "").strip():
+            continue
         payload = EmailMessagePayload(
             to_email=row["to_email"],
             subject=row["subject"],
@@ -178,7 +180,8 @@ def drain_outbox(
         )
         try:
             msg_id = active_provider.send(payload)
-            store.mark_outbox_sent(row["id"], msg_id, now_utc=ref_utc)
+            completed_utc = ref_utc if now_utc is not None else datetime.now(timezone.utc)
+            store.mark_outbox_sent(row["id"], msg_id, now_utc=completed_utc)
             sent_count += 1
             sent_outbox_ids.append(int(row["id"]))
             provider_message_ids[int(row["id"])] = msg_id
@@ -190,7 +193,8 @@ def drain_outbox(
                 str(row.get("email_hash", ""))[:12],
                 safe_err,
             )
-            store.mark_outbox_failed(row["id"], safe_err, now_utc=ref_utc)
+            failed_utc = ref_utc if now_utc is not None else datetime.now(timezone.utc)
+            store.mark_outbox_failed(row["id"], safe_err, now_utc=failed_utc)
             failed_count += 1
 
     return {
@@ -290,7 +294,7 @@ def run_scheduled_digest(
                 enqueued_count += 1
                 watermark_by_outbox_id[outbox_id] = (sub["id"], digest.get("newest_news_watermark"))
 
-        drain_res = drain_outbox(store, provider, now_utc=ref_utc)
+        drain_res = drain_outbox(store, provider, now_utc=(ref_utc if now_ict is not None else None))
         sent_set = set(drain_res["sent_outbox_ids"])
         for oid, (sub_id, new_wm) in watermark_by_outbox_id.items():
             if oid in sent_set:
@@ -713,7 +717,7 @@ def run_intraday_watcher(
                     if inserted:
                         enqueued_count += 1
 
-        drain_res = drain_outbox(store, provider, now_utc=ref_utc)
+        drain_res = drain_outbox(store, provider, now_utc=(ref_utc if now_ict is not None else None))
         status = "PARTIAL_ERROR" if drain_res["failed_count"] > 0 else "OK"
         duration = round(time.monotonic() - t0, 4)
         store.finish_dispatch_run(
@@ -790,7 +794,13 @@ def send_preview_digest(
         now_utc=ref_utc,
     )
 
-    drain_res = drain_outbox(store, provider, outbox_id=outbox_id, quota_cap=cap, now_utc=ref_utc)
+    drain_res = drain_outbox(
+        store,
+        provider,
+        outbox_id=outbox_id,
+        quota_cap=cap,
+        now_utc=(ref_utc if now_ict is not None else None),
+    )
     if drain_res["quota_deferred"]:
         raise DailyQuotaExceededError("Daily global email quota cap reached.")
     if outbox_id not in drain_res["sent_outbox_ids"]:

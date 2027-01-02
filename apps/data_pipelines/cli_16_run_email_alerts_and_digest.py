@@ -85,7 +85,7 @@ def run_cli(
         ref_utc = now_ict.astimezone(timezone.utc)
         run_id = store.start_dispatch_run("drain_outbox", now_utc=ref_utc)
         try:
-            drain_res = drain_outbox(store, provider, now_utc=ref_utc)
+            drain_res = drain_outbox(store, provider, now_utc=(ref_utc if as_of_date else None))
             duration = round(time.monotonic() - t0, 4)
             status = "PARTIAL_ERROR" if drain_res["failed_count"] > 0 else "OK"
             store.finish_dispatch_run(

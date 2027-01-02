@@ -10,7 +10,7 @@ import urllib.request
 import uuid
 from dataclasses import asdict, dataclass
 from email.message import EmailMessage
-from email.utils import parseaddr
+from email.utils import formatdate, getaddresses, make_msgid, parseaddr
 from pathlib import Path
 from typing import List, Optional, Protocol
 
@@ -106,8 +106,38 @@ class GmailSmtpProvider:
         self.port = int(port)
         self.username = username
         self.password = password
-        self.email_from = email_from or username
+        self.email_from = (email_from or username).strip()
         self.timeout = int(timeout)
+
+        _validate_header_safe(self.email_from, "email_from")
+        if "," in self.email_from or ";" in self.email_from:
+            raise ValueError("Invalid EMAIL_FROM format: multiple addresses are not allowed.")
+        parsed_list = getaddresses([self.email_from])
+        if len(parsed_list) != 1:
+            raise ValueError("Invalid EMAIL_FROM format: expected exactly one sender address.")
+        _, parsed_addr = parseaddr(self.email_from)
+        if not parsed_addr or "@" not in parsed_addr or any(ch.isspace() for ch in parsed_addr):
+            raise ValueError(
+                "Invalid EMAIL_FROM format: expected 'Display Name <user@domain>' or 'user@domain'."
+            )
+        if any(ch.isspace() for ch in self.email_from):
+            lt_idx = self.email_from.find("<")
+            gt_idx = self.email_from.rfind(">")
+            if lt_idx < 0 or gt_idx <= lt_idx or gt_idx != len(self.email_from) - 1:
+                raise ValueError(
+                    "Invalid EMAIL_FROM format: display name must wrap email address in '<...>'."
+                )
+        local_part, _, domain_part = parsed_addr.partition("@")
+        domain_clean = domain_part.strip().lower()
+        if (
+            not local_part.strip()
+            or "." not in domain_clean
+            or domain_clean.startswith(".")
+            or domain_clean.endswith(".")
+            or ".." in domain_clean
+        ):
+            raise ValueError("Invalid EMAIL_FROM format: sender local-part or domain is invalid.")
+        self._sender_domain = domain_clean
 
     def send(self, payload: EmailMessagePayload) -> str:
         _validate_header_safe(payload.to_email, "to_email")
@@ -119,7 +149,8 @@ class GmailSmtpProvider:
         msg["From"] = self.email_from
         msg["To"] = payload.to_email
         msg["Subject"] = payload.subject
-        msg_id = f"<da2-{uuid.uuid4().hex}@vietbanking-lakehouse.local>"
+        msg["Date"] = formatdate(localtime=False)
+        msg_id = make_msgid(idstring=f"da2-{uuid.uuid4().hex[:12]}", domain=self._sender_domain)
         msg["Message-ID"] = msg_id
         if payload.unsubscribe_url:
             msg["List-Unsubscribe"] = f"<{payload.unsubscribe_url}>"

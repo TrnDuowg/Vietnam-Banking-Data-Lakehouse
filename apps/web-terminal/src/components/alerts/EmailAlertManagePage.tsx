@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import {
   ALL_BANK_SYMBOLS,
+  AlertApiError,
   confirmEmailAlert,
   fetchManageEmailAlert,
   patchManageEmailAlert,
@@ -29,10 +30,39 @@ interface EmailAlertManagePageProps {
   action: AlertRouteAction
   token: string | null
   onReturnToDashboard: () => void
-  onOpenSubscribe: () => void
+  onOpenSubscribe: (tab?: 'subscribe' | 'manage') => void
 }
 
 const MAX_SYMBOLS = 10
+const MANAGE_TOKEN_STORAGE_KEY = 'da2_alerts_manage_token'
+
+function readStoredManageToken(): string | null {
+  try {
+    return window.sessionStorage.getItem(MANAGE_TOKEN_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeStoredManageToken(tok: string): void {
+  try {
+    window.sessionStorage.setItem(MANAGE_TOKEN_STORAGE_KEY, tok)
+  } catch {
+    // Ignore restricted storage environments
+  }
+}
+
+function clearStoredManageToken(): void {
+  try {
+    window.sessionStorage.removeItem(MANAGE_TOKEN_STORAGE_KEY)
+  } catch {
+    // Ignore restricted storage environments
+  }
+}
+
+function isAuthTokenError(err: unknown): boolean {
+  return err instanceof AlertApiError && (err.status === 400 || err.status === 401 || err.status === 410)
+}
 
 export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
   action,
@@ -41,14 +71,19 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
   onOpenSubscribe,
 }) => {
   const [viewMode, setViewMode] = useState<AlertRouteAction>(action)
-  const [activeManageToken, setActiveManageToken] = useState<string | null>(
-    action === 'manage' ? token : null
-  )
+  const [activeManageToken, setActiveManageToken] = useState<string | null>(() => {
+    if (action === 'manage') {
+      return token || readStoredManageToken()
+    }
+    return null
+  })
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [confirmData, setConfirmData] = useState<AlertConfirmResponse | null>(null)
   const [manageData, setManageData] = useState<AlertManageResponse | null>(null)
   const [unsubMsg, setUnsubMsg] = useState<string | null>(null)
+  const [confirmUnsubOpen, setConfirmUnsubOpen] = useState(false)
+  const [eraseEmailOnUnsub, setEraseEmailOnUnsub] = useState(true)
 
   const [symbols, setSymbols] = useState<string[]>([])
   const [frequency, setFrequency] = useState<AlertFrequency>('DAILY')
@@ -68,28 +103,35 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
   const [previewNotice, setPreviewNotice] = useState<string | null>(null)
   const [previewRemaining, setPreviewRemaining] = useState<number>(3)
 
-  // Guard single-use confirm/unsubscribe URL effects so state transitions never replay tokens
+  // Guard single-use confirm/unsubscribe URL effects so React StrictMode & transitions never replay tokens or stall
   const executedUrlActionRef = useRef<string | null>(null)
   const unsubCompletedRef = useRef<boolean>(false)
+  const isMountedRef = useRef<boolean>(true)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     setViewMode(action)
     if (action === 'manage') {
-      setActiveManageToken(token)
+      setActiveManageToken(token || readStoredManageToken())
     }
     if (action !== 'unsubscribe') {
       unsubCompletedRef.current = false
     }
   }, [action, token])
 
-  // Effect 1: Single-use URL confirm
+  // Effect 1: Single-use URL confirm (StrictMode-safe via isMountedRef)
   useEffect(() => {
     if (viewMode !== 'confirm') return
     const key = `confirm:${token ?? ''}`
     if (executedUrlActionRef.current === key) return
     executedUrlActionRef.current = key
 
-    let cancelled = false
     const runConfirm = async () => {
       setLoading(true)
       setErrorMsg(null)
@@ -100,22 +142,20 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
       }
       try {
         const res = await confirmEmailAlert(token)
-        if (cancelled) return
+        if (!isMountedRef.current) return
         setConfirmData(res)
+        writeStoredManageToken(res.manage_token)
         setActiveManageToken(res.manage_token)
         setPreviewRemaining(3)
       } catch (err) {
-        if (!cancelled) {
+        if (isMountedRef.current) {
           setErrorMsg(err instanceof Error ? err.message : 'Không thể xác thực liên kết lúc này.')
         }
       } finally {
-        if (!cancelled) setLoading(false)
+        if (isMountedRef.current) setLoading(false)
       }
     }
     void runConfirm()
-    return () => {
-      cancelled = true
-    }
   }, [viewMode, token])
 
   // Effect 2: Load manage configuration using activeManageToken via X-Alert-Token header
@@ -127,13 +167,14 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
       setErrorMsg(null)
       setSaveNotice(null)
       if (!activeManageToken) {
-        setErrorMsg('Thiếu mã xác thực quản lý. Vui lòng mở trực tiếp liên kết từ email của bạn.')
+        setErrorMsg('Thiếu mã xác thực quản lý. Vui lòng mở liên kết từ email hoặc yêu cầu gửi lại liên kết mới.')
         setLoading(false)
         return
       }
       try {
         const res = await fetchManageEmailAlert(activeManageToken)
         if (cancelled) return
+        writeStoredManageToken(activeManageToken)
         setManageData(res)
         setSymbols(res.symbols)
         setFrequency(res.frequency)
@@ -144,6 +185,9 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
         setPreviewRemaining(res.preview_remaining_today)
       } catch (err) {
         if (!cancelled) {
+          if (isAuthTokenError(err)) {
+            clearStoredManageToken()
+          }
           setErrorMsg(err instanceof Error ? err.message : 'Không thể tải cấu hình bản tin lúc này.')
         }
       } finally {
@@ -156,7 +200,7 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
     }
   }, [viewMode, activeManageToken])
 
-  // Effect 3: Direct URL /alerts/unsubscribe (skipped when already completed from Manage button)
+  // Effect 3: Direct URL /alerts/unsubscribe (StrictMode-safe via isMountedRef)
   useEffect(() => {
     if (viewMode !== 'unsubscribe') return
     if (unsubCompletedRef.current) {
@@ -167,7 +211,6 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
     if (executedUrlActionRef.current === key) return
     executedUrlActionRef.current = key
 
-    let cancelled = false
     const runUnsub = async () => {
       setLoading(true)
       setErrorMsg(null)
@@ -178,21 +221,19 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
       }
       try {
         const res = await unsubscribeEmailAlert(token)
-        if (cancelled) return
+        if (!isMountedRef.current) return
+        clearStoredManageToken()
         unsubCompletedRef.current = true
         setUnsubMsg(res.message)
       } catch (err) {
-        if (!cancelled) {
+        if (isMountedRef.current) {
           setErrorMsg(err instanceof Error ? err.message : 'Không thể hủy đăng ký lúc này.')
         }
       } finally {
-        if (!cancelled) setLoading(false)
+        if (isMountedRef.current) setLoading(false)
       }
     }
     void runUnsub()
-    return () => {
-      cancelled = true
-    }
   }, [viewMode, token])
 
   const handlePreviewSend = async () => {
@@ -215,6 +256,9 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
         }
       }
     } catch (err) {
+      if (isAuthTokenError(err)) {
+        clearStoredManageToken()
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Không thể gửi bản tin xem trước.')
     } finally {
       setPreviewSending(false)
@@ -266,6 +310,9 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
       setPreviewRemaining(res.preview_remaining_today)
       setSaveNotice('Đã lưu cấu hình bản tin và cảnh báo thành công.')
     } catch (err) {
+      if (isAuthTokenError(err)) {
+        clearStoredManageToken()
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Không thể lưu thay đổi.')
     } finally {
       setSaving(false)
@@ -277,15 +324,36 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
     setSaving(true)
     setErrorMsg(null)
     try {
-      const res = await unsubscribeEmailAlert(activeManageToken)
+      const res = await unsubscribeEmailAlert(activeManageToken, {
+        erase_email: eraseEmailOnUnsub,
+      })
+      clearStoredManageToken()
       unsubCompletedRef.current = true
+      setConfirmUnsubOpen(false)
       setUnsubMsg(res.message)
       setViewMode('unsubscribe')
     } catch (err) {
+      if (isAuthTokenError(err)) {
+        clearStoredManageToken()
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Không thể hủy đăng ký.')
     } finally {
       setSaving(false)
     }
+  }
+
+  const handleReturnDashboard = () => {
+    clearStoredManageToken()
+    onReturnToDashboard()
+  }
+
+  const handleOpenManageFromConfirm = () => {
+    try {
+      window.history.replaceState(null, '', '/alerts/manage')
+    } catch {
+      // Safe fallback in non-browser environments
+    }
+    setViewMode('manage')
   }
 
   const toggleSymbol = (sym: string) => {
@@ -305,7 +373,7 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={onReturnToDashboard}
+          onClick={handleReturnDashboard}
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -340,14 +408,14 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={onOpenSubscribe}
+                  onClick={() => onOpenSubscribe(viewMode === 'manage' ? 'manage' : 'subscribe')}
                   className="px-3 py-1.5 rounded-[8px] bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-semibold cursor-pointer"
                 >
-                  Đăng ký lại để nhận liên kết mới
+                  {viewMode === 'manage' ? 'Gửi lại liên kết quản lý mới' : 'Đăng ký lại để nhận liên kết mới'}
                 </button>
                 <button
                   type="button"
-                  onClick={onReturnToDashboard}
+                  onClick={handleReturnDashboard}
                   className="px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] cursor-pointer"
                 >
                   Quay lại bảng điều khiển
@@ -396,7 +464,7 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setViewMode('manage')}
+                  onClick={handleOpenManageFromConfirm}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-semibold cursor-pointer"
                 >
                   <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -418,14 +486,14 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={onOpenSubscribe}
+                  onClick={() => onOpenSubscribe('subscribe')}
                   className="px-3 py-1.5 rounded-[8px] bg-[var(--accent-tangerine)] text-white dark:text-[#090d11] font-semibold cursor-pointer"
                 >
                   Đăng ký lại
                 </button>
                 <button
                   type="button"
-                  onClick={onReturnToDashboard}
+                  onClick={handleReturnDashboard}
                   className="px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] cursor-pointer"
                 >
                   Quay lại bảng điều khiển
@@ -619,13 +687,53 @@ export const EmailAlertManagePage: React.FC<EmailAlertManagePageProps> = ({
                 <button
                   type="button"
                   disabled={saving}
-                  onClick={handleUnsubscribeFromManage}
+                  onClick={() => setConfirmUnsubOpen(true)}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-rose-600 dark:text-[var(--bear-coral)] border border-rose-500/35 hover:bg-rose-500/10 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Hủy đăng ký nhận tin</span>
                 </button>
               </div>
+
+              {confirmUnsubOpen && (
+                <div className="p-3 rounded-[8px] bg-rose-500/10 border border-rose-500/35 space-y-2.5">
+                  <p className="font-bold text-rose-600 dark:text-[var(--bear-coral)]">
+                    Xác nhận dừng nhận bản tin &amp; cảnh báo Email
+                  </p>
+                  <label className="flex items-start gap-2 cursor-pointer text-[var(--text-primary)]">
+                    <input
+                      type="checkbox"
+                      checked={eraseEmailOnUnsub}
+                      onChange={(e) => setEraseEmailOnUnsub(e.target.checked)}
+                      className="mt-0.5 accent-rose-600"
+                    />
+                    <span>
+                      <span className="font-semibold block">Xóa hẳn địa chỉ email khỏi hệ thống</span>
+                      <span className="text-[11px] text-[var(--text-secondary)]">
+                        Xóa toàn bộ địa chỉ email mã hóa, danh sách mã theo dõi và ngưỡng cảnh báo của bạn.
+                      </span>
+                    </span>
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={handleUnsubscribeFromManage}
+                      className="px-3 py-1.5 rounded-[8px] bg-rose-600 text-white font-semibold hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+                    >
+                      {saving ? 'Đang xử lý...' : 'Xác nhận hủy đăng ký'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setConfirmUnsubOpen(false)}
+                      className="px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] cursor-pointer"
+                    >
+                      Giữ lại đăng ký
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {manageData.delivery_history.length > 0 && (
                 <div className="space-y-1.5 pt-2 border-t border-[var(--border-hairline)]">

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -11,7 +12,19 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
 from config.paths import ALERTS_SQLITE_PATH
-from src.serving.alerts.tokens import hash_email, normalize_email
+from src.serving.alerts.tokens import (
+    canonical_mailbox_hash,
+    decrypt_email,
+    encrypt_email,
+    has_dedicated_pii_key,
+    hash_email,
+    is_encrypted_email,
+    is_erased_email,
+    is_hmac_derived_encrypted_email,
+    normalize_email,
+)
+
+logger = logging.getLogger(__name__)
 
 RETRY_BACKOFF_SECONDS: Tuple[int, ...] = (60, 300, 900)
 
@@ -100,7 +113,7 @@ CREATE TABLE IF NOT EXISTS rate_limit_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_subs_status_freq ON subscriptions(status, frequency);
-CREATE INDEX IF NOT EXISTS idx_subs_email_hash ON subscriptions(email_hash);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subs_email_hash_unique ON subscriptions(email_hash);
 CREATE INDEX IF NOT EXISTS idx_outbox_pending ON delivery_outbox(status, next_attempt_at);
 CREATE INDEX IF NOT EXISTS idx_outbox_sub_type ON delivery_outbox(subscription_id, job_type, created_at);
 CREATE INDEX IF NOT EXISTS idx_runs_type_finished ON dispatch_runs(job_type, finished_at DESC);
@@ -159,6 +172,7 @@ class AlertsStore:
             con.execute("PRAGMA busy_timeout = 15000;")
             con.execute("PRAGMA foreign_keys = ON;")
             con.execute("PRAGMA synchronous = NORMAL;")
+            con.execute("PRAGMA secure_delete = ON;")
             if immediate:
                 con.execute("BEGIN IMMEDIATE;")
             yield con
@@ -171,14 +185,60 @@ class AlertsStore:
             con.close()
 
     def init_db(self) -> None:
-        """Idempotently enable WAL mode and create all 6 OLTP tables and indexes."""
+        """Idempotently enable WAL mode, create tables/indexes, encrypt legacy PII, and scrub historical SENT/DLQ tokens."""
         with self._connect() as con:
             con.execute("PRAGMA journal_mode = WAL;")
             con.executescript(SCHEMA_DDL)
-            # Ensure locked_until exists for databases upgraded in-place
             cols = {r[1] for r in con.execute("PRAGMA table_info(delivery_outbox)").fetchall()}
             if "locked_until" not in cols:
                 con.execute("ALTER TABLE delivery_outbox ADD COLUMN locked_until TEXT;")
+            con.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_subs_email_hash_unique ON subscriptions(email_hash);"
+            )
+            con.execute("DROP INDEX IF EXISTS idx_subs_email_hash;")
+
+        migrated = False
+        dedicated_key_active = has_dedicated_pii_key()
+        with self._connect(immediate=True) as con:
+            sub_rows = con.execute(
+                "SELECT id, email, email_hash FROM subscriptions WHERE email NOT LIKE 'erased:%'"
+            ).fetchall()
+            for row in sub_rows:
+                raw_email = str(row["email"] or "")
+                if not raw_email or is_erased_email(raw_email):
+                    continue
+                if not is_encrypted_email(raw_email):
+                    norm_email = normalize_email(raw_email)
+                    con.execute(
+                        "UPDATE subscriptions SET email = ?, email_hash = ? WHERE id = ?",
+                        (encrypt_email(norm_email), hash_email(norm_email), row["id"]),
+                    )
+                    migrated = True
+                elif dedicated_key_active and is_hmac_derived_encrypted_email(raw_email):
+                    try:
+                        plain = decrypt_email(raw_email)
+                        con.execute(
+                            "UPDATE subscriptions SET email = ? WHERE id = ?",
+                            (encrypt_email(plain), row["id"]),
+                        )
+                        migrated = True
+                    except Exception:
+                        logger.warning("Skipped PII key re-wrap for subscription %s", row["id"])
+
+            scrub_cur = con.execute(
+                """
+                UPDATE delivery_outbox
+                SET html_body = '', text_body = '', unsubscribe_url = NULL
+                WHERE status IN ('SENT', 'DEAD_LETTER')
+                  AND (html_body != '' OR text_body != '' OR unsubscribe_url IS NOT NULL)
+                """
+            )
+            if scrub_cur.rowcount and scrub_cur.rowcount > 0:
+                migrated = True
+
+        if migrated:
+            with self._connect() as con:
+                con.execute("PRAGMA wal_checkpoint(TRUNCATE);")
 
     def _hydrate_subscription_row(
         self, con: sqlite3.Connection, row: sqlite3.Row
@@ -208,7 +268,7 @@ class AlertsStore:
 
         return {
             "id": sub_id,
-            "email": row["email"],
+            "email": decrypt_email(row["email"]),
             "email_hash": row["email_hash"],
             "status": row["status"],
             "frequency": row["frequency"],
@@ -230,9 +290,9 @@ class AlertsStore:
             return self._hydrate_subscription_row(con, row) if row is not None else None
 
     def get_subscription_by_email(self, email: str) -> Optional[Dict[str, Any]]:
-        norm = normalize_email(email)
+        e_hash = hash_email(email)
         with self._connect() as con:
-            row = con.execute("SELECT * FROM subscriptions WHERE email = ?", (norm,)).fetchone()
+            row = con.execute("SELECT * FROM subscriptions WHERE email_hash = ?", (e_hash,)).fetchone()
             return self._hydrate_subscription_row(con, row) if row is not None else None
 
     def upsert_pending_subscription(
@@ -255,7 +315,7 @@ class AlertsStore:
             merged_rules.update(rules)
 
         with self._connect(immediate=True) as con:
-            existing = con.execute("SELECT * FROM subscriptions WHERE email = ?", (norm_email,)).fetchone()
+            existing = con.execute("SELECT * FROM subscriptions WHERE email_hash = ?", (e_hash,)).fetchone()
             if existing is not None:
                 if existing["status"] in ("ACTIVE", "PAUSED"):
                     return self._hydrate_subscription_row(con, existing)
@@ -264,7 +324,8 @@ class AlertsStore:
                 con.execute(
                     """
                     UPDATE subscriptions
-                    SET status = 'PENDING',
+                    SET email = ?,
+                        status = 'PENDING',
                         frequency = ?,
                         intraday_enabled = ?,
                         token_version = ?,
@@ -272,7 +333,7 @@ class AlertsStore:
                         unsubscribed_at = NULL
                     WHERE id = ?
                     """,
-                    (frequency, int(bool(intraday_enabled)), new_ver, now_str, sub_id),
+                    (encrypt_email(norm_email), frequency, int(bool(intraday_enabled)), new_ver, now_str, sub_id),
                 )
             else:
                 sub_id = uuid.uuid4().hex
@@ -283,7 +344,15 @@ class AlertsStore:
                         token_version, created_at, updated_at
                     ) VALUES (?, ?, ?, 'PENDING', ?, ?, 1, ?, ?)
                     """,
-                    (sub_id, norm_email, e_hash, frequency, int(bool(intraday_enabled)), now_str, now_str),
+                    (
+                        sub_id,
+                        encrypt_email(norm_email),
+                        e_hash,
+                        frequency,
+                        int(bool(intraday_enabled)),
+                        now_str,
+                        now_str,
+                    ),
                 )
 
             con.execute("DELETE FROM subscription_symbols WHERE subscription_id = ?", (sub_id,))
@@ -449,15 +518,68 @@ class AlertsStore:
             return self._hydrate_subscription_row(con, row) if row is not None else None
 
     def unsubscribe_subscription(
-        self, subscription_id: str, *, now_utc: Optional[datetime] = None
+        self,
+        subscription_id: str,
+        *,
+        erase_email: bool = False,
+        now_utc: Optional[datetime] = None,
     ) -> Optional[Dict[str, Any]]:
-        """Idempotently unsubscribe and revoke prior manage tokens via token_version increment."""
+        """Idempotently unsubscribe, revoke prior tokens, cancel queued outbox items, and optionally erase PII."""
         now_str = _utc_iso(now_utc)
+        did_erase = False
         with self._connect(immediate=True) as con:
             existing = con.execute("SELECT * FROM subscriptions WHERE id = ?", (subscription_id,)).fetchone()
             if existing is None:
                 return None
-            if existing["status"] != "UNSUBSCRIBED":
+
+            already_erased = is_erased_email(existing["email"])
+            if erase_email and not already_erased:
+                mbox_hash: Optional[str] = None
+                try:
+                    plain_email = decrypt_email(existing["email"])
+                    if plain_email:
+                        mbox_hash = canonical_mailbox_hash(plain_email)
+                except Exception:
+                    mbox_hash = None
+
+                tombstone = f"erased:{subscription_id}"
+                con.execute(
+                    """
+                    UPDATE subscriptions
+                    SET email = ?,
+                        email_hash = ?,
+                        status = 'UNSUBSCRIBED',
+                        unsubscribed_at = COALESCE(unsubscribed_at, ?),
+                        updated_at = ?,
+                        token_version = token_version + 1
+                    WHERE id = ?
+                    """,
+                    (tombstone, tombstone, now_str, now_str, subscription_id),
+                )
+                con.execute("DELETE FROM subscription_symbols WHERE subscription_id = ?", (subscription_id,))
+                con.execute("DELETE FROM alert_rules WHERE subscription_id = ?", (subscription_id,))
+                con.execute(
+                    "DELETE FROM delivery_outbox WHERE subscription_id = ? AND status IN ('PENDING', 'FAILED', 'SENDING')",
+                    (subscription_id,),
+                )
+                con.execute(
+                    """
+                    UPDATE delivery_outbox
+                    SET subject = '[ERASED]',
+                        symbol = NULL,
+                        last_error = NULL,
+                        html_body = '',
+                        text_body = '',
+                        unsubscribe_url = NULL
+                    WHERE subscription_id = ?
+                    """,
+                    (subscription_id,),
+                )
+                con.execute("DELETE FROM rate_limit_events WHERE bucket_key = ?", (f"preview:{subscription_id}",))
+                if mbox_hash:
+                    con.execute("DELETE FROM rate_limit_events WHERE bucket_key = ?", (f"confirm_box:{mbox_hash}",))
+                did_erase = True
+            elif existing["status"] != "UNSUBSCRIBED":
                 con.execute(
                     """
                     UPDATE subscriptions
@@ -469,8 +591,17 @@ class AlertsStore:
                     """,
                     (now_str, now_str, subscription_id),
                 )
+                con.execute(
+                    "DELETE FROM delivery_outbox WHERE subscription_id = ? AND status IN ('PENDING', 'FAILED')",
+                    (subscription_id,),
+                )
             row = con.execute("SELECT * FROM subscriptions WHERE id = ?", (subscription_id,)).fetchone()
-            return self._hydrate_subscription_row(con, row) if row is not None else None
+            hydrated = self._hydrate_subscription_row(con, row) if row is not None else None
+
+        if did_erase:
+            with self._connect() as con:
+                con.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+        return hydrated
 
     def update_digest_watermark(
         self,
@@ -511,7 +642,13 @@ class AlertsStore:
 
         with self._connect() as con:
             rows = con.execute(sql, params).fetchall()
-            return [self._hydrate_subscription_row(con, row) for row in rows]
+            hydrated_subs: List[Dict[str, Any]] = []
+            for row in rows:
+                try:
+                    hydrated_subs.append(self._hydrate_subscription_row(con, row))
+                except Exception:
+                    logger.warning("Skipping subscription %s due to PII decryption error.", row["id"])
+            return hydrated_subs
 
     def enqueue_email(
         self,
@@ -591,6 +728,9 @@ class AlertsStore:
                     FROM delivery_outbox o
                     JOIN subscriptions s ON s.id = o.subscription_id
                     WHERE o.id = ?
+                      AND s.status != 'UNSUBSCRIBED'
+                      AND s.email NOT LIKE 'erased:%'
+                      AND (o.job_type = 'confirm' OR s.status = 'ACTIVE')
                       AND (
                         (o.status IN ('PENDING', 'FAILED') AND o.next_attempt_at <= ?)
                         OR (o.status = 'SENDING' AND (o.locked_until IS NULL OR o.locked_until <= ?))
@@ -605,10 +745,13 @@ class AlertsStore:
                     SELECT o.*, s.email AS to_email, s.email_hash AS email_hash
                     FROM delivery_outbox o
                     JOIN subscriptions s ON s.id = o.subscription_id
-                    WHERE (
+                    WHERE s.status != 'UNSUBSCRIBED'
+                      AND s.email NOT LIKE 'erased:%'
+                      AND (o.job_type = 'confirm' OR s.status = 'ACTIVE')
+                      AND (
                         (o.status IN ('PENDING', 'FAILED') AND o.next_attempt_at <= ?)
                         OR (o.status = 'SENDING' AND (o.locked_until IS NULL OR o.locked_until <= ?))
-                    )
+                      )
                     ORDER BY o.id ASC
                     LIMIT ?
                     """,
@@ -618,7 +761,24 @@ class AlertsStore:
             if not rows:
                 return []
 
-            claimed_ids = [int(r["id"]) for r in rows]
+            hydrated: List[Dict[str, Any]] = []
+            claimed_ids: List[int] = []
+            for r in rows:
+                item = dict(r)
+                try:
+                    plain_to = decrypt_email(item.get("to_email"))
+                except Exception:
+                    logger.warning("Skipping outbox row %s due to PII decryption error.", item["id"])
+                    continue
+                if not plain_to:
+                    continue
+                item["to_email"] = plain_to
+                hydrated.append(item)
+                claimed_ids.append(int(item["id"]))
+
+            if not claimed_ids:
+                return []
+
             placeholders = ",".join("?" for _ in claimed_ids)
             con.execute(
                 f"""
@@ -628,7 +788,7 @@ class AlertsStore:
                 """,
                 [lease_until, *claimed_ids],
             )
-            return [dict(r) for r in rows]
+            return hydrated
 
     def mark_outbox_sent(
         self,
@@ -645,6 +805,9 @@ class AlertsStore:
                 SET status = 'SENT',
                     attempts = attempts + 1,
                     provider_message_id = ?,
+                    html_body = '',
+                    text_body = '',
+                    unsubscribe_url = NULL,
                     locked_until = NULL,
                     last_error = NULL,
                     sent_at = ?
@@ -664,33 +827,61 @@ class AlertsStore:
         now_dt = _utc_now(now_utc)
         with self._connect(immediate=True) as con:
             row = con.execute(
-                "SELECT attempts, max_attempts FROM delivery_outbox WHERE id = ?",
+                """
+                SELECT o.attempts, o.max_attempts, s.status AS sub_status, s.email AS sub_email
+                FROM delivery_outbox o
+                JOIN subscriptions s ON s.id = o.subscription_id
+                WHERE o.id = ?
+                """,
                 (int(outbox_id),),
             ).fetchone()
             if row is None:
                 raise KeyError(f"Outbox row {outbox_id} not found")
+            if row["sub_status"] == "UNSUBSCRIBED" or is_erased_email(row["sub_email"]):
+                con.execute("DELETE FROM delivery_outbox WHERE id = ?", (int(outbox_id),))
+                return {
+                    "id": int(outbox_id),
+                    "status": "CANCELLED",
+                    "attempts": int(row["attempts"]),
+                    "next_attempt_at": now_dt.isoformat(),
+                }
+
             new_attempts = int(row["attempts"]) + 1
             max_attempts = int(row["max_attempts"])
             if new_attempts >= max_attempts:
                 new_status = "DEAD_LETTER"
                 next_at = now_dt.isoformat()
+                con.execute(
+                    """
+                    UPDATE delivery_outbox
+                    SET status = ?,
+                        attempts = ?,
+                        next_attempt_at = ?,
+                        html_body = '',
+                        text_body = '',
+                        unsubscribe_url = NULL,
+                        locked_until = NULL,
+                        last_error = ?
+                    WHERE id = ?
+                    """,
+                    (new_status, new_attempts, next_at, str(error_message)[:500], int(outbox_id)),
+                )
             else:
                 new_status = "FAILED"
                 backoff_idx = min(new_attempts - 1, len(RETRY_BACKOFF_SECONDS) - 1)
                 next_at = (now_dt + timedelta(seconds=RETRY_BACKOFF_SECONDS[backoff_idx])).isoformat()
-
-            con.execute(
-                """
-                UPDATE delivery_outbox
-                SET status = ?,
-                    attempts = ?,
-                    next_attempt_at = ?,
-                    locked_until = NULL,
-                    last_error = ?
-                WHERE id = ?
-                """,
-                (new_status, new_attempts, next_at, str(error_message)[:500], int(outbox_id)),
-            )
+                con.execute(
+                    """
+                    UPDATE delivery_outbox
+                    SET status = ?,
+                        attempts = ?,
+                        next_attempt_at = ?,
+                        locked_until = NULL,
+                        last_error = ?
+                    WHERE id = ?
+                    """,
+                    (new_status, new_attempts, next_at, str(error_message)[:500], int(outbox_id)),
+                )
             return {
                 "id": int(outbox_id),
                 "status": new_status,
@@ -855,17 +1046,16 @@ class AlertsStore:
             return True, current + 1
 
     def prune_stale_records(self, *, now_utc: Optional[datetime] = None) -> None:
-        """Prune old rate_limit_events (> 7d) and strip large HTML bodies from old SENT outbox rows (> 30d)."""
+        """Prune old rate_limit_events (> 7d) and scrub bodies/tokens from terminal SENT/DEAD_LETTER outbox rows."""
         now_dt = _utc_now(now_utc)
         rl_cutoff = (now_dt - timedelta(days=7)).isoformat()
-        body_cutoff = (now_dt - timedelta(days=30)).isoformat()
         with self._connect(immediate=True) as con:
             con.execute("DELETE FROM rate_limit_events WHERE created_at < ?", (rl_cutoff,))
             con.execute(
                 """
                 UPDATE delivery_outbox
-                SET html_body = '', text_body = ''
-                WHERE status = 'SENT' AND sent_at < ? AND (html_body != '' OR text_body != '')
-                """,
-                (body_cutoff,),
+                SET html_body = '', text_body = '', unsubscribe_url = NULL
+                WHERE status IN ('SENT', 'DEAD_LETTER')
+                  AND (html_body != '' OR text_body != '' OR unsubscribe_url IS NOT NULL)
+                """
             )

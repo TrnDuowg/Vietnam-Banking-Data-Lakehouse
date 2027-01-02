@@ -143,9 +143,11 @@ export function App() {
   })
   const [isEmailAlertsOpen, setIsEmailAlertsOpen] = useState(false)
   const [emailAlertInitialSymbols, setEmailAlertInitialSymbols] = useState<string[] | undefined>(undefined)
+  const [emailAlertInitialTab, setEmailAlertInitialTab] = useState<'subscribe' | 'manage'>('subscribe')
 
-  const handleOpenEmailAlerts = useCallback((symbols?: string[]) => {
+  const handleOpenEmailAlerts = useCallback((symbols?: string[], tab: 'subscribe' | 'manage' = 'subscribe') => {
     setEmailAlertInitialSymbols(symbols)
+    setEmailAlertInitialTab(tab)
     setIsEmailAlertsOpen(true)
   }, [])
 
@@ -443,6 +445,7 @@ export function App() {
           <EmailAlertSubscribeModal
             isOpen={isEmailAlertsOpen}
             initialSymbols={emailAlertInitialSymbols}
+            initialTab={emailAlertInitialTab}
             onClose={() => setIsEmailAlertsOpen(false)}
           />
 
@@ -458,7 +461,7 @@ export function App() {
                           action={alertRoute.action}
                           token={alertRoute.token}
                           onReturnToDashboard={() => handleTabChange('overview')}
-                          onOpenSubscribe={() => handleOpenEmailAlerts()}
+                          onOpenSubscribe={(tab = 'subscribe') => handleOpenEmailAlerts(undefined, tab)}
                         />
                       </CockpitErrorBoundary>
                     ) : null}

@@ -370,3 +370,97 @@ def test_paused_protection_alias_rate_limit_non_ascii_token_and_isolated_confirm
     )
     assert r_block.status_code == 429
     assert r_block.json()["code"] == "RATE_LIMITED"
+
+
+def test_manage_link_endpoint_anti_enumeration_public_allowlist_and_rate_limit(alerts_client, monkeypatch):
+    """POST /api/v1/alerts/manage-link works under REQUIRE_API_KEY, hides non-active emails, and sends real manage link."""
+    client, store, provider = alerts_client
+    import src.serving.api as api_mod
+
+    monkeypatch.setattr(api_mod, "REQUIRE_API_KEY", True)
+
+    # 1. Invalid email -> 422 RFC 7807
+    r_bad = client.post("/api/v1/alerts/manage-link", json={"email": "not-an-email"})
+    assert r_bad.status_code == 422
+    assert r_bad.json()["code"] == "INVALID_EMAIL"
+
+    # 2. Unknown email -> uniform 202, 0 emails sent
+    r_unknown = client.post("/api/v1/alerts/manage-link", json={"email": "nobody@example.com"})
+    assert r_unknown.status_code == 202
+    assert r_unknown.json()["status"] == "manage_link_sent"
+    assert len(provider.sent_messages) == 0
+
+    # 3. PENDING subscription -> uniform 202, 0 emails sent
+    pending_sub = store.upsert_pending_subscription(email="pending.only@example.com", symbols=["VCB"], frequency="DAILY")
+    r_pending = client.post("/api/v1/alerts/manage-link", json={"email": "pending.only@example.com"})
+    assert r_pending.status_code == 202
+    assert r_pending.json()["message"] == r_unknown.json()["message"]
+    assert len(provider.sent_messages) == 0
+    assert store.get_subscription_by_id(pending_sub["id"])["status"] == "PENDING"
+
+    # 4. ACTIVE subscription -> uniform 202 + 1 real manage link email that unlocks GET /manage
+    active_sub = store.confirm_subscription(pending_sub["id"])
+    assert active_sub is not None
+    r_active = client.post("/api/v1/alerts/manage-link", json={"email": "pending.only@example.com"})
+    assert r_active.status_code == 202
+    assert r_active.json()["message"] == r_unknown.json()["message"]
+    assert len(provider.sent_messages) == 1
+
+    manage_tok = _extract_token_from_text(provider.sent_messages[0].text_body, "/alerts/manage")
+    r_manage = client.get("/api/v1/alerts/manage", headers={"X-Alert-Token": manage_tok})
+    assert r_manage.status_code == 200
+    assert r_manage.json()["symbols"] == ["VCB"]
+    assert "no-store" in r_manage.headers.get("cache-control", "").lower()
+    assert "x-alert-token" in r_manage.headers.get("vary", "").lower()
+
+    # 5. Rate-limit cap (3/24h per mailbox): already used 2 slots (pending + active); 3rd ok, 4th 429 RATE_LIMITED
+    r_third = client.post("/api/v1/alerts/manage-link", json={"email": "pending.only@example.com"})
+    assert r_third.status_code == 202
+    from src.serving.routers.dependencies import limiter
+
+    limiter._storage.reset()
+    r_fourth = client.post("/api/v1/alerts/manage-link", json={"email": "pending.only@example.com"})
+    assert r_fourth.status_code == 429
+    assert r_fourth.json()["code"] == "RATE_LIMITED"
+
+
+def test_unsubscribe_with_erase_email_removes_pii_and_allows_fresh_resubscribe(alerts_client):
+    """POST /api/v1/alerts/unsubscribe with erase_email=true erases PII ciphertext/hash and revokes tokens."""
+    import sqlite3
+
+    client, store, provider = alerts_client
+
+    sub = store.upsert_pending_subscription(email="erase.me@example.com", symbols=["VCB", "TCB"], frequency="DAILY")
+    active = store.confirm_subscription(sub["id"])
+    assert active is not None
+    manage_tok = create_signed_token(active["id"], TokenPurpose.MANAGE, active["token_version"])
+
+    r_erase = client.post(
+        "/api/v1/alerts/unsubscribe",
+        json={"token": manage_tok, "erase_email": True},
+    )
+    assert r_erase.status_code == 200
+    assert r_erase.json()["status"] == "UNSUBSCRIBED"
+    assert "xóa" in r_erase.json()["message"].lower()
+
+    # Old token is immediately revoked
+    r_after = client.get("/api/v1/alerts/manage", headers={"X-Alert-Token": manage_tok})
+    assert r_after.status_code == 401
+
+    # PII is gone on disk
+    with sqlite3.connect(store.db_path) as con:
+        raw_email, raw_hash = con.execute(
+            "SELECT email, email_hash FROM subscriptions WHERE id = ?", (active["id"],)
+        ).fetchone()
+    assert raw_email == f"erased:{active['id']}"
+    assert raw_hash == f"erased:{active['id']}"
+
+    # Fresh resubscribe creates a brand-new subscription cleanly
+    r_resub = client.post(
+        "/api/v1/alerts/subscriptions",
+        json={"email": "erase.me@example.com", "symbols": ["BID"], "frequency": "WEEKLY"},
+    )
+    assert r_resub.status_code == 202
+    assert len(provider.sent_messages) == 1
+    fresh = store.get_subscription_by_email("erase.me@example.com")
+    assert fresh is not None and fresh["id"] != active["id"] and fresh["status"] == "PENDING"

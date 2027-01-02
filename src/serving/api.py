@@ -314,6 +314,7 @@ _PUBLIC_ALERT_PATHS = frozenset(
     {
         "/api/v1/alerts/public-config",
         "/api/v1/alerts/subscriptions",
+        "/api/v1/alerts/manage-link",
         "/api/v1/alerts/confirm",
         "/api/v1/alerts/manage",
         "/api/v1/alerts/unsubscribe",

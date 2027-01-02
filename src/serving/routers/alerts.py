@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Literal, Optional
 from urllib.parse import urlencode
 
 import anyio
-from fastapi import APIRouter, Header, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Header, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -80,6 +80,40 @@ def get_alerts_duckdb_path() -> Path:
     return Path(DUCKDB_LAKEHOUSE_PATH)
 
 
+def _no_store_json(content: Dict[str, Any], status_code: int = 200) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code,
+        content=content,
+        headers={
+            "Cache-Control": "no-store, private",
+            "Pragma": "no-cache",
+            "Vary": "X-Alert-Token",
+        },
+    )
+
+
+def _drain_single_outbox_safe(store: AlertsStore, outbox_id: int, sub_hash_prefix: str) -> None:
+    """Drain one outbox item inside BackgroundTasks so public 202 routes have constant latency."""
+    try:
+        drain_outbox(store, get_email_provider(), outbox_id=outbox_id)
+    except Exception as exc:
+        logger.warning(
+            "Background email drain deferred for sub_hash=%s: %s",
+            sub_hash_prefix,
+            sanitize_error_for_log(exc),
+        )
+
+
+def _parse_strict_bool(value: Any) -> Optional[bool]:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("true", "1"):
+            return True
+        if low in ("false", "0"):
+            return False
+    return None
 def _problem(
     request: Request,
     status_code: int,
@@ -199,6 +233,10 @@ class TokenRequest(BaseModel):
     token: str = Field(..., min_length=10, max_length=2048)
 
 
+class ManageLinkRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+
+
 class ManagePatchRequest(BaseModel):
     token: Optional[str] = Field(default=None, min_length=10, max_length=2048)
     symbols: Optional[List[str]] = None
@@ -226,7 +264,11 @@ def get_public_config(request: Request):
 
 @router.post("/subscriptions", status_code=202)
 @limiter.limit("5/minute")
-def create_subscription(request: Request, payload: SubscribeRequest):
+def create_subscription(
+    request: Request,
+    payload: SubscribeRequest,
+    background_tasks: BackgroundTasks,
+):
     """Register or re-verify an email subscription using anti-enumeration 202 Double Opt-in."""
     email_err = _validate_email_format(payload.email)
     if email_err:
@@ -327,21 +369,101 @@ def create_subscription(request: Request, payload: SubscribeRequest):
         text_body=rendered["text_body"],
         unsubscribe_url=api_unsub,
     )
-    try:
-        # Claim & send ONLY this confirm email so we never hijack concurrent scheduled batches
-        drain_outbox(store, get_email_provider(), outbox_id=outbox_id)
-    except Exception as exc:
-        logger.warning(
-            "Immediate confirm email drain deferred for sub_hash=%s: %s",
-            e_hash[:12],
-            sanitize_error_for_log(exc),
-        )
+    background_tasks.add_task(_drain_single_outbox_safe, store, outbox_id, e_hash[:12])
 
     return JSONResponse(
         status_code=202,
         content={
             "status": "verification_sent",
             "message": "Vui lòng kiểm tra hộp thư để xác nhận đăng ký trong 24 giờ.",
+        },
+    )
+
+
+@router.post("/manage-link", status_code=202)
+@limiter.limit("5/minute")
+def request_manage_link(
+    request: Request,
+    payload: ManageLinkRequest,
+    background_tasks: BackgroundTasks,
+):
+    """Send a fresh 24h Magic Link for ACTIVE/PAUSED subscribers using anti-enumeration 202 semantics."""
+    email_err = _validate_email_format(payload.email)
+    if email_err:
+        return _problem(request, 422, "Invalid Email", email_err, code="INVALID_EMAIL")
+
+    store = get_alerts_store()
+    norm_email = normalize_email(payload.email)
+    e_hash = hash_email(norm_email)
+    mailbox_hash = canonical_mailbox_hash(norm_email)
+    client_ip = get_client_ip(request) or "unknown"
+    ip_hash = hashlib.sha256(client_ip.encode("utf-8")).hexdigest()[:24]
+
+    if store.count_sent_today_utc(job_type="confirm") >= get_confirm_daily_quota_cap():
+        return _problem(
+            request,
+            429,
+            "Too Many Requests",
+            "Hệ thống tạm đạt giới hạn gửi liên kết xác thực trong ngày. Vui lòng thử lại vào ngày mai.",
+            code="RATE_LIMITED",
+        )
+
+    ip_ok, _ = store.reserve_rate_limit_slot(
+        f"confirm_ip:{ip_hash}", max_count=MAX_CONFIRM_PER_IP_DAY, window_seconds=86400
+    )
+    if not ip_ok:
+        return _problem(
+            request,
+            429,
+            "Too Many Requests",
+            "Thiết bị của bạn đã vượt giới hạn số lần yêu cầu trong 24 giờ.",
+            code="RATE_LIMITED",
+        )
+
+    box_ok, _ = store.reserve_rate_limit_slot(
+        f"confirm_box:{mailbox_hash}", max_count=MAX_CONFIRM_PER_DAY, window_seconds=86400
+    )
+    if not box_ok:
+        return _problem(
+            request,
+            429,
+            "Too Many Requests",
+            "Địa chỉ email này đã vượt giới hạn 3 lần gửi liên kết xác thực trong 24 giờ.",
+            code="RATE_LIMITED",
+        )
+
+    existing = store.get_subscription_by_email(norm_email)
+    if existing is not None and existing["status"] in ("ACTIVE", "PAUSED"):
+        web_base = get_web_base_url()
+        api_base = get_api_base_url()
+        now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+        manage_tok = create_signed_token(existing["id"], TokenPurpose.MANAGE, existing["token_version"])
+        unsub_tok = create_signed_token(existing["id"], TokenPurpose.UNSUBSCRIBE, existing["token_version"])
+        manage_url = f"{web_base}/alerts/manage?{urlencode({'token': manage_tok})}"
+        web_unsub = f"{web_base}/alerts/unsubscribe?{urlencode({'token': unsub_tok})}"
+        api_unsub = f"{api_base}/api/v1/alerts/unsubscribe?{urlencode({'token': unsub_tok})}"
+        rendered = render_manage_link_email(
+            symbols=existing["symbols"],
+            manage_url=manage_url,
+            unsubscribe_url=web_unsub,
+        )
+        idem_key = compute_idempotency_key("MANAGE_LINK", existing["id"], str(now_ms))
+        outbox_id, _ = store.enqueue_email(
+            idempotency_key=idem_key,
+            subscription_id=existing["id"],
+            job_type="confirm",
+            subject=rendered["subject"],
+            html_body=rendered["html_body"],
+            text_body=rendered["text_body"],
+            unsubscribe_url=api_unsub,
+        )
+        background_tasks.add_task(_drain_single_outbox_safe, store, outbox_id, e_hash[:12])
+
+    return JSONResponse(
+        status_code=202,
+        content={
+            "status": "manage_link_sent",
+            "message": "Nếu địa chỉ email này đang đăng ký nhận tin, liên kết quản lý và hủy đăng ký đã được gửi vào hộp thư của bạn.",
         },
     )
 
@@ -367,15 +489,17 @@ def confirm_subscription(request: Request, payload: TokenRequest):
         )
 
     manage_token = create_signed_token(active["id"], TokenPurpose.MANAGE, active["token_version"])
-    return {
-        "status": active["status"],
-        "email_masked": mask_email(active["email"]),
-        "symbols": active["symbols"],
-        "frequency": active["frequency"],
-        "intraday_enabled": active["intraday_enabled"],
-        "rules": active["rules"],
-        "manage_token": manage_token,
-    }
+    return _no_store_json(
+        {
+            "status": active["status"],
+            "email_masked": mask_email(active["email"]),
+            "symbols": active["symbols"],
+            "frequency": active["frequency"],
+            "intraday_enabled": active["intraday_enabled"],
+            "rules": active["rules"],
+            "manage_token": manage_token,
+        }
+    )
 
 
 @router.get("/manage")
@@ -393,7 +517,7 @@ def get_manage_subscription(
     except TokenError as exc:
         return _problem(request, exc.status_code, "Token Error", exc.message, code=exc.code)
 
-    return _build_manage_payload(store, sub)
+    return _no_store_json(_build_manage_payload(store, sub))
 
 
 @router.patch("/manage")
@@ -428,7 +552,7 @@ def patch_manage_subscription(
     if updated is None:
         return _problem(request, 401, "Unauthorized", "Đăng ký không tồn tại.", code="TOKEN_REVOKED")
 
-    return _build_manage_payload(store, updated)
+    return _no_store_json(_build_manage_payload(store, updated))
 
 
 @router.post("/unsubscribe")
@@ -436,26 +560,39 @@ def patch_manage_subscription(
 async def unsubscribe_alerts(
     request: Request,
     token: Optional[str] = Query(default=None),
+    erase_email: bool = Query(default=False),
     x_alert_token: Optional[str] = Header(default=None, alias="X-Alert-Token"),
 ):
-    """One-click RFC 8058 (form-urlencoded + ?token=) and JSON unsubscribe with instant token revocation."""
+    """One-click RFC 8058 (form-urlencoded + ?token=) and JSON unsubscribe with optional PII erasure."""
     resolved_token = (x_alert_token or token or "").strip()
-    if not resolved_token:
-        content_type = (request.headers.get("content-type") or "").lower()
-        if "application/json" in content_type:
-            try:
-                body = await request.json()
-                if isinstance(body, dict) and body.get("token"):
+    should_erase = bool(erase_email)
+    content_type = (request.headers.get("content-type") or "").lower()
+    if "application/json" in content_type:
+        try:
+            body = await request.json()
+            if isinstance(body, dict):
+                if not resolved_token and body.get("token"):
                     resolved_token = str(body["token"]).strip()
-            except Exception:
-                pass
-        else:
-            try:
-                form = await request.form()
-                if form.get("token"):
-                    resolved_token = str(form.get("token")).strip()
-            except Exception:
-                pass
+                if "erase_email" in body and body["erase_email"] is not None:
+                    parsed_erase = _parse_strict_bool(body["erase_email"])
+                    if parsed_erase is None:
+                        return _problem(
+                            request,
+                            422,
+                            "Invalid Field",
+                            "Giá trị erase_email phải là kiểu boolean (true/false).",
+                            code="INVALID_FIELD",
+                        )
+                    should_erase = parsed_erase
+        except Exception:
+            pass
+    elif not resolved_token:
+        try:
+            form = await request.form()
+            if form.get("token"):
+                resolved_token = str(form.get("token")).strip()
+        except Exception:
+            pass
 
     def _exec_unsubscribe() -> None:
         store = get_alerts_store()
@@ -465,17 +602,24 @@ async def unsubscribe_alerts(
             allowed_purposes=(TokenPurpose.UNSUBSCRIBE, TokenPurpose.MANAGE),
             allow_idempotent_unsubscribed=True,
         )
-        store.unsubscribe_subscription(sub["id"])
+        store.unsubscribe_subscription(sub["id"], erase_email=should_erase)
 
     try:
         await anyio.to_thread.run_sync(_exec_unsubscribe)
     except TokenError as exc:
         return _problem(request, exc.status_code, "Token Error", exc.message, code=exc.code)
 
-    return {
-        "status": "UNSUBSCRIBED",
-        "message": "Bạn đã hủy nhận bản tin email thành công.",
-    }
+    msg = (
+        "Bạn đã hủy nhận bản tin và xóa hẳn địa chỉ email khỏi hệ thống."
+        if should_erase
+        else "Bạn đã hủy nhận bản tin email thành công."
+    )
+    return _no_store_json(
+        {
+            "status": "UNSUBSCRIBED",
+            "message": msg,
+        }
+    )
 
 
 @router.post("/subscriptions/preview-send")
@@ -543,9 +687,11 @@ def preview_send_digest(
         )
 
     remaining = max(0, MAX_PREVIEW_PER_DAY - count_after)
-    return {
-        "status": res["status"],
-        "preview_remaining_today": remaining,
-        "symbols_included": res["symbols_included"],
-        "snapshot_at": res["snapshot_at"],
-    }
+    return _no_store_json(
+        {
+            "status": res["status"],
+            "preview_remaining_today": remaining,
+            "symbols_included": res["symbols_included"],
+            "snapshot_at": res["snapshot_at"],
+        }
+    )

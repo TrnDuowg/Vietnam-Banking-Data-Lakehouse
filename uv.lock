@@ -1277,6 +1277,7 @@ source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "boto3" },
+    { name = "cryptography" },
     { name = "duckdb" },
     { name = "fastapi" },
     { name = "lightgbm" },
@@ -1336,6 +1337,7 @@ requires-dist = [
     { name = "black", marker = "extra == 'dev'", specifier = ">=24.4.0" },
     { name = "boto3", specifier = ">=1.34.0" },
     { name = "crawl4ai", marker = "extra == 'etl'", specifier = ">=0.2.7" },
+    { name = "cryptography", specifier = ">=42.0.0" },
     { name = "duckdb", specifier = ">=1.5.0,<2.1.0" },
     { name = "fastapi", specifier = ">=0.111.0" },
     { name = "google-genai", marker = "extra == 'etl'", specifier = ">=0.1.0" },

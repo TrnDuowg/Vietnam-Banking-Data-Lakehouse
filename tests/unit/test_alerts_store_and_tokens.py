@@ -109,11 +109,14 @@ def test_alerts_store_wal_schema_and_crud_lifecycle(tmp_path):
     assert unsub2["status"] == "UNSUBSCRIBED"
     assert unsub2["token_version"] == 3
 
-    # Outbox idempotency + exponential retry -> DEAD_LETTER
-    idem_key = compute_idempotency_key("DAILY", sub["id"], "2027-01-02")
+    # Outbox idempotency + exponential retry -> DEAD_LETTER (on active subscription)
+    retry_sub = store.upsert_pending_subscription(email="retry.active@example.com", symbols=["VCB"], frequency="DAILY")
+    retry_active = store.confirm_subscription(retry_sub["id"])
+    assert retry_active is not None
+    idem_key = compute_idempotency_key("DAILY", retry_active["id"], "2027-01-02")
     row_id, inserted = store.enqueue_email(
         idempotency_key=idem_key,
-        subscription_id=sub["id"],
+        subscription_id=retry_active["id"],
         job_type="daily",
         subject="Morning Briefing",
         html_body="<p>Hello</p>",
@@ -125,7 +128,7 @@ def test_alerts_store_wal_schema_and_crud_lifecycle(tmp_path):
 
     dup_id, dup_inserted = store.enqueue_email(
         idempotency_key=idem_key,
-        subscription_id=sub["id"],
+        subscription_id=retry_active["id"],
         job_type="daily",
         subject="Morning Briefing",
         html_body="<p>Hello</p>",
@@ -345,7 +348,7 @@ def test_outbox_atomic_lease_paused_protection_cas_confirm_and_non_ascii_token(t
     assert after_paused["status"] == "PAUSED"
     assert after_paused["symbols"] == ["TCB"]
 
-    # Atomic outbox claim prevents concurrent double-send within lease window, reclaims after lease expiry
+    # Atomic outbox claim skips PAUSED subscribers for daily digests, then claims & leases once ACTIVE
     t0 = datetime(2027, 1, 4, 1, 0, 0, tzinfo=timezone.utc)
     oid, _ = store.enqueue_email(
         idempotency_key="lease_test_1",
@@ -356,6 +359,8 @@ def test_outbox_atomic_lease_paused_protection_cas_confirm_and_non_ascii_token(t
         text_body="ok",
         now_utc=t0,
     )
+    assert store.claim_due_outbox(limit=10, lease_seconds=120, now_utc=t0) == []
+    store.update_subscription(active["id"], status="ACTIVE")
     claim1 = store.claim_due_outbox(limit=10, lease_seconds=120, now_utc=t0)
     assert [r["id"] for r in claim1] == [oid]
     # Second concurrent worker sees 0 due rows while lease is active
@@ -377,3 +382,211 @@ def test_outbox_atomic_lease_paused_protection_cas_confirm_and_non_ascii_token(t
     redacted = sanitize_error_for_log(RuntimeError("SMTPRecipientsRefused: {'alice@example.com': (550, b'denied')}"))
     assert "alice@example.com" not in redacted
     assert "[REDACTED_EMAIL]" in redacted
+
+
+def test_pii_column_encryption_legacy_migration_outbox_scrub_and_erasure(tmp_path, monkeypatch):
+    """Verify AES-256-GCM email encryption at rest, legacy plaintext migration, outbox scrubbing, and erasure."""
+    from src.serving.alerts.store import AlertsStore
+    from src.serving.alerts.tokens import hash_email
+
+    monkeypatch.setenv("ALERTS_PII_KEY", "p" * 48)
+    db_path = tmp_path / "alerts_pii.sqlite"
+    store = AlertsStore(db_path)
+    store.init_db()
+
+    # 1. Newly stored email must be encrypted on disk (never plaintext) yet readable via store API
+    sub = store.upsert_pending_subscription(
+        email="Privacy.First@Example.com",
+        symbols=["VCB", "MBB"],
+        frequency="DAILY",
+    )
+    assert sub["email"] == "privacy.first@example.com"
+    with sqlite3.connect(db_path) as con:
+        raw_email = con.execute("SELECT email FROM subscriptions WHERE id = ?", (sub["id"],)).fetchone()[0]
+    assert raw_email.startswith("enc:v1:")
+    assert "privacy.first@example.com" not in raw_email
+
+    reloaded = store.get_subscription_by_email("PRIVACY.FIRST@example.com")
+    assert reloaded is not None
+    assert reloaded["id"] == sub["id"]
+    assert reloaded["email"] == "privacy.first@example.com"
+
+    # 2. Legacy plaintext row inserted directly is encrypted in-place on init_db()
+    legacy_email = "legacy.user@gmail.com"
+    with sqlite3.connect(db_path) as con:
+        con.execute(
+            """
+            INSERT INTO subscriptions (
+                id, email, email_hash, status, frequency, intraday_enabled,
+                token_version, created_at, updated_at
+            ) VALUES ('legacy_sub_1', ?, ?, 'ACTIVE', 'DAILY', 1, 2, '2027-01-01T00:00:00+00:00', '2027-01-01T00:00:00+00:00')
+            """,
+            (legacy_email, hash_email(legacy_email)),
+        )
+    store.init_db()
+    with sqlite3.connect(db_path) as con:
+        migrated_raw = con.execute("SELECT email FROM subscriptions WHERE id = 'legacy_sub_1'").fetchone()[0]
+    assert migrated_raw.startswith("enc:v1:")
+    assert legacy_email not in migrated_raw
+    assert store.get_subscription_by_email(legacy_email)["id"] == "legacy_sub_1"
+
+    # 3. mark_outbox_sent scrubs html_body, text_body, and live unsubscribe_url token while keeping metadata
+    oid, inserted = store.enqueue_email(
+        idempotency_key="scrub_test_1",
+        subscription_id=sub["id"],
+        job_type="confirm",
+        subject="Confirm Subject",
+        html_body="<a href='https://example.com/alerts/confirm?token=live_secret'>Confirm</a>",
+        text_body="https://example.com/alerts/confirm?token=live_secret",
+        unsubscribe_url="https://api.example.com/unsubscribe?token=live_unsub_secret",
+    )
+    assert inserted is True
+    claimed = store.claim_due_outbox(outbox_id=oid)
+    assert len(claimed) == 1
+    assert claimed[0]["to_email"] == "privacy.first@example.com"
+    store.mark_outbox_sent(oid, "<msg-1@gmail.com>")
+
+    with sqlite3.connect(db_path) as con:
+        row = con.execute(
+            "SELECT subject, status, html_body, text_body, unsubscribe_url FROM delivery_outbox WHERE id = ?",
+            (oid,),
+        ).fetchone()
+    assert row[0] == "Confirm Subject"
+    assert row[1] == "SENT"
+    assert row[2] == ""
+    assert row[3] == ""
+    assert row[4] is None
+
+    # 4. Right to Erasure removes email ciphertext, hash, symbols, and rules while preserving SENT audit count
+    erased = store.unsubscribe_subscription(sub["id"], erase_email=True)
+    assert erased is not None
+    assert erased["status"] == "UNSUBSCRIBED"
+    assert erased["symbols"] == []
+    with sqlite3.connect(db_path) as con:
+        sub_row = con.execute(
+            "SELECT email, email_hash, status FROM subscriptions WHERE id = ?", (sub["id"],)
+        ).fetchone()
+        sent_cnt = con.execute("SELECT COUNT(*) FROM delivery_outbox WHERE status = 'SENT'").fetchone()[0]
+    assert sub_row[0] == f"erased:{sub['id']}"
+    assert sub_row[1] == f"erased:{sub['id']}"
+    assert sub_row[2] == "UNSUBSCRIBED"
+    assert sent_cnt == 1
+
+    # Erased email can re-subscribe cleanly as a brand-new subscription
+    assert store.get_subscription_by_email("privacy.first@example.com") is None
+    fresh = store.upsert_pending_subscription(email="privacy.first@example.com", symbols=["TCB"], frequency="WEEKLY")
+    assert fresh["id"] != sub["id"]
+    assert fresh["status"] == "PENDING"
+
+
+def test_pii_key_upgrade_from_hmac_to_dedicated_legacy_sent_scrub_and_dlq_scrub(tmp_path, monkeypatch):
+    """Verify enc:v1h: -> enc:v1: seamless re-wrap, legacy SENT backfill scrub, DLQ scrub, and unsubscribed outbox exclusion."""
+    from src.serving.alerts.store import AlertsStore
+
+    monkeypatch.setenv("ALERTS_HMAC_SECRET", "h" * 40)
+    monkeypatch.delenv("ALERTS_PII_KEY", raising=False)
+    db_path = tmp_path / "alerts_upgrade.sqlite"
+    store = AlertsStore(db_path)
+    store.init_db()
+
+    sub = store.upsert_pending_subscription(email="upgrade@example.com", symbols=["VCB"], frequency="DAILY")
+    active = store.confirm_subscription(sub["id"])
+    assert active is not None
+    with sqlite3.connect(db_path) as con:
+        raw_before = con.execute("SELECT email FROM subscriptions WHERE id = ?", (active["id"],)).fetchone()[0]
+        # Seed a legacy pre-Phase-2 SENT row that still holds HTML + unsubscribe_url
+        con.execute(
+            """
+            INSERT INTO delivery_outbox (
+                idempotency_key, subscription_id, job_type, subject, html_body, text_body,
+                unsubscribe_url, status, attempts, max_attempts, next_attempt_at, created_at, sent_at
+            ) VALUES (
+                'legacy_sent_1', ?, 'confirm', 'Old Confirm', '<p>secret_link</p>', 'secret_link',
+                'https://api.example.com/unsub?token=old_secret', 'SENT', 1, 3,
+                '2027-01-01T00:00:00+00:00', '2027-01-01T00:00:00+00:00', '2027-01-01T00:00:01+00:00'
+            )
+            """,
+            (active["id"],),
+        )
+    assert raw_before.startswith("enc:v1h:")
+
+    # Now enable dedicated ALERTS_PII_KEY -> init_db re-wraps enc:v1h: -> enc:v1: AND scrubs legacy SENT row
+    monkeypatch.setenv("ALERTS_PII_KEY", "k" * 48)
+    store.init_db()
+    with sqlite3.connect(db_path) as con:
+        raw_after = con.execute("SELECT email FROM subscriptions WHERE id = ?", (active["id"],)).fetchone()[0]
+        legacy_row = con.execute(
+            "SELECT html_body, text_body, unsubscribe_url FROM delivery_outbox WHERE idempotency_key = 'legacy_sent_1'"
+        ).fetchone()
+    assert raw_after.startswith("enc:v1:")
+    assert store.get_subscription_by_id(active["id"])["email"] == "upgrade@example.com"
+    assert legacy_row == ("", "", None)
+
+    # Terminal DEAD_LETTER scrubs tokens/bodies immediately
+    oid_dlq, _ = store.enqueue_email(
+        idempotency_key="dlq_scrub_1",
+        subscription_id=active["id"],
+        job_type="preview",
+        subject="Preview",
+        html_body="<p>token_in_dlq</p>",
+        text_body="token_in_dlq",
+        unsubscribe_url="https://api.example.com/unsub?token=dlq_tok",
+        max_attempts=1,
+    )
+    res_dlq = store.mark_outbox_failed(oid_dlq, "SMTP 550")
+    assert res_dlq["status"] == "DEAD_LETTER"
+    with sqlite3.connect(db_path) as con:
+        dlq_row = con.execute(
+            "SELECT html_body, text_body, unsubscribe_url FROM delivery_outbox WHERE id = ?", (oid_dlq,)
+        ).fetchone()
+    assert dlq_row == ("", "", None)
+
+    # Regular unsubscribe deletes queued PENDING rows and excludes subscriber from claim_due_outbox
+    oid_pending, _ = store.enqueue_email(
+        idempotency_key="pending_before_unsub",
+        subscription_id=active["id"],
+        job_type="daily",
+        subject="Queued Digest",
+        html_body="<p>queued</p>",
+        text_body="queued",
+    )
+    assert oid_pending > 0
+    store.unsubscribe_subscription(active["id"], erase_email=False)
+    assert store.claim_due_outbox(limit=10) == []
+
+
+def test_manage_token_ttl_24h_and_gmail_smtp_rfc5322_deliverability():
+    """Verify 24h MANAGE token TTL, RFC 5322 EMAIL_FROM validation, RFC 2822 Date, and non-.local Message-ID."""
+    from src.serving.alerts.providers import EmailMessagePayload, GmailSmtpProvider
+    from src.serving.alerts.tokens import TOKEN_TTL_SECONDS, TokenPurpose
+
+    assert TOKEN_TTL_SECONDS[TokenPurpose.MANAGE] == 24 * 3600
+
+    # Malformed EMAIL_FROM missing <...> must be rejected upfront
+    with pytest.raises(ValueError, match="EMAIL_FROM"):
+        GmailSmtpProvider(
+            username="sender@gmail.com",
+            password="app-password-16ch",
+            email_from="VietBanking Lakehouse sender@gmail.com",
+        )
+
+    smtp_provider = GmailSmtpProvider(
+        username="sender@gmail.com",
+        password="app-password-16ch",
+        email_from="VietBanking Lakehouse <sender@gmail.com>",
+    )
+    payload = EmailMessagePayload(
+        to_email="user@gmail.com",
+        subject="Digest",
+        html_body="<p>Hi</p>",
+        text_body="Hi",
+    )
+    fake_smtp = MagicMock()
+    fake_smtp.__enter__.return_value = fake_smtp
+    with patch("smtplib.SMTP", return_value=fake_smtp):
+        msg_id = smtp_provider.send(payload)
+        sent_mime = fake_smtp.send_message.call_args[0][0]
+        assert sent_mime["Date"] is not None
+        assert "@gmail.com>" in msg_id
+        assert ".local" not in msg_id
+        assert sent_mime["Message-ID"] == msg_id

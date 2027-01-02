@@ -1591,7 +1591,7 @@ export interface AlertDeliveryHistoryItem {
   symbol: string | null
   trigger_tier: string | null
   subject: string
-  status: 'PENDING' | 'SENT' | 'FAILED' | 'DEAD_LETTER'
+  status: 'PENDING' | 'SENDING' | 'SENT' | 'FAILED' | 'DEAD_LETTER'
   attempts: number
   created_at: string
   sent_at: string | null
@@ -1607,6 +1607,11 @@ export interface AlertSubscribeRequest {
 
 export interface AlertSubscribeResponse {
   status: 'verification_sent'
+  message: string
+}
+
+export interface AlertManageLinkResponse {
+  status: 'manage_link_sent'
   message: string
 }
 
@@ -1711,6 +1716,13 @@ export function subscribeEmailAlerts(payload: AlertSubscribeRequest): Promise<Al
   })
 }
 
+export function requestManageLink(email: string): Promise<AlertManageLinkResponse> {
+  return alertRequest<AlertManageLinkResponse>(`${API_BASE}/v1/alerts/manage-link`, {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
 export function confirmEmailAlert(token: string): Promise<AlertConfirmResponse> {
   return alertRequest<AlertConfirmResponse>(`${API_BASE}/v1/alerts/confirm`, {
     method: 'POST',
@@ -1732,10 +1744,17 @@ export function patchManageEmailAlert(payload: AlertManagePatchRequest): Promise
   })
 }
 
-export function unsubscribeEmailAlert(token: string): Promise<AlertUnsubscribeResponse> {
+export function unsubscribeEmailAlert(
+  token: string,
+  options?: { erase_email?: boolean }
+): Promise<AlertUnsubscribeResponse> {
+  const payload: Record<string, unknown> = { token }
+  if (options?.erase_email !== undefined) {
+    payload.erase_email = Boolean(options.erase_email)
+  }
   return alertRequest<AlertUnsubscribeResponse>(`${API_BASE}/v1/alerts/unsubscribe`, {
     method: 'POST',
-    body: JSON.stringify({ token }),
+    body: JSON.stringify(payload),
   })
 }
 
