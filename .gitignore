@@ -79,6 +79,7 @@ node_modules/
 .gitnexus/
 .antigravity/
 .agents/
+/CONSTRAINTS.md
 *.duckdb*
 *.sqlite*
 *.db
