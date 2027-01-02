@@ -123,9 +123,15 @@ export interface BankLeaderboardItem {
   quant_rating?: string | null
   latest_date: string
   casa?: number | null
+  casa_period?: string | null
+  is_casa_carried_forward?: boolean | null
   npl?: number | null
+  npl_period?: string | null
+  is_npl_carried_forward?: boolean | null
   llr?: number | null
   car?: number | null
+  car_period?: string | null
+  is_car_carried_forward?: boolean | null
   cir?: number | null
   market_cap?: number | null
   sparkline_30d?: number[] | null

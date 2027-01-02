@@ -48,7 +48,7 @@ export const METRIC_EXPLANATIONS: Record<string, MetricExplainer> = {
   CASA: {
     title: 'CASA (Current Account Savings Account)',
     definition: 'Tỷ lệ tiền gửi không kỳ hạn (lãi suất chỉ 0.1% - 0.5%/năm) trên tổng tiền gửi khách hàng.',
-    guideline: 'CASA càng cao thì chi phí huy động vốn của ngân hàng càng rẻ, giúp bảo vệ biên lãi thuần NIM khi lãi suất biến động.',
+    guideline: 'CASA càng cao thì chi phí huy động vốn của ngân hàng càng rẻ, giúp bảo vệ biên lãi thuần NIM khi lãi suất biến động. Báo cáo tài chính chuẩn NHNN không tách riêng khoản mục tiền gửi không kỳ hạn nên hệ thống chỉ hiển thị số liệu trích xuất từ thuyết minh BCTC, báo cáo thường niên hoặc tài liệu công bố thông tin của ngân hàng.',
     goodRange: 'Nhóm dẫn đầu (TCB, MBB): ≥ 35% - 45%'
   },
   CAR: {

@@ -119,3 +119,29 @@ def test_serving_api_exposes_camels_confidence_and_carried_flags():
     assert first_item["confidence_badge"] in ("CONFIDENCE_HIGH", "CONFIDENCE_PARTIAL", "INSUFFICIENT_DISCLOSURE")
     if first_item["confidence_score"] is not None:
         assert 0.0 <= first_item["confidence_score"] <= 1.0
+
+
+def test_leaderboard_exposes_provenance_invariants():
+    """Verify /api/market/leaderboard satisfies bidirectional provenance invariants across all 27 banks."""
+    import re
+
+    res = client.get("/api/market/leaderboard")
+    assert res.status_code == 200
+    items = res.json()
+    assert len(items) == 27
+
+    period_re = re.compile(r"^Q[1-4]/\d{4}$")
+    for metric in ("casa", "npl", "car"):
+        period_key = f"{metric}_period"
+        flag_key = f"is_{metric}_carried_forward"
+        for row in items:
+            sym = row["symbol"]
+            assert period_key in row and flag_key in row, f"Missing {metric} provenance for {sym}"
+            if row[metric] is None:
+                assert row[period_key] is None, f"Non-null {period_key} with null {metric} for {sym}"
+                assert row[flag_key] is None, f"Non-null {flag_key} with null {metric} for {sym}"
+            else:
+                assert isinstance(row[period_key], str) and period_re.match(row[period_key]), (
+                    f"Invalid {period_key}={row[period_key]!r} for {sym}"
+                )
+                assert isinstance(row[flag_key], bool), f"Non-bool {flag_key} for {sym}"

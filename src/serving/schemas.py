@@ -88,9 +88,15 @@ class BankLeaderboardItem(BaseModel):
     quant_rating: Optional[str] = None
     latest_date: str
     casa: Optional[float] = None
+    casa_period: Optional[str] = None
+    is_casa_carried_forward: Optional[bool] = None
     npl: Optional[float] = None
+    npl_period: Optional[str] = None
+    is_npl_carried_forward: Optional[bool] = None
     llr: Optional[float] = None
     car: Optional[float] = None
+    car_period: Optional[str] = None
+    is_car_carried_forward: Optional[bool] = None
     cir: Optional[float] = None
     market_cap: Optional[float] = None
     sparkline_30d: Optional[List[float]] = None

@@ -359,6 +359,25 @@ def load_leaderboard_data() -> pd.DataFrame:
                ROW_NUMBER() OVER(PARTITION BY symbol ORDER BY year DESC, quarter DESC) as rn
         FROM gold.fact_camels_ratios
     ),
+    -- gold.fact_camels_ratios currently pre-carries npl/car (up to 2 quarters), not casa.
+    latest_casa_reported AS (
+        SELECT symbol, year, quarter, casa,
+               ROW_NUMBER() OVER(PARTITION BY symbol ORDER BY year DESC, quarter DESC) as rn
+        FROM gold.fact_camels_ratios
+        WHERE casa IS NOT NULL
+    ),
+    latest_npl_reported AS (
+        SELECT symbol, year, quarter, npl,
+               ROW_NUMBER() OVER(PARTITION BY symbol ORDER BY year DESC, quarter DESC) as rn
+        FROM gold.fact_camels_ratios
+        WHERE npl IS NOT NULL AND NOT COALESCE(is_npl_carried_forward, FALSE)
+    ),
+    latest_car_reported AS (
+        SELECT symbol, year, quarter, car,
+               ROW_NUMBER() OVER(PARTITION BY symbol ORDER BY year DESC, quarter DESC) as rn
+        FROM gold.fact_camels_ratios
+        WHERE car IS NOT NULL AND NOT COALESCE(is_car_carried_forward, FALSE)
+    ),
     latest_charter_bctc AS (
         SELECT symbol,
                CASE
@@ -401,15 +420,58 @@ def load_leaderboard_data() -> pd.DataFrame:
         c.pb,
         c.eps,
         c.bvps,
-        c.casa,
-        c.npl,
+        COALESCE(c.casa, lcasa.casa) AS casa,
+        CASE
+            WHEN lcasa.casa IS NOT NULL
+            THEN 'Q' || CAST(lcasa.quarter AS VARCHAR) || '/' || CAST(lcasa.year AS VARCHAR)
+            ELSE NULL
+        END AS casa_period,
+        CASE
+            WHEN lcasa.casa IS NULL THEN NULL
+            WHEN c.year = lcasa.year AND c.quarter = lcasa.quarter THEN FALSE
+            ELSE TRUE
+        END AS is_casa_carried_forward,
+        CASE
+            WHEN c.npl IS NOT NULL AND NOT COALESCE(c.is_npl_carried_forward, FALSE) THEN c.npl
+            ELSE lnpl.npl
+        END AS npl,
+        CASE
+            WHEN c.npl IS NOT NULL AND NOT COALESCE(c.is_npl_carried_forward, FALSE)
+            THEN 'Q' || CAST(c.quarter AS VARCHAR) || '/' || CAST(c.year AS VARCHAR)
+            WHEN lnpl.npl IS NOT NULL
+            THEN 'Q' || CAST(lnpl.quarter AS VARCHAR) || '/' || CAST(lnpl.year AS VARCHAR)
+            ELSE NULL
+        END AS npl_period,
+        CASE
+            WHEN c.npl IS NOT NULL AND NOT COALESCE(c.is_npl_carried_forward, FALSE) THEN FALSE
+            WHEN lnpl.npl IS NOT NULL THEN TRUE
+            ELSE NULL
+        END AS is_npl_carried_forward,
         c.llr,
-        c.car,
+        CASE
+            WHEN c.car IS NOT NULL AND NOT COALESCE(c.is_car_carried_forward, FALSE) THEN c.car
+            ELSE lcar.car
+        END AS car,
+        CASE
+            WHEN c.car IS NOT NULL AND NOT COALESCE(c.is_car_carried_forward, FALSE)
+            THEN 'Q' || CAST(c.quarter AS VARCHAR) || '/' || CAST(c.year AS VARCHAR)
+            WHEN lcar.car IS NOT NULL
+            THEN 'Q' || CAST(lcar.quarter AS VARCHAR) || '/' || CAST(lcar.year AS VARCHAR)
+            ELSE NULL
+        END AS car_period,
+        CASE
+            WHEN c.car IS NOT NULL AND NOT COALESCE(c.is_car_carried_forward, FALSE) THEN FALSE
+            WHEN lcar.car IS NOT NULL THEN TRUE
+            ELSE NULL
+        END AS is_car_carried_forward,
         c.cir,
         mb.charter_capital_billion_vnd,
         lcb.bctc_charter_vnd
     FROM latest_bars b
     LEFT JOIN latest_camels c ON b.symbol = c.symbol AND c.rn = 1
+    LEFT JOIN latest_casa_reported lcasa ON b.symbol = lcasa.symbol AND lcasa.rn = 1
+    LEFT JOIN latest_npl_reported lnpl ON b.symbol = lnpl.symbol AND lnpl.rn = 1
+    LEFT JOIN latest_car_reported lcar ON b.symbol = lcar.symbol AND lcar.rn = 1
     LEFT JOIN latest_charter_bctc lcb ON b.symbol = lcb.symbol AND lcb.rn = 1
     LEFT JOIN mdm.banks mb ON b.symbol = mb.ticker
     WHERE b.rn = 1

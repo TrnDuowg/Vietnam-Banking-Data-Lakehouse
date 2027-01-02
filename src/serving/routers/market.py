@@ -339,9 +339,27 @@ def get_leaderboard(
             quant_rating=str(r["quant_rating"]) if pd.notna(r.get("quant_rating")) else None,
             latest_date=str(r["latest_date"]),
             casa=_safe_float(r.get("casa"), 2),
+            casa_period=str(r["casa_period"]) if pd.notna(r.get("casa_period")) else None,
+            is_casa_carried_forward=(
+                bool(r["is_casa_carried_forward"])
+                if pd.notna(r.get("is_casa_carried_forward"))
+                else None
+            ),
             npl=_safe_float(r.get("npl"), 2),
+            npl_period=str(r["npl_period"]) if pd.notna(r.get("npl_period")) else None,
+            is_npl_carried_forward=(
+                bool(r["is_npl_carried_forward"])
+                if pd.notna(r.get("is_npl_carried_forward"))
+                else None
+            ),
             llr=_safe_float(r.get("llr"), 2),
             car=_safe_float(r.get("car"), 2),
+            car_period=str(r["car_period"]) if pd.notna(r.get("car_period")) else None,
+            is_car_carried_forward=(
+                bool(r["is_car_carried_forward"])
+                if pd.notna(r.get("is_car_carried_forward"))
+                else None
+            ),
             cir=_safe_float(r.get("cir"), 2),
             market_cap=_safe_float(r.get("market_cap_est_ty"), 1),
             sparkline_30d=r["sparkline_30d"] if isinstance(r.get("sparkline_30d"), list) else None,

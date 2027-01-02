@@ -101,6 +101,21 @@ function getQuadrantShortTag(
   }
 }
 
+const renderCarriedPeriodTag = (period?: string | null, isCarried?: boolean | null) => {
+  if (!isCarried || !period) return null
+  const label = `Số liệu từ hồ sơ kỳ ${period} do kỳ gần nhất chưa công bố`
+  return (
+    <span
+      tabIndex={0}
+      aria-label={label}
+      title={label}
+      className="text-[9px] text-[var(--text-muted)] cursor-help focus-visible:outline-none focus-visible:underline"
+    >
+      {period}
+    </span>
+  )
+}
+
 export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   items,
   loading = false,
@@ -869,14 +884,17 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                       {/* 12. CASA (%) */}
                       <td className="py-1 px-2 text-right text-xs text-slate-700 dark:text-[var(--text-secondary)]">
                         {b.casa != null ? (
-                          <div className="inline-flex items-center justify-end gap-1.5 ml-auto">
-                            <span>{b.casa.toFixed(1)}%</span>
-                            <div className="w-5 h-1 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] overflow-hidden">
-                              <div
-                                className="h-full bg-[var(--accent-gold)]"
-                                style={{ width: `${Math.min(100, Math.max(8, (b.casa / 50) * 100))}%` }}
-                              />
+                          <div className="inline-flex flex-col items-end leading-tight ml-auto">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <span>{b.casa.toFixed(1)}%</span>
+                              <div className="w-5 h-1 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] overflow-hidden">
+                                <div
+                                  className="h-full bg-[var(--accent-gold)]"
+                                  style={{ width: `${Math.min(100, Math.max(8, (b.casa / 50) * 100))}%` }}
+                                />
+                              </div>
                             </div>
+                            {renderCarriedPeriodTag(b.casa_period, b.is_casa_carried_forward)}
                           </div>
                         ) : (
                           '—'
@@ -886,30 +904,33 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                       {/* 13. NPL (%) */}
                       <td className="py-1 px-2 text-right text-xs">
                         {b.npl != null ? (
-                          <div className="inline-flex items-center justify-end gap-1.5 ml-auto">
-                            <span
-                              className={
-                                b.npl <= 1.5
-                                  ? 'text-emerald-700 dark:text-[var(--bull-mint)] font-semibold'
-                                  : b.npl > 3.0
-                                  ? 'text-rose-700 dark:text-[var(--bear-coral)] font-bold'
-                                  : 'text-slate-700 dark:text-[var(--text-secondary)]'
-                              }
-                            >
-                              {b.npl.toFixed(2)}%
-                            </span>
-                            <div className="w-5 h-1 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] overflow-hidden">
-                              <div
-                                className={`h-full ${
+                          <div className="inline-flex flex-col items-end leading-tight ml-auto">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <span
+                                className={
                                   b.npl <= 1.5
-                                    ? 'bg-[var(--bull-mint)]'
+                                    ? 'text-emerald-700 dark:text-[var(--bull-mint)] font-semibold'
                                     : b.npl > 3.0
-                                    ? 'bg-[var(--bear-coral)]'
-                                    : 'bg-[var(--warn-amber)]'
-                                }`}
-                                style={{ width: `${Math.min(100, Math.max(8, (b.npl / 4) * 100))}%` }}
-                              />
+                                    ? 'text-rose-700 dark:text-[var(--bear-coral)] font-bold'
+                                    : 'text-slate-700 dark:text-[var(--text-secondary)]'
+                                }
+                              >
+                                {b.npl.toFixed(2)}%
+                              </span>
+                              <div className="w-5 h-1 bg-slate-200 dark:bg-[var(--bg-surface-subtle)] overflow-hidden">
+                                <div
+                                  className={`h-full ${
+                                    b.npl <= 1.5
+                                      ? 'bg-[var(--bull-mint)]'
+                                      : b.npl > 3.0
+                                      ? 'bg-[var(--bear-coral)]'
+                                      : 'bg-[var(--warn-amber)]'
+                                  }`}
+                                  style={{ width: `${Math.min(100, Math.max(8, (b.npl / 4) * 100))}%` }}
+                                />
+                              </div>
                             </div>
+                            {renderCarriedPeriodTag(b.npl_period, b.is_npl_carried_forward)}
                           </div>
                         ) : (
                           '—'
@@ -1059,8 +1080,13 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               <div className="p-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface-subtle)]">
                 <div className="text-[10px] uppercase text-[var(--text-muted)]">Nợ xấu (NPL) · CASA</div>
                 <div className="text-sm font-bold font-mono-tabular text-[var(--text-primary)] mt-0.5">
-                  {quickLookBank.npl != null ? `${quickLookBank.npl.toFixed(2)}%` : '—'} ·{' '}
-                  {quickLookBank.casa != null ? `${quickLookBank.casa.toFixed(1)}%` : '—'}
+                  {quickLookBank.npl != null
+                    ? `${quickLookBank.npl.toFixed(2)}%${quickLookBank.is_npl_carried_forward && quickLookBank.npl_period ? ` (${quickLookBank.npl_period})` : ''}`
+                    : '—'}{' '}
+                  ·{' '}
+                  {quickLookBank.casa != null
+                    ? `${quickLookBank.casa.toFixed(1)}%${quickLookBank.is_casa_carried_forward && quickLookBank.casa_period ? ` (${quickLookBank.casa_period})` : ''}`
+                    : '—'}
                 </div>
               </div>
             </div>
