@@ -358,14 +358,25 @@ def test_sync_news_coerces_timestamp_date_id_to_date32_without_arrow_error(tmp_p
     )
     monkeypatch.setattr(cli15.NewsCrawler, "crawl_vneconomy_banking", lambda self, max_pages=1: [])
 
+    # Enforce out-of-core execution: sync_news must NOT load full-text Parquet via pd.read_parquet
+    real_read_parquet = pd.read_parquet
+
+    def _forbid_news_pandas_load(p, *args, **kwargs):
+        if any(name in str(p) for name in ("silver_news", "gold_fact_news", "quarantine_news")):
+            raise AssertionError(f"sync_news loaded full-text parquet into Pandas RAM: {p}")
+        return real_read_parquet(p, *args, **kwargs)
+
+    monkeypatch.setattr(pd, "read_parquet", _forbid_news_pandas_load)
+
     res = cli15.sync_news(paths, ["VCB"], skip_fetch=False)
+    monkeypatch.setattr(pd, "read_parquet", real_read_parquet)
     assert res["news_added"] == 1
 
     gold_out_pf = pq.ParquetFile(paths["gold_news"])
     silver_out_pf = pq.ParquetFile(paths["silver_news"])
     assert str(gold_out_pf.schema_arrow.field("date_id").type) == "date32[day]"
     assert str(silver_out_pf.schema_arrow.field("published_date").type) == "date32[day]"
-    assert len(pd.read_parquet(paths["gold_news"])) == 2
+    assert len(real_read_parquet(paths["gold_news"])) == 2
 
 
 def test_coerce_temporal_cols_handles_null_dates_and_writes_date32(tmp_path: Path):

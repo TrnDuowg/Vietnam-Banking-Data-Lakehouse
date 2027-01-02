@@ -11,7 +11,10 @@ from __future__ import annotations
 import os
 import shutil
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Any, Dict, List, Optional, Sequence
+
+import duckdb
+import pandas as pd
 
 from config.paths import (
     BRONZE_IR_FILINGS_PDF_DIR,
@@ -165,4 +168,102 @@ def hardlink_bronze_ir_filings(max_files: Optional[int] = None) -> Dict[str, int
                 return {"pdf_linked": pdf_linked, "json_linked": json_linked, "total_linked": total_linked}
 
     return {"pdf_linked": pdf_linked, "json_linked": json_linked, "total_linked": total_linked}
+
+
+def _sql_ident(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _sql_path(path: Path) -> str:
+    return path.resolve().as_posix().replace("'", "''")
+
+
+def coerce_temporal_cols(
+    df: pd.DataFrame,
+    date_cols: Sequence[str] = (),
+    ts_cols: Sequence[str] = (),
+) -> pd.DataFrame:
+    """Normalize mixed date/timestamp columns to Python `date` (nullable) and naive `datetime64`."""
+    for col in date_cols:
+        if col in df.columns:
+            parsed = pd.to_datetime(df[col], errors="coerce")
+            df[col] = parsed.dt.date.where(parsed.notna(), None)
+    for col in ts_cols:
+        if col in df.columns:
+            df[col] = pd.to_datetime(df[col], errors="coerce")
+    return df
+
+
+def upsert_parquet_out_of_core(
+    path: Path,
+    new_rows: Sequence[Dict[str, Any]],
+    pk_cols: Sequence[str],
+    *,
+    date_cols: Sequence[str] = (),
+    ts_cols: Sequence[str] = (),
+    memory_limit: str = "512MB",
+) -> int:
+    """Out-of-core DuckDB Parquet upsert preserving target column order and date/timestamp types.
+
+    Avoids loading large historical Parquet files into Pandas memory; deduplicates on `pk_cols`
+    keeping incoming rows on collision, and replaces the target file atomically with ZSTD.
+    """
+    target = Path(path)
+    if not new_rows:
+        return 0
+
+    con = duckdb.connect(":memory:")
+    try:
+        con.execute(f"SET memory_limit = '{memory_limit}';")
+        con.execute("SET threads = 2;")
+        con.execute("SET preserve_insertion_order = false;")
+
+        esc = _sql_path(target)
+        existing_cols: List[str] = [
+            str(r[0]) for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{esc}')").fetchall()
+        ]
+        existing_rows = int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{esc}')").fetchone()[0])
+
+        new_df = pd.DataFrame(list(new_rows))
+        for col in existing_cols:
+            if col not in new_df.columns:
+                new_df[col] = None
+        new_df = coerce_temporal_cols(new_df[existing_cols].copy(), date_cols=date_cols, ts_cols=ts_cols)
+        date_set, ts_set = set(date_cols), set(ts_cols)
+        valid_pks = [c for c in pk_cols if c in new_df.columns]
+        if valid_pks:
+            new_df = new_df.drop_duplicates(subset=valid_pks, keep="last").reset_index(drop=True)
+
+        con.register("_new_batch", new_df)
+
+        def _proj(col: str) -> str:
+            ident = _sql_ident(col)
+            if col in date_set:
+                return f"TRY_CAST({ident} AS DATE) AS {ident}"
+            if col in ts_set:
+                return f"TRY_CAST({ident} AS TIMESTAMP) AS {ident}"
+            return ident
+
+        proj_sql = ", ".join(_proj(c) for c in existing_cols)
+        plain_sql = ", ".join(_sql_ident(c) for c in existing_cols)
+        tmp = target.with_suffix(".tmp.parquet")
+        tmp_esc = _sql_path(tmp)
+
+        if existing_rows == 0 or not valid_pks:
+            query = f"SELECT {proj_sql} FROM _new_batch"
+        else:
+            part_sql = ", ".join(f"CAST({_sql_ident(k)} AS VARCHAR)" for k in valid_pks)
+            query = (
+                f"SELECT {plain_sql} FROM ("
+                f"SELECT {proj_sql}, 0 AS _upsert_ord FROM read_parquet('{esc}') "
+                f"UNION ALL "
+                f"SELECT {proj_sql}, 1 AS _upsert_ord FROM _new_batch"
+                f") QUALIFY ROW_NUMBER() OVER (PARTITION BY {part_sql} ORDER BY _upsert_ord DESC) = 1"
+            )
+
+        con.execute(f"COPY ({query}) TO '{tmp_esc}' (FORMAT PARQUET, COMPRESSION ZSTD)")
+        tmp.replace(target)
+        return int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{_sql_path(target)}')").fetchone()[0])
+    finally:
+        con.close()
 

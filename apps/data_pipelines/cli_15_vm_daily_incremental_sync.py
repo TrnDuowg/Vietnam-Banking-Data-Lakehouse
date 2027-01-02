@@ -10,6 +10,7 @@ no dynamic importlib hacks, no PySpark or SQLite dependency):
 from __future__ import annotations
 
 import argparse
+import gc
 import hashlib
 import json
 import os
@@ -27,6 +28,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from src.foundation.storage_io import (
+    coerce_temporal_cols as _coerce_temporal_cols,
+    upsert_parquet_out_of_core,
+)
 from src.layer1_bronze_ingestion.bronze_append import append_bronze_parquet_idempotent
 from src.layer1_bronze_ingestion.investor_flow_collector import InvestorFlowCollector
 from src.layer1_bronze_ingestion.macro_collector import (
@@ -77,21 +82,6 @@ def _write_parquet_atomic(df: pd.DataFrame, path: Path) -> None:
     tmp = path.with_suffix(".tmp.parquet")
     df.to_parquet(tmp, index=False, compression="zstd")
     tmp.replace(path)
-
-
-def _coerce_temporal_cols(
-    df: pd.DataFrame,
-    date_cols: tuple[str, ...] = (),
-    ts_cols: tuple[str, ...] = (),
-) -> pd.DataFrame:
-    for col in date_cols:
-        if col in df.columns:
-            parsed = pd.to_datetime(df[col], errors="coerce")
-            df[col] = parsed.dt.date.where(parsed.notna(), None)
-    for col in ts_cols:
-        if col in df.columns:
-            df[col] = pd.to_datetime(df[col], errors="coerce")
-    return df
 
 
 def _article_id_from_url(url: str) -> str:
@@ -376,12 +366,27 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
     if skip_fetch:
         return {"news_added": 0, "bronze_news_appended": 0, "news_quarantined": 0}
 
-    silver_df = pd.read_parquet(paths["silver_news"])
-    gold_df = pd.read_parquet(paths["gold_news"])
-    quar_df = pd.read_parquet(paths["quarantine_news"])
-    seen_ids = set(silver_df["article_id"].astype(str)).union(set(quar_df["article_id"].astype(str)))
-    seen_titles = {_normalize_title_key(t) for t in silver_df["title"].astype(str) if _normalize_title_key(t)}
-    old_gold_len, old_quar_len = len(gold_df), len(quar_df)
+    gc.collect()
+    con_idx = duckdb.connect(":memory:")
+    try:
+        con_idx.execute("SET memory_limit = '512MB'; SET threads = 2; SET preserve_insertion_order = false;")
+        s_pq = paths["silver_news"].resolve().as_posix().replace("'", "''")
+        g_pq = paths["gold_news"].resolve().as_posix().replace("'", "''")
+        q_pq = paths["quarantine_news"].resolve().as_posix().replace("'", "''")
+        seen_ids = {
+            str(r[0]) for r in con_idx.execute(
+                f"SELECT DISTINCT CAST(article_id AS VARCHAR) FROM read_parquet('{s_pq}') "
+                f"UNION SELECT DISTINCT CAST(article_id AS VARCHAR) FROM read_parquet('{q_pq}')"
+            ).fetchall() if r[0] is not None
+        }
+        seen_titles = {
+            tk for (t,) in con_idx.execute(f"SELECT DISTINCT CAST(title AS VARCHAR) FROM read_parquet('{s_pq}')").fetchall()
+            if t is not None and (tk := _normalize_title_key(str(t)))
+        }
+        old_gold_len = int(con_idx.execute(f"SELECT COUNT(*) FROM read_parquet('{g_pq}')").fetchone()[0])
+        old_quar_len = int(con_idx.execute(f"SELECT COUNT(*) FROM read_parquet('{q_pq}')").fetchone()[0])
+    finally:
+        con_idx.close()
 
     crawler = NewsCrawler(timeout=15, max_retries=2)
     raw_items: List[Dict[str, Any]] = []
@@ -496,20 +501,11 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
         gold_new.append({"article_id": aid, "symbol": primary, "inferred_tickers": inferred, "banking_topic_code": topic, "title": title, "published_time": pub_dt.to_pydatetime().replace(tzinfo=None), "date_id": pub_date, "summary": summary, "content": content, "url": url, "source_domain": src_domain, "image_url": img, "stream_type": stream, "salience_score": salience, "is_quant_relevant": 1, "sentiment_score": 0.0, "sentiment_label": "NEUTRAL", "sentiment_confidence": 0.5})
 
     if silver_new:
-        silver_merged = _coerce_temporal_cols(
-            pd.concat([silver_df, pd.DataFrame(silver_new)[list(silver_df.columns)]], ignore_index=True).drop_duplicates(subset=["article_id"], keep="last"),
-            date_cols=("published_date",),
-        )
-        _write_parquet_atomic(silver_merged, paths["silver_news"])
+        upsert_parquet_out_of_core(paths["silver_news"], silver_new, ("article_id",), date_cols=("published_date",))
     if gold_new:
-        gold_merged = _coerce_temporal_cols(
-            pd.concat([gold_df, pd.DataFrame(gold_new)[list(gold_df.columns)]], ignore_index=True).drop_duplicates(subset=["article_id", "symbol"], keep="last"),
-            date_cols=("date_id",),
-            ts_cols=("published_time",),
-        )
-        _write_parquet_atomic(gold_merged, paths["gold_news"])
+        upsert_parquet_out_of_core(paths["gold_news"], gold_new, ("article_id", "symbol"), date_cols=("date_id",), ts_cols=("published_time",))
     if quar_new:
-        _write_parquet_atomic(pd.concat([quar_df, pd.DataFrame(quar_new)[list(quar_df.columns)]], ignore_index=True).drop_duplicates(subset=["article_id"], keep="last"), paths["quarantine_news"])
+        upsert_parquet_out_of_core(paths["quarantine_news"], quar_new, ("article_id",))
 
     print(f"  [NEWS] Bronze +{bronze_news_appended:,} | Gold +{len(gold_new):,} ({old_gold_len:,} -> {old_gold_len + len(gold_new):,}) | Quar +{len(quar_new):,} ({old_quar_len:,} -> {old_quar_len + len(quar_new):,})")
     return {"news_added": len(gold_new), "bronze_news_appended": bronze_news_appended, "news_quarantined": len(quar_new)}
@@ -584,8 +580,9 @@ def sync_bank_features(paths: Dict[str, Path]) -> Dict[str, int]:
 
 
 def materialize_updated_tables_to_duckdb(paths: Dict[str, Path], materialize_all_updated: bool = False) -> None:
+    gc.collect()
     dconn = duckdb.connect(str(paths["duckdb"]))
-    dconn.execute("SET max_memory = '1024MB';")
+    dconn.execute("SET max_memory = '768MB';")
     dconn.execute("SET threads = 2;")
     dconn.execute("SET preserve_insertion_order = false;")
     try:

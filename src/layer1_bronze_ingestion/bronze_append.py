@@ -137,6 +137,9 @@ def append_bronze_parquet_idempotent(
 
     con = duckdb.connect(":memory:")
     try:
+        con.execute("SET memory_limit = '512MB';")
+        con.execute("SET threads = 2;")
+        con.execute("SET preserve_insertion_order = false;")
         if not target_path.exists():
             if enveloped.empty:
                 return BronzeAppendResult(target_path, 0, 0, 0, 0)
