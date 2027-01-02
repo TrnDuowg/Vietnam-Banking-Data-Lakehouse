@@ -342,6 +342,7 @@ def test_sync_news_coerces_timestamp_date_id_to_date32_without_arrow_error(tmp_p
         ]
     ).to_parquet(paths["quarantine_news"], index=False)
 
+    monkeypatch.setenv("DA2_DLQ_ROOT", str(tmp_path / "dlq_v2"))
     monkeypatch.setattr(cli15, "CAFEF_RSS_ENDPOINTS", [("cafef_banking", "https://cafef.vn/test.rss")])
     monkeypatch.setattr(
         cli15.NewsCrawler,
@@ -398,6 +399,8 @@ def test_coerce_temporal_cols_handles_null_dates_and_writes_date32(tmp_path: Pat
     assert loaded["date_id"].iloc[0] == date(2026, 12, 30)
     assert loaded["date_id"].iloc[1] == date(2027, 1, 2)
     assert pd.isna(loaded["date_id"].iloc[2])
+    assert pd.Timestamp(loaded["published_time"].iloc[1]) == pd.Timestamp("2027-01-02 08:30:00")
+    assert pd.isna(loaded["published_time"].iloc[2])
 
 
 def test_storage_io_and_cli_15_drain_duckdb_results_without_fetchone():
@@ -406,3 +409,379 @@ def test_storage_io_and_cli_15_drain_duckdb_results_without_fetchone():
     cli15_src = (root / "apps" / "data_pipelines" / "cli_15_vm_daily_incremental_sync.py").read_text(encoding="utf-8")
     assert ".fetchone(" not in storage_src
     assert ".fetchone(" not in cli15_src
+
+
+def _seed_minimal_news_parquets(paths: dict[str, Path]) -> None:
+    for k in ("bronze_news", "silver_news", "gold_news", "quarantine_news"):
+        paths[k].parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(
+        [
+            {
+                "article_id": "seed1",
+                "title": "Vietcombank cong bo ket qua kinh doanh quy 4",
+                "published_at": "2026-12-30 09:00:00",
+                "published_date": date(2026, 12, 30),
+                "summary": "Loi nhuan ngan hang",
+                "content": "Loi nhuan ngan hang",
+                "url": "https://cafef.vn/seed-vcb.chn",
+                "source": "cafef",
+                "source_domain": "cafef.vn",
+                "image_url": "",
+                "stream_type": "FINANCIAL_NEWS",
+                "inferred_tickers": "VCB",
+                "primary_ticker": "VCB",
+                "banking_topic_code": "EARNINGS_CAPITAL_DIVIDEND",
+                "salience_score": 0.8,
+                "is_quant_relevant": 1,
+                "simhash_64": "0123456789abcdef",
+                "sentiment_score": 0.2,
+                "sentiment_label": "POSITIVE",
+                "sentiment_confidence": 0.8,
+                "_ingested_at": "2026-12-30T09:00:00Z",
+            }
+        ]
+    ).to_parquet(paths["silver_news"], index=False)
+    pd.DataFrame(
+        [
+            {
+                "article_id": "seed1",
+                "symbol": "VCB",
+                "inferred_tickers": "VCB",
+                "banking_topic_code": "EARNINGS_CAPITAL_DIVIDEND",
+                "title": "Vietcombank cong bo ket qua kinh doanh quy 4",
+                "published_time": pd.Timestamp("2026-12-30 09:00:00"),
+                "date_id": date(2026, 12, 30),
+                "summary": "Loi nhuan ngan hang",
+                "content": "Loi nhuan ngan hang",
+                "url": "https://cafef.vn/seed-vcb.chn",
+                "source_domain": "cafef.vn",
+                "image_url": "",
+                "stream_type": "FINANCIAL_NEWS",
+                "salience_score": 0.8,
+                "is_quant_relevant": 1,
+                "sentiment_score": 0.2,
+                "sentiment_label": "POSITIVE",
+                "sentiment_confidence": 0.8,
+            }
+        ]
+    ).to_parquet(paths["gold_news"], index=False)
+    pd.DataFrame(
+        columns=[
+            "article_id", "symbol", "published_at", "title", "summary", "url",
+            "source", "image_url", "salience_score", "quarantine_reason", "quarantined_at",
+        ]
+    ).to_parquet(paths["quarantine_news"], index=False)
+
+
+def test_sync_news_260_daily_rss_rows_not_blocked_and_all_invalid_small_batch_dropped(tmp_path: Path, monkeypatch):
+    from apps.data_pipelines import cli_15_vm_daily_incremental_sync as cli15
+
+    # Case A: 260 valid banking RSS rows spanning 2 days in 2027 must NOT trip single_date_fallback_guard
+    root_a = tmp_path / "case_a"
+    paths_a = cli15._data_paths(root_a)
+    _seed_minimal_news_parquets(paths_a)
+    monkeypatch.setenv("DA2_DLQ_ROOT", str(root_a / "dlq_v2"))
+    monkeypatch.setattr(cli15, "CAFEF_RSS_ENDPOINTS", [("cafef_banking", "https://cafef.vn/test.rss")])
+    rss_260 = [
+        {
+            "url": f"https://cafef.vn/vcb-tang-von-{i}.chn",
+            "title": f"Vietcombank trien khai goi tin dung uu dai so {i}",
+            "summary": f"VCB cap nhat ke hoach tin dung nam 2027 dot {i}",
+            "published_at": "2027-01-02 08:30:00" if i < 150 else "2027-01-01 21:00:00",
+            "image_url": "",
+        }
+        for i in range(260)
+    ]
+    monkeypatch.setattr(cli15.NewsCrawler, "fetch_rss_feed", lambda self, rss_url, source_tag="": rss_260)
+    monkeypatch.setattr(cli15.NewsCrawler, "crawl_vneconomy_banking", lambda self, max_pages=1: [])
+
+    res_a = cli15.sync_news(paths_a, ["VCB"], skip_fetch=False)
+    assert res_a.get("cb_tripped", 0) == 0
+    assert res_a["news_added"] == 260
+    assert res_a["bronze_news_appended"] == 260
+    assert len(pd.read_parquet(paths_a["silver_news"])) == 261
+    assert len(pd.read_parquet(paths_a["gold_news"])) == 261
+    assert not (root_a / "dlq_v2").exists()
+
+    # Case B: < 50 rows where 100% fail contract (title < 8 chars) MUST NOT bypass filter into Silver/Gold
+    root_b = tmp_path / "case_b"
+    paths_b = cli15._data_paths(root_b)
+    _seed_minimal_news_parquets(paths_b)
+    monkeypatch.setenv("DA2_DLQ_ROOT", str(root_b / "dlq_v2"))
+    bad_5 = [
+        {
+            "url": f"https://cafef.vn/bad-{i}.chn",
+            "title": f"VCB {i}",
+            "summary": "Ngan hang Vietcombank",
+            "published_at": "2027-01-02 09:00:00",
+            "image_url": "",
+        }
+        for i in range(5)
+    ]
+    monkeypatch.setattr(cli15.NewsCrawler, "fetch_rss_feed", lambda self, rss_url, source_tag="": bad_5)
+    res_b = cli15.sync_news(paths_b, ["VCB"], skip_fetch=False)
+    assert res_b.get("cb_tripped", 0) == 0
+    assert res_b["news_added"] == 0
+    assert res_b["news_quarantined"] == 5
+    assert len(pd.read_parquet(paths_b["silver_news"])) == 1
+    assert len(pd.read_parquet(paths_b["gold_news"])) == 1
+    assert len(list((root_b / "dlq_v2").rglob("*.parquet"))) >= 1
+
+
+def test_sync_news_mixed_coerce_null_mapping_and_cb_block(tmp_path: Path, monkeypatch):
+    from apps.data_pipelines import cli_15_vm_daily_incremental_sync as cli15
+
+    # Row 0 invalid title -> dropped; Row 1 synthetic image URL -> coerced to ""; Row 2 valid image URL -> preserved
+    root_m = tmp_path / "mixed"
+    paths_m = cli15._data_paths(root_m)
+    _seed_minimal_news_parquets(paths_m)
+    monkeypatch.setenv("DA2_DLQ_ROOT", str(root_m / "dlq_v2"))
+    monkeypatch.setattr(cli15, "CAFEF_RSS_ENDPOINTS", [("cafef_banking", "https://cafef.vn/test.rss")])
+    mixed = [
+        {"url": "https://cafef.vn/bad-0.chn", "title": "short", "summary": "Vietcombank", "published_at": "2027-01-02 09:00:00", "image_url": "https://cafefcdn.com/valid0.jpg"},
+        {"url": "https://cafef.vn/vcb-coerced-1.chn", "title": "Vietcombank tang lai suat tien gui ky han 12 thang", "summary": "VCB cap nhat bieu lai suat", "published_at": "2027-01-02 09:05:00", "image_url": "https://cafefcdn.com/thumb_w/1200/khong-co-duoi-anh"},
+        {"url": "https://cafef.vn/tcb-valid-2.chn", "title": "Techcombank bao lai truoc thue nam 2026 tang manh", "summary": "TCB cong bo ket qua kinh doanh", "published_at": "2027-01-02 09:10:00", "image_url": "https://cafefcdn.com/thumb_w/1200/real-photo.jpg"},
+    ]
+    monkeypatch.setattr(cli15.NewsCrawler, "fetch_rss_feed", lambda self, rss_url, source_tag="": mixed)
+    monkeypatch.setattr(cli15.NewsCrawler, "crawl_vneconomy_banking", lambda self, max_pages=1: [])
+
+    res_m = cli15.sync_news(paths_m, ["VCB", "TCB"], skip_fetch=False)
+    assert res_m["news_added"] == 2
+    assert res_m["bronze_news_appended"] == 3
+    assert res_m["news_quarantined"] == 1
+    gold_m = pd.read_parquet(paths_m["gold_news"])
+    img_by_url = dict(zip(gold_m["url"], gold_m["image_url"]))
+    assert img_by_url["https://cafef.vn/vcb-coerced-1.chn"] == ""
+    assert img_by_url["https://cafef.vn/tcb-valid-2.chn"] == "https://cafefcdn.com/thumb_w/1200/real-photo.jpg"
+
+    # >=50 rows with >15% invalid titles MUST block Silver/Gold writes
+    root_cb = tmp_path / "cb_block"
+    paths_cb = cli15._data_paths(root_cb)
+    _seed_minimal_news_parquets(paths_cb)
+    monkeypatch.setenv("DA2_DLQ_ROOT", str(root_cb / "dlq_v2"))
+    bad_60 = [
+        {"url": f"https://cafef.vn/cb-{i}.chn", "title": "x" if i < 12 else f"Vietcombank ban tin tai chinh so {i}", "summary": "VCB", "published_at": "2027-01-02 09:00:00", "image_url": ""}
+        for i in range(60)
+    ]
+    monkeypatch.setattr(cli15.NewsCrawler, "fetch_rss_feed", lambda self, rss_url, source_tag="": bad_60)
+    res_cb = cli15.sync_news(paths_cb, ["VCB"], skip_fetch=False)
+    assert res_cb["cb_tripped"] == 1
+    assert res_cb["news_added"] == 0
+    assert len(pd.read_parquet(paths_cb["gold_news"])) == 1
+
+
+def test_sync_market_bars_blocks_cb_handles_empty_valid_and_preserves_null_volume(tmp_path: Path, monkeypatch):
+    from apps.data_pipelines import cli_15_vm_daily_incremental_sync as cli15
+
+    # _normalize_bar_units must NOT mask null/fractional volume as 0
+    norm = cli15._normalize_bar_units(
+        pd.DataFrame([{"symbol": "VCB", "timestamp": "2027-01-02 15:00:00", "open": 90000, "high": 91000, "low": 89000, "close": 90500, "volume": None}]),
+        {"VCB": "HOSE"},
+        "1D",
+    )
+    assert pd.isna(norm["volume"].iloc[0])
+
+    def _seed_market(root: Path) -> dict[str, Path]:
+        paths = cli15._data_paths(root)
+        for k in ("bronze_bars", "silver_bars", "gold_bars", "gold_indices", "quarantine_news"):
+            paths[k].parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame([{"symbol": "VCB", "exchange": "HOSE", "timeframe": "1D", "trading_date": date(2026, 12, 30), "timestamp": "2026-12-30 15:00:00", "open": 90.0, "high": 91.0, "low": 89.0, "close": 90.5, "volume": 1000, "value": 90.5, "daily_price_limit_pct": 0.07, "is_anomaly": 0, "data_tier": "REAL_API"}]).to_parquet(paths["silver_bars"], index=False)
+        pd.DataFrame([{"symbol": "VCB", "timeframe": "1D", "date_id": date(2026, 12, 30), "bar_time": pd.Timestamp("2026-12-30 15:00:00"), "open": 90.0, "high": 91.0, "low": 89.0, "close": 90.5, "volume": 1000, "value": 90.5, "data_tier": "REAL_API"}]).to_parquet(paths["gold_bars"], index=False)
+        pd.DataFrame([{"symbol": "VNINDEX", "timeframe": "1D", "trading_date": "2026-12-30", "timestamp": "2026-12-30 15:00:00", "open": 1200.0, "high": 1210.0, "low": 1195.0, "close": 1205.0, "volume": 500000, "data_tier": "REAL_API"}]).to_parquet(paths["gold_indices"], index=False)
+        return paths
+
+    # Small all-invalid batch (< 50) skips Silver/Gold overwrite but still updates indices
+    root_s = tmp_path / "mkt_small"
+    paths_s = _seed_market(root_s)
+    monkeypatch.setenv("DA2_DLQ_ROOT", str(root_s / "dlq_v2"))
+    monkeypatch.setattr(
+        cli15.MarketCollector,
+        "fetch_bars",
+        lambda self, sym, start_date, end_date, timeframe="1D": pd.DataFrame(
+            [{"symbol": sym, "timestamp": "2027-01-02 15:00:00", "open": 90, "high": 80, "low": 85, "close": 88, "volume": None}]
+        ) if timeframe == "1D" else pd.DataFrame(),
+    )
+    monkeypatch.setattr(
+        cli15.MarketCollector,
+        "fetch_index_bars",
+        lambda self, idx, start_date, end_date, timeframe="1D": pd.DataFrame(
+            [{"symbol": idx, "timeframe": "1D", "timestamp": "2027-01-02 15:00:00", "open": 1210.0, "high": 1220.0, "low": 1205.0, "close": 1215.0, "volume": 600000}]
+        ) if idx == "VNINDEX" else pd.DataFrame(),
+    )
+    res_s = cli15.sync_market_bars_and_indices(paths_s, ["VCB"], {"VCB": "HOSE"}, skip_fetch=False)
+    assert res_s.get("cb_tripped", 0) == 0
+    assert res_s["bars_added"] == 0
+    assert res_s["indices_added"] == 1
+    assert len(pd.read_parquet(paths_s["gold_bars"])) == 1
+
+    # >=50 rows with >10% invalid geometry trips market_bars CB
+    root_b = tmp_path / "mkt_cb"
+    paths_b = _seed_market(root_b)
+    monkeypatch.setenv("DA2_DLQ_ROOT", str(root_b / "dlq_v2"))
+    bad_bars = pd.DataFrame(
+        [{"symbol": "VCB", "timestamp": f"2026-11-{(i % 28) + 1:02d} 15:00:00", "open": 90, "high": 80 if i < 10 else 92, "low": 89, "close": 90, "volume": 1000} for i in range(60)]
+    )
+    monkeypatch.setattr(cli15.MarketCollector, "fetch_bars", lambda self, sym, start_date, end_date, timeframe="1D": bad_bars if timeframe == "1D" else pd.DataFrame())
+    res_b = cli15.sync_market_bars_and_indices(paths_b, ["VCB"], {"VCB": "HOSE"}, skip_fetch=False)
+    assert res_b["cb_tripped"] == 1
+    assert len(pd.read_parquet(paths_b["gold_bars"])) == 1
+
+
+def test_storage_io_upsert_pk_guard_and_transactional_view_materialization(tmp_path: Path):
+    import duckdb
+    import pytest
+    from src.foundation.storage_io import materialize_tables_to_duckdb, upsert_parquet_out_of_core
+
+    pq_path = tmp_path / "gold's_table.parquet"
+    pd.DataFrame([{"k1": "a", "k2": None, "val": 1}, {"k1": "b", "k2": "x", "val": 2}]).to_parquet(pq_path, index=False)
+
+    # Missing pk_cols must raise instead of wiping historical Parquet!
+    with pytest.raises(ValueError, match="Missing pk_cols"):
+        upsert_parquet_out_of_core(pq_path, [{"k1": "c", "val": 3}], ("typo_pk",))
+    assert len(pd.read_parquet(pq_path)) == 2
+
+    # NULL composite PK IS NOT DISTINCT FROM updates in place without duplicating
+    cnt = upsert_parquet_out_of_core(pq_path, [{"k1": "a", "k2": None, "val": 99}, {"k1": "c", "k2": "y", "val": 3}], ("k1", "k2"))
+    assert cnt == 3
+    out = pd.read_parquet(pq_path)
+    assert int(out.loc[out["k1"] == "a", "val"].iloc[0]) == 99
+
+    # Transactional VIEW -> BASE TABLE replacement, and rollback preserves VIEW on bad Parquet path
+    db_path = tmp_path / "test_mat.duckdb"
+    con = duckdb.connect(str(db_path))
+    con.execute("CREATE SCHEMA gold; CREATE SCHEMA silver;")
+    con.execute(f"CREATE VIEW gold.fact_macro_daily AS SELECT * FROM read_parquet('{pq_path.resolve().as_posix().replace(chr(39), chr(39)*2)}');")
+    con.execute(f"CREATE VIEW silver.news_articles_enriched AS SELECT * FROM read_parquet('{pq_path.resolve().as_posix().replace(chr(39), chr(39)*2)}');")
+    con.close()
+
+    with pytest.raises(Exception):
+        materialize_tables_to_duckdb(db_path, [("gold", "fact_macro_daily", tmp_path / "missing.parquet")], materialize_all_updated=True)
+    con = duckdb.connect(str(db_path), read_only=True)
+    assert con.execute("SELECT table_type FROM information_schema.tables WHERE table_schema='gold' AND table_name='fact_macro_daily'").fetchall()[0][0] == "VIEW"
+    con.close()
+
+    materialize_tables_to_duckdb(
+        db_path,
+        [("gold", "fact_macro_daily", pq_path), ("silver", "news_articles_enriched", pq_path)],
+        materialize_all_updated=False,
+    )
+    con = duckdb.connect(str(db_path), read_only=True)
+    assert con.execute("SELECT table_type FROM information_schema.tables WHERE table_schema='gold' AND table_name='fact_macro_daily'").fetchall()[0][0] == "BASE TABLE"
+    assert con.execute("SELECT table_type FROM information_schema.tables WHERE table_schema='silver' AND table_name='news_articles_enriched'").fetchall()[0][0] == "VIEW"
+    con.close()
+
+
+def test_cli_15_main_exit_codes_0_1_2_and_atomic_summary(tmp_path: Path, monkeypatch):
+    import duckdb
+    import json
+    import sys
+    from apps.data_pipelines import cli_15_vm_daily_incremental_sync as cli15
+
+    db_path = tmp_path / "banking_lakehouse.duckdb"
+    con = duckdb.connect(str(db_path))
+    con.execute("CREATE SCHEMA mdm; CREATE SCHEMA gold;")
+    con.execute("CREATE TABLE mdm.banks (ticker VARCHAR, current_exchange VARCHAR); INSERT INTO mdm.banks VALUES ('VCB','HOSE'),('SECTOR','ALL');")
+    for tbl in cli15.MATERIALIZED_TABLES:
+        sch, name = tbl.split(".")
+        con.execute(f"CREATE TABLE {sch}.{name} (id VARCHAR); INSERT INTO {sch}.{name} VALUES ('1');")
+    con.close()
+
+    monkeypatch.setattr(cli15, "extend_calendars", lambda paths: {"mdm_calendar_added": 0, "dim_date_added": 0})
+    monkeypatch.setattr(cli15, "sync_investor_flow", lambda paths, syms, skip_fetch=False: {"flow_added": 0, "bronze_flow_appended": 0})
+    monkeypatch.setattr(cli15, "sync_news", lambda paths, syms, skip_fetch=False: {"news_added": 0, "bronze_news_appended": 0, "news_quarantined": 0})
+    monkeypatch.setattr(cli15, "sync_macro", lambda paths, skip_fetch=False: {"macro_rows_added": 0, "macro_changed": 1, "bronze_macro_appended": 0})
+    monkeypatch.setattr(cli15, "sync_bank_features", lambda paths: {"features_added": 0})
+    monkeypatch.setattr(cli15, "materialize_updated_tables_to_duckdb", lambda paths, materialize_all_updated=False: None)
+
+    summary_p = tmp_path / "summary.json"
+    monkeypatch.setattr(sys, "argv", ["cli_15", "--data-root", str(tmp_path), "--summary-json", str(summary_p)])
+
+    # rc=0 and data_changed=True when macro_changed=1 even if total_new_rows=0
+    monkeypatch.setattr(cli15, "sync_market_bars_and_indices", lambda paths, syms, ex, skip_fetch=False: {"bars_added": 0, "bronze_bars_appended": 0, "indices_added": 0, "bars_1w_updated": 0})
+    monkeypatch.setattr(cli15, "verify_integrity", lambda paths, pc, ps, materialize_duckdb=False: {"ok": True, "errors": [], "counts": {}, "db_size_bytes": 1})
+    assert cli15.main() == 0
+    s0 = json.loads(summary_p.read_text(encoding="utf-8"))
+    assert s0["data_changed"] is True
+    assert s0["total_new_rows"] == 0
+
+    # rc=1 when integrity gate fails
+    monkeypatch.setattr(cli15, "verify_integrity", lambda paths, pc, ps, materialize_duckdb=False: {"ok": False, "errors": ["boom"], "counts": {}, "db_size_bytes": 1})
+    assert cli15.main() == 1
+
+    # rc=2 when contract CB tripped
+    monkeypatch.setattr(cli15, "sync_market_bars_and_indices", lambda paths, syms, ex, skip_fetch=False: {"bars_added": 0, "bronze_bars_appended": 0, "indices_added": 0, "bars_1w_updated": 0, "cb_tripped": 1})
+    monkeypatch.setattr(cli15, "verify_integrity", lambda paths, pc, ps, materialize_duckdb=False: {"ok": True, "errors": [], "counts": {}, "db_size_bytes": 1})
+    assert cli15.main() == 2
+
+
+def test_compute_incremental_bank_features_emits_zero_future_warning():
+    import warnings
+    from src.layer3_gold_analytics.feature_store_builder import compute_incremental_bank_features
+
+    bars_vcb = [
+        {
+            "symbol": "VCB", "timeframe": "1D", "date_id": date(2026, 12, d),
+            "bar_time": pd.Timestamp(2026, 12, d, 15, 0),
+            "open": 90.0 + d * 0.1, "high": 91.0 + d * 0.1, "low": 89.0 + d * 0.1,
+            "close": 90.5 + d * 0.1, "volume": 100000 + d * 1000,
+        }
+        for d in range(1, 20)
+    ]
+    bars_new = [
+        {
+            "symbol": "TCB", "timeframe": "1D", "date_id": date(2026, 12, d),
+            "bar_time": pd.Timestamp(2026, 12, d, 15, 0),
+            "open": 25.0, "high": 26.0, "low": 24.5, "close": 25.5, "volume": 50000,
+        }
+        for d in range(10, 15)
+    ]
+    bars = pd.DataFrame(bars_vcb + bars_new)
+    existing = pd.DataFrame(bars_vcb[:10]).copy()
+    existing["feature_time"] = existing["bar_time"]
+    existing["timestamp"] = existing["bar_time"]
+    for col in ("log_return", "volatility_20", "vwap", "bb_middle", "bb_upper", "bb_lower", "bb_bandwidth", "news_count_7d"):
+        existing[col] = 0.1
+    existing["sentiment_score_weighted"] = pd.Series([None] * len(existing), dtype="float64")
+    existing["sentiment_confidence_avg"] = pd.Series([None] * len(existing), dtype="object")
+    existing["year"] = pd.Series([2026] * len(existing), dtype="int64")
+    existing["is_yield_inverted"] = pd.Series([False] * len(existing), dtype="bool")
+    existing["vn10y_yield"] = 2.8
+    existing["interbank_on"] = 3.0
+    existing["usd_vnd_central"] = 25000.0
+    existing["_calculated_at"] = pd.Timestamp.now(tz="Asia/Saigon")
+
+    macro = pd.DataFrame(
+        [
+            {"date": "2026-12-10", "vn10y": 2.9, "yield_slope_10_2": 0.4, "is_yield_inverted": False, "slope_confidence": "HIGH", "refinancing_rate": 4.5, "interbank_on": 3.1, "usd_vnd_central": 25100.0},
+            {"date": "2026-12-15", "vn10y": 3.4, "yield_slope_10_2": 0.6, "is_yield_inverted": True, "slope_confidence": "HIGH", "refinancing_rate": 4.5, "interbank_on": 4.0, "usd_vnd_central": 25400.0},
+            {"date": "2027-05-31", "vn10y": 9.9, "yield_slope_10_2": -2.0, "is_yield_inverted": True, "slope_confidence": "LOW", "refinancing_rate": 9.0, "interbank_on": 9.9, "usd_vnd_central": 30000.0},
+        ]
+    )
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        warnings.simplefilter("error", RuntimeWarning)
+        merged, added = compute_incremental_bank_features(
+            existing, bars, macro, cutoff_map={"1D": pd.Timestamp("2026-12-08")}
+        )
+        merged_empty_ret, _ = compute_incremental_bank_features(
+            existing, bars, macro, cutoff_map={"1D": pd.Timestamp("2026-12-01")}
+        )
+        merged_no_macro, _ = compute_incremental_bank_features(
+            existing, bars, pd.DataFrame(), cutoff_map={"1D": pd.Timestamp("2026-12-08")}
+        )
+
+    assert len(merged) == 24
+    assert added == 14
+    assert list(merged.columns) == list(existing.columns)
+    assert merged["sentiment_score_weighted"].dtype == existing["sentiment_score_weighted"].dtype
+    assert list(merged_empty_ret.columns) == list(existing.columns)
+    assert merged_empty_ret["sentiment_score_weighted"].dtype == existing["sentiment_score_weighted"].dtype
+    d12 = merged[(merged["symbol"] == "VCB") & (merged["date_id"] == date(2026, 12, 12))].iloc[0]
+    d16 = merged[(merged["symbol"] == "VCB") & (merged["date_id"] == date(2026, 12, 16))].iloc[0]
+    assert d12["vn10y_yield"] == 2.9
+    assert bool(d12["is_yield_inverted"]) is False
+    assert d16["vn10y_yield"] == 3.4
+    assert bool(d16["is_yield_inverted"]) is True
+    assert not (merged["vn10y_yield"] == 9.9).any()
+    assert len(merged_no_macro) == 24

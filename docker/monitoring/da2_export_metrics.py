@@ -85,23 +85,38 @@ def build_metrics_text(
         ]
     )
 
-    # 2. Last sync summary & Data Quality gate metrics
+    # 2. Last sync summary & independent state file metrics
+    effective_state_path = state_path if state_path is not None else STATE_PATH
+    state_obj: dict[str, object] | None = None
+    state_corrupt = False
+    if effective_state_path.exists():
+        try:
+            loaded_st = json.loads(effective_state_path.read_text(encoding="utf-8"))
+            if isinstance(loaded_st, dict):
+                state_obj = loaded_st
+            else:
+                state_corrupt = True
+        except Exception:
+            state_corrupt = True
+
     if summary_path.exists():
         try:
             d = json.loads(summary_path.read_text(encoding="utf-8"))
+            if not isinstance(d, dict):
+                d = {}
         except Exception:
             d = {}
         status_ok = 1 if d.get("status") == "ok" else 0
         finished_ts = _parse_iso_ts(d.get("finished_at", ""))
-        effective_state_path = state_path if state_path is not None else STATE_PATH
-        if effective_state_path.exists():
-            try:
-                st = json.loads(effective_state_path.read_text(encoding="utf-8"))
-                st_ts = _parse_iso_ts(st.get("updated_at", ""))
-                if st_ts >= finished_ts and st.get("status") != "ok":
-                    status_ok = 0
-            except Exception:
-                pass
+        cb_tripped = int(d.get("contracts_cb_tripped", 0) or 0)
+        if state_corrupt:
+            status_ok = 0
+        elif state_obj is not None:
+            st_ts = _parse_iso_ts(state_obj.get("updated_at", ""))
+            if st_ts >= finished_ts and state_obj.get("status") != "ok":
+                status_ok = 0
+                if state_obj.get("reason") == "contract_circuit_breaker_tripped":
+                    cb_tripped = 1
         duration_sec = float(d.get("duration_sec", 0.0) or 0.0)
         total_new = int(d.get("total_new_rows", 0) or 0)
         news_quar = int((d.get("stage3_news") or {}).get("news_quarantined", 0) or 0)
@@ -155,9 +170,21 @@ def build_metrics_text(
             for tbl, cnt in sorted(counts.items()):
                 lines.append(f'da2_table_rows{{table="{_escape_prom_label(tbl)}"}} {int(cnt)}')
 
-        cb_tripped = int(d.get("contracts_cb_tripped", 0) or 0)
         lines.extend(
             [
+                "# HELP da2_contract_circuit_breaker_tripped Whether any Data Contract Circuit Breaker tripped during last sync.",
+                "# TYPE da2_contract_circuit_breaker_tripped gauge",
+                f"da2_contract_circuit_breaker_tripped {cb_tripped}",
+            ]
+        )
+    elif state_corrupt or state_obj is not None:
+        status_ok = 0 if (state_corrupt or (state_obj is not None and state_obj.get("status") != "ok")) else 1
+        cb_tripped = 1 if (state_obj is not None and state_obj.get("reason") == "contract_circuit_breaker_tripped") else 0
+        lines.extend(
+            [
+                "# HELP da2_sync_status Last daily sync status (1=ok, 0=failed).",
+                "# TYPE da2_sync_status gauge",
+                f"da2_sync_status {status_ok}",
                 "# HELP da2_contract_circuit_breaker_tripped Whether any Data Contract Circuit Breaker tripped during last sync.",
                 "# TYPE da2_contract_circuit_breaker_tripped gauge",
                 f"da2_contract_circuit_breaker_tripped {cb_tripped}",

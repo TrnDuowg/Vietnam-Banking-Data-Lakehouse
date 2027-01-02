@@ -79,7 +79,7 @@ def _classify_dtype_compatibility(series: pd.Series, col_spec: ColumnContract) -
     if target == "int":
         if pd.api.types.is_bool_dtype(dtype):
             return "BREAKING"
-        if non_null.map(lambda v: isinstance(v, bool)).any():
+        if non_null.map(lambda v: isinstance(v, (bool, np.bool_))).any():
             return "BREAKING"
         if pd.api.types.is_integer_dtype(dtype):
             return "WIDENED" if str(dtype) in ("int8", "int16", "int32", "uint8", "uint16", "uint32") else "OK"
@@ -93,7 +93,7 @@ def _classify_dtype_compatibility(series: pd.Series, col_spec: ColumnContract) -
     if target == "float":
         if pd.api.types.is_bool_dtype(dtype):
             return "BREAKING"
-        if non_null.map(lambda v: isinstance(v, bool)).any():
+        if non_null.map(lambda v: isinstance(v, (bool, np.bool_))).any():
             return "BREAKING"
         if pd.api.types.is_float_dtype(dtype):
             return "WIDENED" if str(dtype) == "float32" else "OK"
@@ -107,9 +107,11 @@ def _classify_dtype_compatibility(series: pd.Series, col_spec: ColumnContract) -
     if target == "date":
         if pd.api.types.is_datetime64_any_dtype(dtype):
             return "WIDENED"
+        if non_null.map(lambda v: isinstance(v, (bool, np.bool_, int, float, np.integer, np.floating))).any():
+            return "BREAKING"
         if non_null.map(lambda v: type(v) is date).all():
             return "OK"
-        parsed = pd.to_datetime(non_null, errors="coerce")
+        parsed = pd.to_datetime(non_null, errors="coerce", format="mixed")
         if parsed.isna().any():
             return "BREAKING"
         return "WIDENED"
@@ -117,7 +119,9 @@ def _classify_dtype_compatibility(series: pd.Series, col_spec: ColumnContract) -
     if target == "timestamp":
         if pd.api.types.is_datetime64_any_dtype(dtype):
             return "OK"
-        parsed = pd.to_datetime(non_null, errors="coerce")
+        if non_null.map(lambda v: isinstance(v, (bool, np.bool_, int, float, np.integer, np.floating))).any():
+            return "BREAKING"
+        parsed = pd.to_datetime(non_null, errors="coerce", format="mixed")
         if parsed.isna().any():
             return "BREAKING"
         return "WIDENED"

@@ -31,8 +31,13 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.foundation.storage_io import (
     coerce_temporal_cols as _coerce_temporal_cols,
+    daily_sync_duckdb_targets,
     load_news_dedup_state,
+    materialize_tables_to_duckdb as _materialize_tables_to_duckdb,
+    resolve_daily_sync_paths as _data_paths,
     upsert_parquet_out_of_core,
+    write_json_atomic as _write_json_atomic,
+    write_parquet_atomic as _write_parquet_atomic,
 )
 from src.layer1_bronze_ingestion.bronze_append import append_bronze_parquet_idempotent
 from src.layer1_bronze_ingestion.investor_flow_collector import InvestorFlowCollector
@@ -46,7 +51,11 @@ from src.layer1_bronze_ingestion.macro_collector import (
 )
 from src.layer1_bronze_ingestion.market_collector import MarketCollector
 from src.layer1_bronze_ingestion.news_collector import CAFEF_RSS_ENDPOINTS, NewsCrawler
-from src.layer2_silver_curation.contracts.batch_guard import guard_batch_before_write, resolve_dlq_root
+from src.layer2_silver_curation.contracts.batch_guard import (
+    format_contract_block_message,
+    guard_batch_before_write,
+    resolve_dlq_root,
+)
 from src.layer2_silver_curation.macro_curator import apply_daily_macro_overlay
 from src.layer2_silver_curation.market_curator import (
     get_daily_price_limit_pct,
@@ -80,13 +89,6 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _write_parquet_atomic(df: pd.DataFrame, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp.parquet")
-    df.to_parquet(tmp, index=False, compression="zstd")
-    tmp.replace(path)
-
-
 def _article_id_from_url(url: str) -> str:
     return hashlib.md5(str(url or "").strip().lower().encode("utf-8")).hexdigest()
 
@@ -96,29 +98,6 @@ def _domain_from_url(url: str) -> str:
         return urlparse(str(url or "")).netloc.lower().removeprefix("www.") or "unknown"
     except Exception:
         return "unknown"
-
-
-def _data_paths(data_root: Path) -> Dict[str, Path]:
-    return {
-        "duckdb": data_root / "banking_lakehouse.duckdb",
-        "mdm_banks": data_root / "01_reference_mdm" / "entities" / "mdm_banks.parquet",
-        "mdm_calendar": data_root / "01_reference_mdm" / "calendar" / "mdm_vn_trading_calendar.parquet",
-        "dim_date": data_root / "04_gold_analytical" / "star_schema" / "dimensions" / "gold_dim_date.parquet",
-        "bronze_bars": data_root / "02_bronze_raw" / "market_bars" / "bronze_market_bars.parquet",
-        "bronze_news": data_root / "02_bronze_raw" / "news_articles" / "bronze_news_articles.parquet",
-        "bronze_macro": data_root / "02_bronze_raw" / "macro" / "bronze_macro_indicators.parquet",
-        "bronze_flow": data_root / "02_bronze_raw" / "investor_flow" / "bronze_investor_flow.parquet",
-        "silver_bars": data_root / "03_silver_curated" / "validated" / "market_bars_clean" / "silver_market_bars_clean.parquet",
-        "gold_bars": data_root / "04_gold_analytical" / "star_schema" / "facts" / "gold_fact_market_bars.parquet",
-        "gold_features": data_root / "04_gold_analytical" / "quant_feature_store" / "gold_fact_bank_features.parquet",
-        "gold_indices": data_root / "04_gold_analytical" / "star_schema" / "facts" / "gold_fact_market_indices.parquet",
-        "gold_flow": data_root / "04_gold_analytical" / "star_schema" / "facts" / "gold_fact_investor_flow.parquet",
-        "silver_news": data_root / "03_silver_curated" / "validated" / "news_curated" / "silver_news_articles_enriched.parquet",
-        "gold_news": data_root / "04_gold_analytical" / "star_schema" / "facts" / "gold_fact_news_signals.parquet",
-        "quarantine_news": data_root / "03_silver_curated" / "quarantine" / "quarantine_news_articles.parquet",
-        "silver_macro": data_root / "03_silver_curated" / "validated" / "silver_macro_daily_aligned.parquet",
-        "gold_macro": data_root / "04_gold_analytical" / "star_schema" / "facts" / "gold_fact_macro_daily.parquet",
-    }
 
 
 def _build_calendar_rows(start_dt: date, end_dt: date, dow_col: str) -> pd.DataFrame:
@@ -179,7 +158,8 @@ def _normalize_bar_units(df_raw: pd.DataFrame, exchange_map: Dict[str, str], tim
         is_raw_vnd = vals > 500.0
         df[f"{col}_vnd"] = vals.where(is_raw_vnd, vals * 1000.0)
         df[col] = (vals / 1000.0).where(is_raw_vnd, vals)
-    df["volume"] = pd.to_numeric(df["volume"], errors="coerce").fillna(0).astype("int64")
+    vol_num = pd.to_numeric(df["volume"], errors="coerce")
+    df["volume"] = vol_num.where(vol_num.isna() | (vol_num % 1 == 0)).astype("Int64")
     df["timestamp"] = pd.to_datetime(df["timestamp"]).dt.strftime("%Y-%m-%d %H:%M:%S")
     df["symbol"] = df["symbol"].astype(str).str.upper()
     df["ticker"] = df["symbol"]
@@ -274,7 +254,7 @@ def sync_market_bars_and_indices(
                 "high_raw": incoming["high_vnd"].astype(float),
                 "low_raw": incoming["low_vnd"].astype(float),
                 "close_raw": incoming["close_vnd"].astype(float),
-                "volume_raw": incoming["volume"].astype("int64"),
+                "volume_raw": incoming["volume"].astype("Int64"),
                 "value_raw": incoming["value"].astype(float),
                 "data_tier": incoming["data_tier"].astype(str),
             }
@@ -288,39 +268,45 @@ def sync_market_bars_and_indices(
             schema_version="v2.0",
         )
         stats["bronze_bars_appended"] = brz_res.appended_rows
-        cb_mkt = guard_batch_before_write("market_bars", incoming, dlq_root=resolve_dlq_root(None if os.getenv("DA2_DLQ_ROOT") else paths["quarantine_news"].parent / "dlq_v2"), batch_id=batch_id_mkt)
+        cb_mkt = guard_batch_before_write(
+            "market_bars",
+            incoming,
+            dlq_root=resolve_dlq_root(fallback_dir=paths["quarantine_news"].parent / "dlq_v2"),
+            batch_id=batch_id_mkt,
+        )
         if cb_mkt.blocked:
             stats["cb_tripped"] = 1
-            print(f"  [CONTRACT BLOCK] market_bars CB tripped ({cb_mkt.quarantine_ratio:.1%}); skipping Silver/Gold overwrite.")
+            print(format_contract_block_message("market_bars", cb_mkt))
             return stats
         if not cb_mkt.invalid_df.empty:
             incoming = incoming.iloc[list(cb_mkt.valid_positions)].reset_index(drop=True)
 
-        silver_merged = pd.concat([silver_df, incoming[silver_cols]], ignore_index=True)
-        silver_merged["timestamp"] = pd.to_datetime(silver_merged["timestamp"]).dt.strftime("%Y-%m-%d %H:%M:%S")
-        silver_merged = silver_merged.drop_duplicates(subset=["symbol", "timeframe", "timestamp"], keep="last")
+        if not incoming.empty:
+            silver_merged = pd.concat([silver_df, incoming[silver_cols]], ignore_index=True)
+            silver_merged["timestamp"] = pd.to_datetime(silver_merged["timestamp"]).dt.strftime("%Y-%m-%d %H:%M:%S")
+            silver_merged = silver_merged.drop_duplicates(subset=["symbol", "timeframe", "timestamp"], keep="last")
 
-        gold_merged = pd.concat([gold_df, incoming[gold_cols]], ignore_index=True)
-        gold_merged["bar_time"] = pd.to_datetime(gold_merged["bar_time"])
-        gold_merged = gold_merged.drop_duplicates(subset=["symbol", "timeframe", "bar_time"], keep="last")
+            gold_merged = pd.concat([gold_df, incoming[gold_cols]], ignore_index=True)
+            gold_merged["bar_time"] = pd.to_datetime(gold_merged["bar_time"])
+            gold_merged = gold_merged.drop_duplicates(subset=["symbol", "timeframe", "bar_time"], keep="last")
 
-        w1_resampled = resample_weekly_from_daily(silver_merged[silver_merged["timeframe"] == "1D"].copy())
-        if not w1_resampled.empty:
-            cutoff_mon = pd.Timestamp("2026-09-28")
-            w1_recent = w1_resampled[w1_resampled["bar_time"] >= cutoff_mon]
-            stats["bars_1w_updated"] = len(w1_recent)
-            silver_merged = silver_merged[~((silver_merged["timeframe"] == "1W") & (pd.to_datetime(silver_merged["timestamp"]) >= cutoff_mon))]
-            silver_merged = pd.concat([silver_merged, w1_recent[silver_cols]], ignore_index=True).drop_duplicates(subset=["symbol", "timeframe", "timestamp"], keep="last")
-            gold_merged = gold_merged[~((gold_merged["timeframe"] == "1W") & (pd.to_datetime(gold_merged["bar_time"]) >= cutoff_mon))]
-            gold_merged = pd.concat([gold_merged, w1_recent[gold_cols]], ignore_index=True).drop_duplicates(subset=["symbol", "timeframe", "bar_time"], keep="last")
+            w1_resampled = resample_weekly_from_daily(silver_merged[silver_merged["timeframe"] == "1D"].copy())
+            if not w1_resampled.empty:
+                cutoff_mon = pd.Timestamp("2026-09-28")
+                w1_recent = w1_resampled[w1_resampled["bar_time"] >= cutoff_mon]
+                stats["bars_1w_updated"] = len(w1_recent)
+                silver_merged = silver_merged[~((silver_merged["timeframe"] == "1W") & (pd.to_datetime(silver_merged["timestamp"]) >= cutoff_mon))]
+                silver_merged = pd.concat([silver_merged, w1_recent[silver_cols]], ignore_index=True).drop_duplicates(subset=["symbol", "timeframe", "timestamp"], keep="last")
+                gold_merged = gold_merged[~((gold_merged["timeframe"] == "1W") & (pd.to_datetime(gold_merged["bar_time"]) >= cutoff_mon))]
+                gold_merged = pd.concat([gold_merged, w1_recent[gold_cols]], ignore_index=True).drop_duplicates(subset=["symbol", "timeframe", "bar_time"], keep="last")
 
-        silver_merged = _coerce_temporal_cols(silver_merged, date_cols=("trading_date",))
-        gold_merged = _coerce_temporal_cols(gold_merged, date_cols=("date_id",), ts_cols=("bar_time",))
-        _write_parquet_atomic(silver_merged.sort_values(["symbol", "timeframe", "timestamp"]).reset_index(drop=True), paths["silver_bars"])
-        gold_merged = gold_merged.sort_values(["symbol", "timeframe", "bar_time"]).reset_index(drop=True)
-        _write_parquet_atomic(gold_merged, paths["gold_bars"])
-        stats["bars_added"] = len(gold_merged) - old_gold_len
-        print(f"  [MARKET] Bronze +{brz_res.appended_rows:,} | Gold {old_gold_len:,} -> {len(gold_merged):,} ({stats['bars_added']:+,})")
+            silver_merged = _coerce_temporal_cols(silver_merged, date_cols=("trading_date",))
+            gold_merged = _coerce_temporal_cols(gold_merged, date_cols=("date_id",), ts_cols=("bar_time",))
+            _write_parquet_atomic(silver_merged.sort_values(["symbol", "timeframe", "timestamp"]).reset_index(drop=True), paths["silver_bars"])
+            gold_merged = gold_merged.sort_values(["symbol", "timeframe", "bar_time"]).reset_index(drop=True)
+            _write_parquet_atomic(gold_merged, paths["gold_bars"])
+            stats["bars_added"] = len(gold_merged) - old_gold_len
+            print(f"  [MARKET] Bronze +{brz_res.appended_rows:,} | Gold {old_gold_len:,} -> {len(gold_merged):,} ({stats['bars_added']:+,})")
 
     idx_df = pd.read_parquet(paths["gold_indices"])
     old_idx_len = len(idx_df)
@@ -452,13 +438,21 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
             schema_version="v2.0",
         )
         bronze_news_appended = brz_res.appended_rows
-        cb_news = guard_batch_before_write("news_articles", pd.DataFrame(raw_bronze_rows), dlq_root=resolve_dlq_root(None if os.getenv("DA2_DLQ_ROOT") else paths["quarantine_news"].parent / "dlq_v2"), batch_id=batch_id_news)
+        cb_news = guard_batch_before_write(
+            "news_articles",
+            pd.DataFrame(raw_bronze_rows),
+            dlq_root=resolve_dlq_root(fallback_dir=paths["quarantine_news"].parent / "dlq_v2"),
+            batch_id=batch_id_news,
+            run_distribution_guards=False,
+        )
         if cb_news.blocked:
-            print(f"  [CONTRACT BLOCK] news_articles CB tripped ({cb_news.quarantine_ratio:.1%}); skipping Silver/Gold overwrite.")
+            print(format_contract_block_message("news_articles", cb_news))
             return {"news_added": 0, "bronze_news_appended": bronze_news_appended, "news_quarantined": len(cb_news.invalid_df), "cb_tripped": 1}
-        if not cb_news.valid_df.empty:
-            coerced_imgs = cb_news.valid_df["image_url"].tolist() if "image_url" in cb_news.valid_df.columns else None
-            raw_bronze_rows = [{**raw_bronze_rows[p], **({"image_url": "" if pd.isna(coerced_imgs[i]) else coerced_imgs[i]} if coerced_imgs is not None else {})} for i, p in enumerate(cb_news.valid_positions)]
+        coerced_imgs = cb_news.valid_df["image_url"].tolist() if "image_url" in cb_news.valid_df.columns else None
+        raw_bronze_rows = [
+            {**raw_bronze_rows[p], **({"image_url": "" if pd.isna(coerced_imgs[i]) else coerced_imgs[i]} if coerced_imgs is not None else {})}
+            for i, p in enumerate(cb_news.valid_positions)
+        ]
 
     bank_set = {s.upper() for s in symbols}
     silver_new: List[Dict[str, Any]] = []
@@ -472,9 +466,11 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
         seen_ids.add(aid)
 
         summary, content = row["summary"], row["content"]
-        pub_dt = pd.to_datetime(row["published_at"], errors="coerce")
+        pub_dt = pd.to_datetime(row["published_at"], errors="coerce", format="mixed")
         if pd.isna(pub_dt):
-            pub_dt = pd.Timestamp.now()
+            pub_dt = pd.Timestamp.now(tz="Asia/Ho_Chi_Minh").tz_localize(None)
+        elif pub_dt.tzinfo is not None:
+            pub_dt = pub_dt.tz_convert("Asia/Ho_Chi_Minh").tz_localize(None)
         pub_str, pub_date = pub_dt.strftime("%Y-%m-%d %H:%M:%S"), pub_dt.date()
         src_domain, img = row["source_domain"], row["image_url"]
         title_key = _normalize_title_key(title)
@@ -507,8 +503,10 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
     if quar_new:
         upsert_parquet_out_of_core(paths["quarantine_news"], quar_new, ("article_id",))
 
-    print(f"  [NEWS] Bronze +{bronze_news_appended:,} | Gold +{len(gold_new):,} ({old_gold_len:,} -> {old_gold_len + len(gold_new):,}) | Quar +{len(quar_new):,} ({old_quar_len:,} -> {old_quar_len + len(quar_new):,})")
-    return {"news_added": len(gold_new), "bronze_news_appended": bronze_news_appended, "news_quarantined": len(quar_new)}
+    contract_quar_cnt = len(cb_news.invalid_df) if raw_bronze_rows or (locals().get("cb_news") is not None) else 0
+    total_quar_cnt = len(quar_new) + contract_quar_cnt
+    print(f"  [NEWS] Bronze +{bronze_news_appended:,} | Gold +{len(gold_new):,} ({old_gold_len:,} -> {old_gold_len + len(gold_new):,}) | Quar +{total_quar_cnt:,} ({old_quar_len:,} -> {old_quar_len + len(quar_new):,})")
+    return {"news_added": len(gold_new), "bronze_news_appended": bronze_news_appended, "news_quarantined": total_quar_cnt}
 
 
 def sync_macro(paths: Dict[str, Path], target_end: date = CALENDAR_TARGET_END, skip_fetch: bool = False) -> Dict[str, Any]:
@@ -561,10 +559,12 @@ def sync_macro(paths: Dict[str, Path], target_end: date = CALENDAR_TARGET_END, s
         interbank_date=ib_date,
         aligned_at=_now_iso(),
     )
+    cmp_cols = [c for c in gold_out.columns if c in gold_df.columns and not c.startswith("_")]
+    macro_changed = (added_rows != 0) or (not gold_out[cmp_cols].reset_index(drop=True).equals(gold_df[cmp_cols].reset_index(drop=True)))
     _write_parquet_atomic(silver_out, paths["silver_macro"])
     _write_parquet_atomic(gold_out, paths["gold_macro"])
     print(f"  [MACRO] Bronze +{bronze_macro_appended:,} | Gold {old_gold_len:,} -> {len(gold_out):,} ({added_rows:+,})")
-    return {"macro_rows_added": added_rows, "bronze_macro_appended": bronze_macro_appended, "fx_source": fx_source, "fx_date": fx_date, "fx_sell": fx_sell, "fx_central": fx_central, "interbank_on": ib_on, "interbank_date": ib_date}
+    return {"macro_rows_added": added_rows, "macro_changed": int(macro_changed), "bronze_macro_appended": bronze_macro_appended, "fx_source": fx_source, "fx_date": fx_date, "fx_sell": fx_sell, "fx_central": fx_central, "interbank_on": ib_on, "interbank_date": ib_date}
 
 
 def sync_bank_features(paths: Dict[str, Path]) -> Dict[str, int]:
@@ -581,40 +581,11 @@ def sync_bank_features(paths: Dict[str, Path]) -> Dict[str, int]:
 
 def materialize_updated_tables_to_duckdb(paths: Dict[str, Path], materialize_all_updated: bool = False) -> None:
     gc.collect()
-    duck_tmp = (Path(tempfile.gettempdir()) / "duckdb_tmp").resolve().as_posix().replace("'", "''")
-    (Path(tempfile.gettempdir()) / "duckdb_tmp").mkdir(parents=True, exist_ok=True)
-    dconn = duckdb.connect(str(paths["duckdb"]))
-    dconn.execute(f"SET temp_directory = '{duck_tmp}';")
-    dconn.execute("SET max_memory = '768MB';")
-    dconn.execute("SET threads = 2;")
-    dconn.execute("SET preserve_insertion_order = false;")
-    try:
-        targets = [
-            ("mdm", "vn_trading_calendar", paths["mdm_calendar"]),
-            ("gold", "dim_date", paths["dim_date"]),
-            ("silver", "market_bars_clean", paths["silver_bars"]),
-            ("gold", "fact_market_bars", paths["gold_bars"]),
-            ("gold", "fact_bank_features", paths["gold_features"]),
-            ("gold", "fact_market_indices", paths["gold_indices"]),
-            ("gold", "fact_investor_flow", paths["gold_flow"]),
-            ("silver", "news_articles_enriched", paths["silver_news"]),
-            ("gold", "fact_news_signals", paths["gold_news"]),
-            ("quarantine", "news_articles", paths["quarantine_news"]),
-            ("silver", "macro_daily_aligned", paths["silver_macro"]),
-            ("gold", "fact_macro_daily", paths["gold_macro"]),
-        ]
-        for sch, tbl, pq_path in targets:
-            if materialize_all_updated or (sch == "gold" and tbl == "fact_macro_daily"):
-                esc_pq = pq_path.as_posix().replace("'", "''")
-                rows_t = dconn.execute(
-                    "SELECT table_type FROM information_schema.tables WHERE table_schema = ? AND table_name = ?",
-                    [sch, tbl],
-                ).fetchall()
-                if rows_t and rows_t[0][0] == "VIEW":
-                    dconn.execute(f"DROP VIEW IF EXISTS {sch}.{tbl};")
-                dconn.execute(f"CREATE OR REPLACE TABLE {sch}.{tbl} AS SELECT * FROM read_parquet('{esc_pq}');")
-    finally:
-        dconn.close()
+    _materialize_tables_to_duckdb(
+        paths["duckdb"],
+        daily_sync_duckdb_targets(paths),
+        materialize_all_updated=materialize_all_updated,
+    )
 
 
 def verify_integrity(
@@ -657,8 +628,8 @@ def verify_integrity(
             for fqn in MATERIALIZED_TABLES:
                 try:
                     new_counts[fqn] = int(con.execute(f"SELECT COUNT(*) FROM {fqn}").fetchall()[0][0])
-                except Exception:
-                    pass
+                except Exception as exc:
+                    errors.append(f"count_query_failed:{fqn}:{exc}")
         finally:
             con.close()
 
@@ -685,10 +656,12 @@ def main() -> int:
     paths = _data_paths(data_root)
 
     con_pre = duckdb.connect(str(paths["duckdb"]), read_only=True)
-    prev_size = paths["duckdb"].stat().st_size
-    prev_counts = {tbl: int(con_pre.execute(f"SELECT count(*) FROM {tbl}").fetchall()[0][0]) for tbl in MATERIALIZED_TABLES}
-    banks_df = con_pre.execute("SELECT ticker, current_exchange FROM mdm.banks WHERE ticker != 'SECTOR' ORDER BY ticker").fetchdf()
-    con_pre.close()
+    try:
+        prev_size = paths["duckdb"].stat().st_size
+        prev_counts = {tbl: int(con_pre.execute(f"SELECT count(*) FROM {tbl}").fetchall()[0][0]) for tbl in MATERIALIZED_TABLES}
+        banks_df = con_pre.execute("SELECT ticker, current_exchange FROM mdm.banks WHERE ticker != 'SECTOR' ORDER BY ticker").fetchdf()
+    finally:
+        con_pre.close()
 
     symbols = [str(s).upper() for s in banks_df["ticker"].tolist()]
     exchange_map = {str(r["ticker"]).upper(): str(r["current_exchange"]).upper() for _, r in banks_df.iterrows()}
@@ -708,6 +681,20 @@ def main() -> int:
     gate = verify_integrity(paths, prev_counts, prev_size, materialize_duckdb=args.materialize_duckdb)
 
     cb_total = int(s1.get("cb_tripped", 0) or 0) + int(s3.get("cb_tripped", 0) or 0)
+    total_new_rows = (
+        s0["mdm_calendar_added"]
+        + s1["bars_added"]
+        + s1["indices_added"]
+        + s2["flow_added"]
+        + s3["news_added"]
+        + s4["macro_rows_added"]
+    )
+    data_changed = bool(
+        total_new_rows > 0
+        or s1.get("bars_1w_updated", 0) > 0
+        or s4.get("macro_changed", 0)
+        or s5.get("features_added", 0) != 0
+    )
     summary = {
         "status": "ok" if (gate["ok"] and cb_total == 0) else "failed",
         "finished_at": _now_iso(),
@@ -724,22 +711,14 @@ def main() -> int:
             + s3["bronze_news_appended"]
             + s4["bronze_macro_appended"]
         ),
-        "total_new_rows": (
-            s0["mdm_calendar_added"]
-            + s1["bars_added"]
-            + s1["indices_added"]
-            + s2["flow_added"]
-            + s3["news_added"]
-            + s4["macro_rows_added"]
-        ),
+        "total_new_rows": total_new_rows,
+        "data_changed": data_changed,
         "contracts_cb_tripped": cb_total,
         "integrity_gate": gate,
     }
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     if args.summary_json:
-        out_p = Path(args.summary_json)
-        out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+        _write_json_atomic(Path(args.summary_json), summary)
 
     return 0 if (gate["ok"] and cb_total == 0) else (2 if cb_total > 0 else 1)
 

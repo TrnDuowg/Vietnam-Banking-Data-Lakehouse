@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
 
+import numpy as np
 import pandas as pd
 
 from src.layer2_silver_curation.contracts.contract_schema import ColumnContract, DataContract
@@ -40,6 +41,10 @@ class ContractEvaluationResult:
     blocked: bool
     valid_positions: Tuple[int, ...] = ()
     invalid_positions: Tuple[int, ...] = ()
+
+    def blocking_rules(self) -> Tuple[str, ...]:
+        """Return rule names that triggered a BLOCK severity violation."""
+        return tuple(v.rule_name for v in self.violations if v.severity == "BLOCK")
 
 
 def _is_missing(val: object) -> bool:
@@ -77,7 +82,7 @@ def _evaluate_column_value(
         return True
 
     if spec.dtype in ("int", "float"):
-        if isinstance(val, bool):
+        if isinstance(val, (bool, np.bool_)):
             return False
         try:
             num = float(val)
@@ -94,9 +99,11 @@ def _evaluate_column_value(
         return True
 
     if spec.dtype == "bool":
-        return isinstance(val, bool)
+        return isinstance(val, (bool, np.bool_))
 
     if spec.dtype in ("date", "timestamp"):
+        if isinstance(val, (bool, np.bool_, int, float, np.integer, np.floating)):
+            return False
         ts = pd.to_datetime(val, errors="coerce")
         return not pd.isna(ts)
 
@@ -104,7 +111,7 @@ def _evaluate_column_value(
 
 
 def _check_ohlcv_geometry(row_open: object, row_high: object, row_low: object, row_close: object) -> bool:
-    if any(isinstance(v, bool) for v in (row_open, row_high, row_low, row_close)):
+    if any(isinstance(v, (bool, np.bool_)) for v in (row_open, row_high, row_low, row_close)):
         return False
     try:
         o, h, l_val, c = float(row_open), float(row_high), float(row_low), float(row_close)
@@ -120,6 +127,7 @@ def evaluate_dataframe_against_contract(
     contract: DataContract,
     *,
     reference_time: Optional[datetime] = None,
+    run_distribution_guards: bool = True,
 ) -> ContractEvaluationResult:
     """Validate incoming DataFrame against YAML contract with drift routing & Circuit Breaker."""
     evolved_df, drift = inspect_and_route_schema_drift(df, contract)
@@ -196,6 +204,20 @@ def evaluate_dataframe_against_contract(
         reason_code = col_spec.violation_reason or f"CONTRACT_VIOLATION:{col_spec.name.upper()}"
 
         if col_spec.policy == "WARN":
+            warn_bad = sum(
+                1 for val in series.tolist()
+                if not _evaluate_column_value(val, col_spec, c_re, f_re)
+            )
+            if warn_bad > 0:
+                violations.append(
+                    ContractViolation(
+                        rule_name=f"column_warn:{col_spec.name}",
+                        severity="WARN",
+                        message=f"Column {col_spec.name} had {warn_bad} warning violation(s)",
+                        observed_value=warn_bad,
+                        threshold="== 0",
+                    )
+                )
             continue
 
         if col_spec.policy == "COERCE_NULL":
@@ -229,12 +251,26 @@ def evaluate_dataframe_against_contract(
 
     for rule in contract.cross_column_rules:
         if rule.rule_type == "ohlcv_geometry" and {"open", "high", "low", "close"}.issubset(working_df.columns):
-            if rule.policy == "WARN":
-                continue
             o_vals = working_df["open"].tolist()
             h_vals = working_df["high"].tolist()
             l_vals = working_df["low"].tolist()
             c_vals = working_df["close"].tolist()
+            if rule.policy == "WARN":
+                geom_warn = sum(
+                    1 for pos in range(total_rows)
+                    if not _check_ohlcv_geometry(o_vals[pos], h_vals[pos], l_vals[pos], c_vals[pos])
+                )
+                if geom_warn > 0:
+                    violations.append(
+                        ContractViolation(
+                            rule_name=rule.name,
+                            severity="WARN",
+                            message=f"Cross-column rule {rule.name} had {geom_warn} warning violation(s)",
+                            observed_value=geom_warn,
+                            threshold="== 0",
+                        )
+                    )
+                continue
             geom_bad = 0
             for pos in range(total_rows):
                 if pos in invalid_reasons:
@@ -267,11 +303,12 @@ def evaluate_dataframe_against_contract(
         invalid_df["_reason_code"] = pd.Series(dtype="object")
         valid_df = working_df.reset_index(drop=True)
 
-    quarantine_ratio = round(len(invalid_df) / total_rows, 6) if total_rows > 0 else 0.0
+    raw_quarantine_ratio = (len(invalid_df) / total_rows) if total_rows > 0 else 0.0
+    quarantine_ratio = round(raw_quarantine_ratio, 6)
     cb_spec = contract.circuit_breaker
     cb_tripped = (
         total_rows >= cb_spec.min_batch_size_for_ratio
-        and quarantine_ratio > cb_spec.max_quarantine_ratio
+        and raw_quarantine_ratio > cb_spec.max_quarantine_ratio
     )
     if cb_tripped:
         violations.append(
@@ -288,49 +325,60 @@ def evaluate_dataframe_against_contract(
         )
 
     # Distribution guards (e.g. catching YYYY-01-01 synthetic date clustering)
-    for guard in contract.distribution_guards:
-        if guard.column not in working_df.columns or total_rows == 0:
-            continue
-        col_vals = working_df[guard.column]
-        if guard.group_by == "year" and "year" not in working_df.columns:
-            grp_series = pd.to_datetime(col_vals, errors="coerce").dt.year
-        elif guard.group_by in working_df.columns:
-            grp_series = working_df[guard.group_by]
-        else:
-            continue
-        tmp = pd.DataFrame({"grp": grp_series, "val": col_vals}).dropna(subset=["grp", "val"])
-        if tmp.empty:
-            continue
-        tmp["val"] = tmp["val"].astype(str)
-        for grp_key, sub in tmp.groupby("grp"):
-            grp_len = len(sub)
-            if grp_len < guard.min_group_size:
+    if run_distribution_guards:
+        for guard in contract.distribution_guards:
+            if guard.column not in working_df.columns or total_rows == 0:
                 continue
-            vc = sub["val"].value_counts()
-            top_share = float(vc.iloc[0] / grp_len)
-            if top_share > guard.max_single_value_share:
-                top_val = str(vc.index[0])
-                violations.append(
-                    ContractViolation(
-                        rule_name=guard.name,
-                        severity=guard.policy,
-                        message=(
-                            f"Group {guard.group_by}={grp_key}: single value {top_val!r} accounts for "
-                            f"{top_share:.2%} (> {guard.max_single_value_share:.2%})"
-                        ),
-                        observed_value=round(top_share, 4),
-                        threshold=f"<= {guard.max_single_value_share}",
+            col_vals = working_df[guard.column]
+            if guard.group_by == "year" and "year" not in working_df.columns:
+                grp_series = pd.to_datetime(col_vals, errors="coerce").dt.year
+            elif guard.group_by in working_df.columns:
+                grp_series = working_df[guard.group_by]
+            else:
+                continue
+            tmp = pd.DataFrame({"grp": grp_series, "val": col_vals}).dropna(subset=["grp", "val"])
+            if tmp.empty:
+                continue
+            parsed_dates = pd.to_datetime(tmp["val"], errors="coerce", format="mixed")
+            tmp["val"] = np.where(
+                parsed_dates.notna() & parsed_dates.dt.time.astype(str).eq("00:00:00"),
+                parsed_dates.dt.strftime("%Y-%m-%d"),
+                tmp["val"].astype(str),
+            )
+            for grp_key, sub in tmp.groupby("grp"):
+                grp_len = len(sub)
+                if grp_len < guard.min_group_size:
+                    continue
+                vc = sub["val"].value_counts()
+                top_share = float(vc.iloc[0] / grp_len)
+                if top_share > guard.max_single_value_share:
+                    top_val = str(vc.index[0])
+                    violations.append(
+                        ContractViolation(
+                            rule_name=guard.name,
+                            severity=guard.policy,
+                            message=(
+                                f"Group {guard.group_by}={grp_key}: single value {top_val!r} accounts for "
+                                f"{top_share:.2%} (> {guard.max_single_value_share:.2%})"
+                            ),
+                            observed_value=round(top_share, 4),
+                            threshold=f"<= {guard.max_single_value_share}",
+                        )
                     )
-                )
 
     # Freshness SLA check (uses reference_time when provided for deterministic testing)
     if contract.freshness and contract.freshness.timestamp_column in working_df.columns and total_rows > 0:
-        parsed_ts = pd.to_datetime(working_df[contract.freshness.timestamp_column], errors="coerce").dropna()
+        parsed_ts = pd.to_datetime(working_df[contract.freshness.timestamp_column], errors="coerce", format="mixed").dropna()
+        if not parsed_ts.empty and parsed_ts.dt.tz is not None:
+            parsed_ts = parsed_ts.dt.tz_convert(timezone.utc).dt.tz_localize(None)
         now_ref = reference_time or datetime.now(timezone.utc)
+        if now_ref.tzinfo is None:
+            now_ref = now_ref.replace(tzinfo=timezone.utc)
+        else:
+            now_ref = now_ref.astimezone(timezone.utc)
         if contract.freshness.ignore_future_dates and not parsed_ts.empty:
             now_cutoff = now_ref.replace(tzinfo=None)
-            comparable = parsed_ts.dt.tz_localize(None) if parsed_ts.dt.tz is not None else parsed_ts
-            parsed_ts = parsed_ts[comparable <= now_cutoff]
+            parsed_ts = parsed_ts[parsed_ts <= now_cutoff]
         if parsed_ts.empty:
             violations.append(
                 ContractViolation(

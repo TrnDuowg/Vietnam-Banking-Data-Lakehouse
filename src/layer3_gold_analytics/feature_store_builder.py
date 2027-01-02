@@ -386,33 +386,58 @@ def compute_incremental_bank_features(
     avail_fund_cols = [c for c in fund_cols if c in old_df.columns]
     latest_fund = old_df.sort_values("timestamp").groupby("symbol", as_index=False)[avail_fund_cols].last()
 
-    macro_latest = macro_df.sort_values("date").iloc[-1]
-    macro_map = {
-        "vn10y_yield": float(macro_latest["vn10y"]) if pd.notna(macro_latest.get("vn10y")) else None,
-        "yield_slope_10_2": float(macro_latest["yield_slope_10_2"]) if pd.notna(macro_latest.get("yield_slope_10_2")) else None,
-        "is_yield_inverted": bool(macro_latest["is_yield_inverted"]) if pd.notna(macro_latest.get("is_yield_inverted")) else False,
-        "slope_confidence": macro_latest.get("slope_confidence"),
-        "refinancing_rate": float(macro_latest["refinancing_rate"]) if pd.notna(macro_latest.get("refinancing_rate")) else None,
-        "interbank_on": float(macro_latest["interbank_on"]) if pd.notna(macro_latest.get("interbank_on")) else None,
-        "usd_vnd_central": float(macro_latest["usd_vnd_central"]) if pd.notna(macro_latest.get("usd_vnd_central")) else None,
+    # Point-in-Time macro table capped at latest realized bar date (excludes forward-padded calendar rows like 2027-05-31)
+    macro_cols_map = {
+        "vn10y": "vn10y_yield",
+        "yield_slope_10_2": "yield_slope_10_2",
+        "is_yield_inverted": "is_yield_inverted",
+        "slope_confidence": "slope_confidence",
+        "refinancing_rate": "refinancing_rate",
+        "interbank_on": "interbank_on",
+        "usd_vnd_central": "usd_vnd_central",
     }
+    macro_ready = pd.DataFrame()
+    if macro_df is not None and not macro_df.empty and "date" in macro_df.columns:
+        m_work = macro_df.copy()
+        m_work["_macro_dt"] = pd.to_datetime(m_work["date"], errors="coerce", format="mixed").dt.normalize()
+        today_norm = pd.Timestamp.now(tz="Asia/Saigon").tz_localize(None).normalize()
+        m_work = m_work.dropna(subset=["_macro_dt"])
+        m_work = m_work[m_work["_macro_dt"] <= today_norm].sort_values("_macro_dt")
+        if not m_work.empty:
+            keep_m = ["_macro_dt"]
+            for src_col, dst_col in macro_cols_map.items():
+                if src_col in m_work.columns:
+                    m_work[dst_col] = m_work[src_col]
+                else:
+                    m_work[dst_col] = False if dst_col == "is_yield_inverted" else None
+                keep_m.append(dst_col)
+            # Only anchor on dates where at least one core macro indicator is observed (skip blank forward stubs)
+            obs_cols = [c for c in ("vn10y_yield", "interbank_on", "usd_vnd_central", "refinancing_rate") if c in m_work.columns]
+            if obs_cols:
+                m_work = m_work.dropna(subset=obs_cols, how="all")
+            macro_ready = m_work[keep_m].drop_duplicates(subset=["_macro_dt"], keep="last").sort_values("_macro_dt").reset_index(drop=True)
 
     now_tz = pd.Timestamp.now(tz="Asia/Saigon")
-    bars_work = bars_df.copy()
+    bars_work = bars_df.copy().reset_index(drop=True)
     bars_work["bar_time"] = pd.to_datetime(bars_work["bar_time"])
     new_frames: List[pd.DataFrame] = []
 
     for tf, cut in active_cutoffs.items():
-        tf_bars = bars_work[bars_work["timeframe"] == tf].sort_values(["symbol", "bar_time"]).copy()
+        tf_bars = bars_work[bars_work["timeframe"] == tf].sort_values(["symbol", "bar_time"]).reset_index(drop=True)
         if tf_bars.empty:
             continue
-        hist_window = tf_bars[tf_bars["bar_time"] >= (cut - pd.Timedelta(days=60))].copy()
+        warmup_days = 180 if tf == "1W" else 60
+        hist_window = tf_bars[tf_bars["bar_time"] >= (cut - pd.Timedelta(days=warmup_days))].reset_index(drop=True)
         if hist_window.empty:
             continue
         g = hist_window.groupby("symbol", group_keys=False)
         prev_close = g["close"].shift(1)
         ratio = hist_window["close"] / prev_close.replace(0, np.nan)
-        hist_window["log_return"] = np.where(ratio > 0, np.log(ratio), np.nan)
+        ratio_arr = ratio.to_numpy(dtype=float, na_value=np.nan)
+        safe_log = np.full(len(ratio_arr), np.nan, dtype=float)
+        pos_mask = np.isfinite(ratio_arr) & (ratio_arr > 0.0)
+        safe_log[pos_mask] = np.log(ratio_arr[pos_mask])
+        hist_window["log_return"] = safe_log
         hist_window["volatility_20"] = g["log_return"].apply(lambda s: s.rolling(20, min_periods=5).std() * np.sqrt(252.0))
         tp = (hist_window["high"] + hist_window["low"] + hist_window["close"]) / 3.0
         hist_window["_tpv"] = tp * hist_window["volume"]
@@ -434,8 +459,18 @@ def compute_incremental_bank_features(
         recent["sentiment_score_weighted"] = None
         recent["sentiment_confidence_avg"] = None
         recent["_calculated_at"] = now_tz
-        for mk, mv in macro_map.items():
-            recent[mk] = mv
+        if not macro_ready.empty:
+            recent["_macro_dt"] = pd.to_datetime(recent["date_id"]).dt.normalize()
+            recent = pd.merge_asof(
+                recent.sort_values("_macro_dt"),
+                macro_ready,
+                on="_macro_dt",
+                direction="backward",
+            ).drop(columns=["_macro_dt"])
+            recent["is_yield_inverted"] = recent["is_yield_inverted"].astype("boolean").fillna(False).astype(bool)
+        else:
+            for dst_col in macro_cols_map.values():
+                recent[dst_col] = False if dst_col == "is_yield_inverted" else None
         recent = recent.merge(latest_fund, on="symbol", how="left")
         for c in cols:
             if c not in recent.columns:
@@ -445,8 +480,34 @@ def compute_incremental_bank_features(
     if not new_frames:
         return old_df, 0
 
-    merged = pd.concat([retained] + new_frames, ignore_index=True)
-    merged["timestamp"] = pd.to_datetime(merged["timestamp"])
+    non_empty_frames = [f for f in ([retained] + new_frames) if not f.empty]
+    merged = pd.concat([f.dropna(axis=1, how="all") for f in non_empty_frames], ignore_index=True)
+    for c in cols:
+        dtype = old_df[c].dtype
+        if c not in merged.columns:
+            if pd.api.types.is_float_dtype(dtype):
+                merged[c] = np.nan
+            elif pd.api.types.is_datetime64_any_dtype(dtype):
+                merged[c] = pd.Series(pd.NaT, index=merged.index, dtype=dtype)
+            elif isinstance(dtype, pd.api.extensions.ExtensionDtype):
+                merged[c] = pd.Series(pd.NA, index=merged.index, dtype=dtype)
+            else:
+                merged[c] = None
+        elif merged[c].dtype != dtype and dtype != object:
+            src_tz = getattr(merged[c].dtype, "tz", None)
+            dst_tz = getattr(dtype, "tz", None)
+            if pd.api.types.is_datetime64_any_dtype(dtype) and src_tz != dst_tz:
+                if src_tz is None:
+                    merged[c] = pd.to_datetime(merged[c], errors="coerce").dt.tz_localize(dst_tz)
+                elif dst_tz is None:
+                    merged[c] = pd.to_datetime(merged[c], errors="coerce").dt.tz_convert("UTC").dt.tz_localize(None)
+                else:
+                    merged[c] = pd.to_datetime(merged[c], errors="coerce").dt.tz_convert(dst_tz)
+            elif pd.api.types.is_float_dtype(dtype) or not merged[c].isna().any():
+                merged[c] = merged[c].astype(dtype)
+    merged = merged[cols]
+    if not pd.api.types.is_datetime64_any_dtype(merged["timestamp"].dtype):
+        merged["timestamp"] = pd.to_datetime(merged["timestamp"])
     merged = merged.drop_duplicates(subset=["symbol", "timeframe", "timestamp"], keep="last")
     merged = merged.sort_values(["symbol", "timeframe", "timestamp"]).reset_index(drop=True)
     return merged, len(merged) - old_len

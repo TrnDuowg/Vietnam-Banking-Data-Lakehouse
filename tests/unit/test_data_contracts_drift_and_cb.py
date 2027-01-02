@@ -299,6 +299,206 @@ def test_distribution_guard_boundaries_and_derived_year_grouping():
     assert any(v.rule_name == "single_date_fallback_guard" for v in res_news.violations)
 
 
+def test_distribution_guard_opt_out_for_incremental_rss_and_blocking_rule_summary():
+    from src.layer2_silver_curation.contracts.batch_guard import format_contract_block_message
+    from src.layer2_silver_curation.contracts.contract_evaluator import (
+        evaluate_dataframe_against_contract,
+    )
+    from src.layer2_silver_curation.contracts.contract_schema import load_contract
+
+    news_contract = load_contract(DATA_CONTRACTS_DIR / "news_articles.yaml")
+    ref_now = datetime(2027, 1, 2, 12, 0, tzinfo=timezone.utc)
+
+    # Realistic 260-row daily RSS batch spanning 2 days in the same year
+    rss_260 = [
+        {
+            "article_id": f"rss_{i}",
+            "title": f"Vietcombank cap nhat lai suat huy dong ky han {i}",
+            "url": f"https://cafef.vn/rss-{i}.chn",
+            "published_date": date(2027, 1, 2) if i < 150 else date(2027, 1, 1),
+            "published_at": "2027-01-02 09:00:00" if i < 150 else "2027-01-01 20:00:00",
+        }
+        for i in range(260)
+    ]
+    res_full = evaluate_dataframe_against_contract(pd.DataFrame(rss_260), news_contract, reference_time=ref_now)
+    assert res_full.blocked is True
+    assert res_full.blocking_rules() == ("single_date_fallback_guard",)
+    msg = format_contract_block_message("news_articles", res_full)
+    assert "rules=single_date_fallback_guard" in msg
+    assert "quarantine_ratio=0.0%" in msg
+    assert "CB tripped" not in msg
+
+    res_inc = evaluate_dataframe_against_contract(
+        pd.DataFrame(rss_260),
+        news_contract,
+        reference_time=ref_now,
+        run_distribution_guards=False,
+    )
+    assert res_inc.blocked is False
+    assert len(res_inc.valid_df) == 260
+    assert len(res_inc.invalid_df) == 0
+
+    # Disabling distribution guards MUST NOT weaken quarantine-ratio circuit breaker
+    rss_bad = [
+        {
+            **row,
+            "url": None if i < 12 else row["url"],
+        }
+        for i, row in enumerate(rss_260[:60])
+    ]
+    res_bad = evaluate_dataframe_against_contract(
+        pd.DataFrame(rss_bad),
+        news_contract,
+        reference_time=ref_now,
+        run_distribution_guards=False,
+    )
+    assert res_bad.circuit_breaker_tripped is True
+    assert res_bad.blocked is True
+    assert "circuit_breaker_max_quarantine_ratio" in res_bad.blocking_rules()
+    bad_msg = format_contract_block_message("news_articles", res_bad)
+    assert "rules=circuit_breaker_max_quarantine_ratio" in bad_msg
+    assert "quarantine_ratio=20.0%" in bad_msg
+
+
+def test_contract_evaluator_np_bool_int_date_tz_mixed_guard_warn_and_batch_guard(tmp_path: Path, monkeypatch):
+    import numpy as np
+    import pytest
+    from src.layer2_silver_curation.contracts.batch_guard import (
+        format_contract_block_message,
+        guard_batch_before_write,
+        resolve_dlq_root,
+    )
+    from src.layer2_silver_curation.contracts.contract_evaluator import (
+        evaluate_dataframe_against_contract,
+    )
+    from src.layer2_silver_curation.contracts.contract_schema import load_contract
+    from src.layer2_silver_curation.contracts.drift_router import (
+        DriftSeverity,
+        inspect_and_route_schema_drift,
+    )
+
+    # 1. np.bool_ rejected for numeric/OHLCV geometry, accepted for bool; inf/-inf sanitized in extra JSON
+    mkt_contract = load_contract(DATA_CONTRACTS_DIR / "market_bars.yaml")
+    df_np_bool = pd.DataFrame(
+        {
+            "symbol": ["VCB"],
+            "timeframe": ["1D"],
+            "open": pd.Series([np.bool_(True)], dtype="object"),
+            "high": [92.0],
+            "low": [89.0],
+            "close": [91.0],
+            "volume": [100],
+        }
+    )
+    _, rep_np_bool = inspect_and_route_schema_drift(df_np_bool, mkt_contract)
+    assert rep_np_bool.severity == DriftSeverity.BREAKING
+    assert "open" in rep_np_bool.breaking_type_mismatches
+
+    news_contract = load_contract(DATA_CONTRACTS_DIR / "news_articles.yaml")
+    df_inf = pd.DataFrame(
+        [
+            {
+                "article_id": "i1",
+                "title": "Vietcombank bao lai truoc thue quy",
+                "url": "https://cafef.vn/i1.chn",
+                "published_date": date(2027, 1, 2),
+                "pos_inf": float("inf"),
+                "neg_inf": float("-inf"),
+            }
+        ]
+    )
+    ev_inf, _ = inspect_and_route_schema_drift(df_inf, news_contract)
+    assert json.loads(ev_inf.iloc[0]["_extra_fields_json"]) == {"pos_inf": None, "neg_inf": None}
+
+    # 2. Integer epoch numbers rejected for date columns
+    df_int_date = pd.DataFrame(
+        [{"article_id": "d1", "title": "Vietcombank bao lai truoc thue quy", "url": "https://cafef.vn/d1.chn", "published_date": 12345}]
+    )
+    _, rep_int_date = inspect_and_route_schema_drift(df_int_date, news_contract)
+    assert rep_int_date.severity == DriftSeverity.BREAKING
+    assert "published_date" in rep_int_date.breaking_type_mismatches
+
+    # 3. Mixed date(2026,1,1) vs Timestamp("2026-01-01 00:00:00") must NOT split distribution guard counts
+    mixed_dates = [
+        {
+            "article_id": f"m_{i}",
+            "title": "Vietcombank bao lai truoc thue quy",
+            "url": f"https://cafef.vn/m_{i}.chn",
+            "published_date": date(2026, 1, 1) if i < 50 else (pd.Timestamp("2026-01-01 00:00:00") if i < 100 else date(2026, (i % 11) + 2, 5)),
+        }
+        for i in range(120)
+    ]
+    res_mixed = evaluate_dataframe_against_contract(pd.DataFrame(mixed_dates), news_contract)
+    assert res_mixed.blocked is True
+    assert "single_date_fallback_guard" in res_mixed.blocking_rules()
+
+    # 4. tz-aware +07:00 timestamp converted to UTC properly (15:00+07:00 == 08:00Z, NOT dropped as future against 12:00Z)
+    ref_utc = datetime(2027, 1, 2, 12, 0, tzinfo=timezone.utc)
+    res_tz = evaluate_dataframe_against_contract(
+        pd.DataFrame([{"article_id": "tz1", "title": "Vietcombank bao lai quy", "url": "https://cafef.vn/tz1.chn", "published_date": date(2027, 1, 2), "published_at": "2027-01-02T15:00:00+07:00"}]),
+        news_contract,
+        reference_time=ref_utc,
+    )
+    assert not any(v.rule_name == "freshness_sla" for v in res_tz.violations)
+
+    # Future timestamp > +24h emits freshness WARN
+    res_fut = evaluate_dataframe_against_contract(
+        pd.DataFrame([{"article_id": "f1", "title": "Vietcombank bao lai quy", "url": "https://cafef.vn/f1.chn", "published_date": date(2027, 1, 5), "published_at": "2027-01-05 12:00:00"}]),
+        news_contract,
+        reference_time=ref_utc,
+    )
+    assert any(v.rule_name == "freshness_sla" and float(v.observed_value) < -24.0 for v in res_fut.violations)
+
+    # 5. Non-RangeIndex positions + per-symbol reason mapping + policy="WARN" emits WARN
+    mkt_non_range = pd.DataFrame(
+        [
+            {"symbol": "VCB", "timeframe": "1D", "open": 90.0, "high": 92.0, "low": 89.0, "close": 91.0, "volume": 1000},
+            {"symbol": "TCB", "timeframe": "1D", "open": 90.0, "high": 80.0, "low": 85.0, "close": 88.0, "volume": 500},
+            {"symbol": "MBB", "timeframe": "1D", "open": float("inf"), "high": float("inf"), "low": 10.0, "close": 20.0, "volume": 100},
+        ],
+        index=[10, 20, 30],
+    )
+    r_mkt = evaluate_dataframe_against_contract(mkt_non_range, mkt_contract)
+    assert r_mkt.valid_positions == (0,)
+    assert r_mkt.invalid_positions == (1, 2)
+    by_sym = dict(zip(r_mkt.invalid_df["symbol"], r_mkt.invalid_df["_reason_code"]))
+    assert by_sym == {"TCB": "OHLCV_GEOMETRY_VIOLATION", "MBB": "INVALID_OHLC_PRICE"}
+
+    fin_contract = load_contract(DATA_CONTRACTS_DIR / "financial_statements.yaml")
+    r_warn = evaluate_dataframe_against_contract(
+        pd.DataFrame([{"id": "w1", "symbol": "VCB", "item_code": "BS_001", "fiscal_year": 2026, "detected_unit_raw": None}]),
+        fin_contract,
+    )
+    assert any(v.rule_name == "max_null_rate:detected_unit_raw" and v.severity == "WARN" for v in r_warn.violations)
+
+    # Non-null value violating a policy="WARN" regex MUST emit column_warn:*
+    from src.layer2_silver_curation.contracts.contract_schema import ColumnContract
+    warn_cols = [
+        ColumnContract(name="detected_unit_raw", dtype="string", required=True, nullable=True, regex="^(TY_DONG|TRIEU_DONG)$", policy="WARN")
+        if c.name == "detected_unit_raw" else c
+        for c in fin_contract.columns
+    ]
+    r_col_warn = evaluate_dataframe_against_contract(
+        pd.DataFrame([{"id": "w2", "symbol": "VCB", "item_code": "BS_001", "fiscal_year": 2026, "detected_unit_raw": "INVALID_UNIT"}]),
+        fin_contract.model_copy(update={"columns": warn_cols}),
+    )
+    assert r_col_warn.blocked is False
+    assert any(v.rule_name == "column_warn:detected_unit_raw" and v.severity == "WARN" for v in r_col_warn.violations)
+
+    # 6. resolve_dlq_root precedence + blank env var + invalid pillar traversal + enqueue_invalid=False
+    monkeypatch.setenv("DA2_DLQ_ROOT", "   ")
+    assert resolve_dlq_root(fallback_dir=tmp_path / "fb") == tmp_path / "fb"
+    monkeypatch.setenv("DA2_DLQ_ROOT", str(tmp_path / "env_dlq"))
+    assert resolve_dlq_root(fallback_dir=tmp_path / "fb") == tmp_path / "env_dlq"
+    assert resolve_dlq_root(override=tmp_path / "ovr", fallback_dir=tmp_path / "fb") == tmp_path / "ovr"
+    with pytest.raises(ValueError, match="Invalid pillar"):
+        guard_batch_before_write("../escape", pd.DataFrame())
+    r_no_enq = guard_batch_before_write("news_articles", pd.DataFrame([{"article_id": "x1", "title": "bad", "url": "https://cafef.vn/x.chn", "published_at": "2027-01-02 10:00:00"}]), dlq_root=tmp_path / "dlq_skip", enqueue_invalid=False)
+    assert len(r_no_enq.invalid_df) == 1
+    assert not (tmp_path / "dlq_skip").exists()
+    assert "rules=unknown" in format_contract_block_message("news_articles", r_no_enq)
+
+
 def test_versioned_dlq_store_multibyte_truncation_null_pk_and_ledger_state(tmp_path: Path):
     from src.layer2_silver_curation.contracts.dlq_store import VersionedDLQStore
 

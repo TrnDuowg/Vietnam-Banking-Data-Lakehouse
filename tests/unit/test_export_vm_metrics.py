@@ -62,7 +62,13 @@ def test_exporter_emits_valid_prometheus_metrics_when_api_up_and_summary_valid(t
             ),
             encoding="utf-8",
         )
-        text = mod.build_metrics_text(summary_path=summary, health_url=f"http://127.0.0.1:{port}/api/healthz")
+        text = mod.build_metrics_text(
+            summary_path=summary,
+            state_path=tmp_path / "missing_state.json",
+            git_root=tmp_path / "no_git",
+            dlq_root=tmp_path / "no_dlq",
+            health_url=f"http://127.0.0.1:{port}/api/healthz",
+        )
     finally:
         server.shutdown()
         server.server_close()
@@ -86,15 +92,59 @@ def test_exporter_emits_valid_prometheus_metrics_when_api_up_and_summary_valid(t
 def test_exporter_handles_down_api_and_missing_or_corrupt_summary(tmp_path: Path):
     mod = _load_exporter()
     missing = tmp_path / "does_not_exist.json"
-    t_miss = mod.build_metrics_text(summary_path=missing, health_url="http://127.0.0.1:1/unreachable")
+    no_state = tmp_path / "no_state.json"
+    no_git = tmp_path / "no_git"
+    no_dlq = tmp_path / "no_dlq"
+    t_miss = mod.build_metrics_text(
+        summary_path=missing,
+        state_path=no_state,
+        git_root=no_git,
+        dlq_root=no_dlq,
+        health_url="http://127.0.0.1:1/unreachable",
+    )
     assert "da2_api_up 0" in t_miss
     assert "da2_sync_status" not in t_miss
 
     corrupt = tmp_path / "corrupt.json"
     corrupt.write_text("{broken-json", encoding="utf-8")
-    t_corrupt = mod.build_metrics_text(summary_path=corrupt, health_url="http://127.0.0.1:1/unreachable")
+    t_corrupt = mod.build_metrics_text(
+        summary_path=corrupt,
+        state_path=no_state,
+        git_root=no_git,
+        dlq_root=no_dlq,
+        health_url="http://127.0.0.1:1/unreachable",
+    )
     assert "da2_api_up 0" in t_corrupt
     assert "da2_dq_gate_ok 0" in t_corrupt
+    assert "da2_sync_status 0" in t_corrupt
+
+    # Fresh VM: summary absent, state_path reports contract CB trip -> must still emit status=0 and cb=1
+    state_cb = tmp_path / "state_cb.json"
+    state_cb.write_text(
+        json.dumps({"status": "failed", "updated_at": "2027-01-02T19:02:00Z", "reason": "contract_circuit_breaker_tripped"}),
+        encoding="utf-8",
+    )
+    t_state_only = mod.build_metrics_text(
+        summary_path=missing,
+        state_path=state_cb,
+        git_root=no_git,
+        dlq_root=no_dlq,
+        health_url="http://127.0.0.1:1/unreachable",
+    )
+    assert "da2_sync_status 0" in t_state_only
+    assert "da2_contract_circuit_breaker_tripped 1" in t_state_only
+
+    # Corrupt state_path must fail closed
+    state_bad = tmp_path / "state_bad.json"
+    state_bad.write_text("{bad", encoding="utf-8")
+    t_state_bad = mod.build_metrics_text(
+        summary_path=missing,
+        state_path=state_bad,
+        git_root=no_git,
+        dlq_root=no_dlq,
+        health_url="http://127.0.0.1:1/unreachable",
+    )
+    assert "da2_sync_status 0" in t_state_bad
 
 
 def test_exporter_marks_sync_status_failed_when_newer_state_file_reports_crash(tmp_path: Path):
@@ -117,7 +167,13 @@ def test_exporter_marks_sync_status_failed_when_newer_state_file_reports_crash(t
         json.dumps({"status": "failed", "updated_at": "2027-01-02T19:03:22Z", "reason": "cli_15_nonzero"}),
         encoding="utf-8",
     )
-    text = mod.build_metrics_text(summary_path=summary, state_path=state, health_url="http://127.0.0.1:1/unreachable")
+    text = mod.build_metrics_text(
+        summary_path=summary,
+        state_path=state,
+        git_root=tmp_path / "no_git",
+        dlq_root=tmp_path / "no_dlq",
+        health_url="http://127.0.0.1:1/unreachable",
+    )
     assert "da2_sync_status 0" in text
     assert f"da2_sync_last_finished_timestamp_seconds {int(mod._parse_iso_ts('2027-01-01T19:02:38Z'))}" in text
 
@@ -126,7 +182,13 @@ def test_exporter_marks_sync_status_failed_when_newer_state_file_reports_crash(t
         json.dumps({"status": "failed", "updated_at": "2027-01-01T10:00:00Z", "reason": "old_failure"}),
         encoding="utf-8",
     )
-    text_ok = mod.build_metrics_text(summary_path=summary, state_path=state, health_url="http://127.0.0.1:1/unreachable")
+    text_ok = mod.build_metrics_text(
+        summary_path=summary,
+        state_path=state,
+        git_root=tmp_path / "no_git",
+        dlq_root=tmp_path / "no_dlq",
+        health_url="http://127.0.0.1:1/unreachable",
+    )
     assert "da2_sync_status 1" in text_ok
 
 
@@ -145,7 +207,13 @@ def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Pa
         ),
         encoding="utf-8",
     )
-    exported_text = mod.build_metrics_text(summary_path=summary, health_url="http://127.0.0.1:1/unreachable")
+    exported_text = mod.build_metrics_text(
+        summary_path=summary,
+        state_path=tmp_path / "no_state.json",
+        git_root=tmp_path / "no_git",
+        dlq_root=tmp_path / "no_dlq",
+        health_url="http://127.0.0.1:1/unreachable",
+    )
     exported_names = set(re.findall(r"^# TYPE (da2_[a-z0-9_]+) ", exported_text, flags=re.M))
 
     # 1. Prometheus scrapes da2_api and has no duplicated rule_files
@@ -294,40 +362,138 @@ def test_daily_sync_script_records_failed_state_on_all_error_exits_including_low
         assert 'record_sync_state "failed"' in window, (
             f"exit 1 at da2_daily_sync.sh:{idx + 1} missing record_sync_state \"failed\""
         )
-        assert "da2_export_metrics.py" in window, (
-            f"exit 1 at da2_daily_sync.sh:{idx + 1} missing da2_export_metrics.py refresh"
+        assert "refresh_metrics" in window, (
+            f"exit 1 at da2_daily_sync.sh:{idx + 1} missing refresh_metrics"
         )
-        assert window.index("da2_export_metrics.py") < window.index("alert_error"), (
+        assert window.index("refresh_metrics") < window.index("alert_error"), (
             f"exit 1 at da2_daily_sync.sh:{idx + 1} should export metrics BEFORE blocking on Telegram alert_error"
         )
 
-    # Unexpected set -e exit trap must remain installed (no `trap - EXIT`) and record failed state
     assert "trap on_exit EXIT" in script_text
     assert "trap - EXIT" not in script_text
     assert 'record_sync_state "failed" "unexpected_exit_${rc}"' in script_text
+    assert "contract_circuit_breaker_tripped" in script_text
+    assert "trap 'exit 143' TERM" in script_text
+    assert "trap 'exit 130' INT" in script_text
 
-    # Specifically confirm insufficient_disk_space reason sets da2_sync_status=0 in exporter
-    mod = _load_exporter()
-    summary = tmp_path / "last_sync_summary.json"
-    summary.write_text(
-        json.dumps(
+    import os
+    import shutil
+    import subprocess
+    import sys
+
+    bash_bin = shutil.which("bash")
+    git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
+    if git_bash.exists():
+        bash_bin = str(git_bash)
+    assert bash_bin is not None, "bash is required to execute da2_daily_sync.sh"
+
+    syntax_res = subprocess.run([bash_bin, "-n", str(script_path)], capture_output=True, text=True)
+    assert syntax_res.returncode == 0, syntax_res.stderr
+
+    def _to_posix(p: Path) -> str:
+        s = p.resolve().as_posix()
+        if len(s) >= 2 and s[1] == ":":
+            return f"/{s[0].lower()}{s[2:]}"
+        return s
+
+    py_posix = _to_posix(Path(sys.executable))
+
+    def _run_scenario(name: str, *, df_avail_kb: int, docker_run_rc: int, docker_restart_rc: int = 0, summary_payload: dict | None = None) -> tuple[subprocess.CompletedProcess, dict, str, Path]:
+        root = tmp_path / name
+        bin_dir = root / "bin"
+        data_dir = root / "data"
+        log_dir = root / "logs"
+        dlq_dir = root / "dlq_v2"
+        bin_dir.mkdir(parents=True)
+        data_dir.mkdir(parents=True)
+        (data_dir / "sentinel.txt").write_text("orig", encoding="utf-8")
+        log_dir.mkdir(parents=True)
+        dlq_dir.mkdir(parents=True)
+        if summary_payload is not None:
+            (log_dir / "last_sync_summary.json").write_text(json.dumps(summary_payload), encoding="utf-8")
+        events_log = root / "events.log"
+        exporter_stub = root / "exporter_stub.py"
+        exporter_stub.write_text(
+            f"from pathlib import Path\nPath(r'{events_log.as_posix()}').open('a', encoding='utf-8').write('EXPORTER\\n')\n",
+            encoding="utf-8",
+        )
+        for tool_name, body in {
+            "python3": f"#!/usr/bin/env bash\nexec '{py_posix}' \"$@\"\n",
+            "flock": "#!/usr/bin/env bash\nexit 0\n",
+            "chown": "#!/usr/bin/env bash\nexit 0\n",
+            "curl": "#!/usr/bin/env bash\nexit 0\n",
+            "df": f"#!/usr/bin/env bash\necho 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/root 30000000 10000000 {df_avail_kb} 34% /'\n",
+            "du": "#!/usr/bin/env bash\necho '1024\t/data'\n",
+            "docker": (
+                f"#!/usr/bin/env bash\n"
+                f"echo \"DOCKER:$1\" >> '{_to_posix(events_log)}'\n"
+                f"if [ \"$1\" = \"run\" ]; then exit {docker_run_rc}; fi\n"
+                f"if [ \"$1\" = \"restart\" ]; then exit {docker_restart_rc}; fi\n"
+                f"exit 0\n"
+            ),
+        }.items():
+            f = bin_dir / tool_name
+            f.write_bytes(body.encode("utf-8"))
+            f.chmod(0o755)
+        env = os.environ.copy()
+        env.update(
             {
-                "status": "ok",
-                "finished_at": "2027-01-01T19:02:38Z",
-                "duration_sec": 60.0,
-                "total_new_rows": 100,
-                "integrity_gate": {"ok": True, "db_size_bytes": 1000, "counts": {}},
+                "DA2_LOCK_FILE": _to_posix(root / "sync.lock"),
+                "DA2_DATA_DIR": _to_posix(data_dir),
+                "DA2_DLQ_DIR": _to_posix(dlq_dir),
+                "DA2_STAGING_DIR": _to_posix(root / "staging"),
+                "DA2_PREV_DIR": _to_posix(root / "prev"),
+                "DA2_FAILED_DIR": _to_posix(root / "failed"),
+                "DA2_LOG_DIR": _to_posix(log_dir),
+                "DA2_TG_ENV": _to_posix(root / "no_telegram.env"),
+                "DA2_EXPORTER_BIN": _to_posix(exporter_stub),
+                "LAKEHOUSE_GIT_ROOT": _to_posix(root / "no_lake"),
+                "USE_GIT_FOR_DATA": "0",
             }
-        ),
-        encoding="utf-8",
+        )
+        proc = subprocess.run(
+            [bash_bin, "-c", f'export PATH="{_to_posix(bin_dir)}:$PATH"; exec bash "{_to_posix(script_path)}"'],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        state_file = log_dir / "last_sync_state.json"
+        assert state_file.exists(), f"{name}: missing state file; rc={proc.returncode}\nstdout={proc.stdout}\nstderr={proc.stderr}"
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+        events = events_log.read_text(encoding="utf-8") if events_log.exists() else ""
+        return proc, state, events, data_dir
+
+    # (a) cli_15 rc=2 -> contract_circuit_breaker_tripped
+    p_cb, st_cb, ev_cb, _ = _run_scenario("cb_rc2", df_avail_kb=10_000_000, docker_run_rc=2)
+    assert p_cb.returncode == 1
+    assert st_cb["status"] == "failed"
+    assert st_cb["reason"] == "contract_circuit_breaker_tripped"
+    assert "EXPORTER" in ev_cb
+
+    # (b) cli_15 rc=1 -> cli_15_nonzero
+    p_err, st_err, _, _ = _run_scenario("cli_rc1", df_avail_kb=10_000_000, docker_run_rc=1)
+    assert p_err.returncode == 1
+    assert st_err["reason"] == "cli_15_nonzero"
+
+    # (c) low disk -> insufficient_disk_space and docker run never called
+    p_disk, st_disk, ev_disk, _ = _run_scenario("low_disk", df_avail_kb=1024, docker_run_rc=0)
+    assert p_disk.returncode == 1
+    assert st_disk["reason"] == "insufficient_disk_space"
+    assert "DOCKER:run" not in ev_disk
+
+    # (d) data_changed=true with total_new_rows=0 swaps, and failed docker restart rolls back DATA_DIR cleanly
+    p_rb, st_rb, ev_rb, data_dir_rb = _run_scenario(
+        "restart_rollback",
+        df_avail_kb=10_000_000,
+        docker_run_rc=0,
+        docker_restart_rc=1,
+        summary_payload={"status": "ok", "total_new_rows": 0, "data_changed": True, "integrity_gate": {"ok": True}},
     )
-    state = tmp_path / "last_sync_state.json"
-    state.write_text(
-        json.dumps({"status": "failed", "updated_at": "2027-01-02T19:00:05Z", "reason": "insufficient_disk_space"}),
-        encoding="utf-8",
-    )
-    text = mod.build_metrics_text(summary_path=summary, state_path=state, health_url="http://127.0.0.1:1/unreachable")
-    assert "da2_sync_status 0" in text
+    assert p_rb.returncode == 1
+    assert st_rb["reason"] == "post_swap_restart_failed_rollback"
+    assert "DOCKER:restart" in ev_rb
+    assert (data_dir_rb / "sentinel.txt").read_text(encoding="utf-8") == "orig"
 
 
 def test_api_dockerfile_decouples_dependency_install_from_src_copy():

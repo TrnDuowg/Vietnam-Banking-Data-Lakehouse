@@ -19,11 +19,27 @@ from src.layer2_silver_curation.contracts.dlq_store import VersionedDLQStore
 _PILLAR_RE = re.compile(r"^[a-z0-9_]+$")
 
 
-def resolve_dlq_root(override: Optional[Path] = None) -> Path:
+def resolve_dlq_root(
+    override: Optional[Path] = None,
+    *,
+    fallback_dir: Optional[Path] = None,
+) -> Path:
     if override is not None:
         return Path(override)
-    env_dlq = os.getenv("DA2_DLQ_ROOT")
-    return Path(env_dlq) if env_dlq else SILVER_DLQ_DIR
+    env_dlq = (os.getenv("DA2_DLQ_ROOT") or "").strip()
+    if env_dlq:
+        return Path(env_dlq)
+    return Path(fallback_dir) if fallback_dir is not None else SILVER_DLQ_DIR
+
+
+def format_contract_block_message(pillar: str, eval_res: ContractEvaluationResult) -> str:
+    """Format a clear diagnostic log line naming the exact rules that blocked a batch."""
+    rules = ",".join(dict.fromkeys(eval_res.blocking_rules())) or "unknown"
+    return (
+        f"  [CONTRACT BLOCK] {pillar} blocked "
+        f"(rules={rules}, quarantine_ratio={eval_res.quarantine_ratio:.1%}); "
+        "skipping Silver/Gold overwrite."
+    )
 
 
 def guard_batch_before_write(
@@ -33,6 +49,7 @@ def guard_batch_before_write(
     dlq_root: Optional[Path] = None,
     batch_id: str = "",
     enqueue_invalid: bool = True,
+    run_distribution_guards: bool = True,
 ) -> ContractEvaluationResult:
     """Validate incoming batch against YAML contract and optionally persist violations to DLQ."""
     safe_pillar = str(pillar or "").strip()
@@ -46,9 +63,13 @@ def guard_batch_before_write(
 
     work_df = rows_df.copy()
     if safe_pillar == "news_articles" and "published_date" not in work_df.columns and "published_at" in work_df.columns:
-        work_df["published_date"] = pd.to_datetime(work_df["published_at"], errors="coerce").dt.date
+        work_df["published_date"] = pd.to_datetime(work_df["published_at"], errors="coerce", format="mixed").dt.date
 
-    eval_res = evaluate_dataframe_against_contract(work_df, contract)
+    eval_res = evaluate_dataframe_against_contract(
+        work_df,
+        contract,
+        run_distribution_guards=run_distribution_guards,
+    )
     if enqueue_invalid and not eval_res.invalid_df.empty:
         store = VersionedDLQStore(resolve_dlq_root(dlq_root))
         store.enqueue_dlq_rows(
