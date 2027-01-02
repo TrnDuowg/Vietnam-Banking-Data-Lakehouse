@@ -667,3 +667,8 @@ def test_exporter_emits_4_reverse_etl_email_metrics_and_systemd_units_valid(tmp_
             assert "/usr/bin/flock -n /var/lock/da2_alerts.lock" in content
             assert "ExecStopPost=-/usr/bin/docker rm -f " in content
             assert "ExecStopPost=-/usr/bin/python3 /usr/local/bin/da2_export_metrics.py" in content
+        elif fname == "da2-intraday-watcher.timer":
+            cal_lines = [l for l in content.splitlines() if l.startswith("OnCalendar=")]
+            assert len(cal_lines) == 5
+            assert "OnCalendar=Mon..Fri *-*-* 02:30:00 UTC" in cal_lines
+            assert "OnCalendar=Mon..Fri *-*-* 07:15,45:00 UTC" in cal_lines
