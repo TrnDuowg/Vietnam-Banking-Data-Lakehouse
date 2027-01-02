@@ -1,0 +1,85 @@
+contract_version: "1.0"
+pillar: "market_bars"
+owner: "da2-data-engineering"
+target_silver_table: "silver.market_bars_clean"
+target_gold_table: "gold.fact_market_bars"
+primary_key: ["symbol", "timeframe", "timestamp"]
+
+freshness:
+  timestamp_column: "trading_date"
+  sla_hours: 96
+  policy: "WARN"
+
+circuit_breaker:
+  max_quarantine_ratio: 0.10
+  min_batch_size_for_ratio: 50
+  on_trip: "BLOCK"
+
+schema_evolution:
+  on_extra_column: "EVOLVE_EXTRA_JSON"
+  on_missing_required: "BREAK_TO_DLQ"
+  on_type_mismatch: "BREAK_TO_DLQ"
+
+columns:
+  - name: "symbol"
+    dtype: "string"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    regex: "^[A-Z0-9]{3,10}$"
+    violation_reason: "INVALID_TICKER_SYMBOL"
+    policy: "QUARANTINE"
+  - name: "timeframe"
+    dtype: "string"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    allowed_values: ["1D", "1H", "15m", "5m", "1W", "30m", "1m"]
+    violation_reason: "INVALID_TIMEFRAME"
+    policy: "QUARANTINE"
+  - name: "open"
+    dtype: "float"
+    required: true
+    nullable: false
+    min_value: 0.01
+    max_null_rate: 0.0
+    violation_reason: "INVALID_OHLC_PRICE"
+    policy: "QUARANTINE"
+  - name: "high"
+    dtype: "float"
+    required: true
+    nullable: false
+    min_value: 0.01
+    max_null_rate: 0.0
+    violation_reason: "INVALID_OHLC_PRICE"
+    policy: "QUARANTINE"
+  - name: "low"
+    dtype: "float"
+    required: true
+    nullable: false
+    min_value: 0.01
+    max_null_rate: 0.0
+    violation_reason: "INVALID_OHLC_PRICE"
+    policy: "QUARANTINE"
+  - name: "close"
+    dtype: "float"
+    required: true
+    nullable: false
+    min_value: 0.01
+    max_null_rate: 0.0
+    violation_reason: "INVALID_OHLC_PRICE"
+    policy: "QUARANTINE"
+  - name: "volume"
+    dtype: "int"
+    required: true
+    nullable: false
+    min_value: 0
+    max_null_rate: 0.0
+    violation_reason: "NEGATIVE_OR_NULL_VOLUME"
+    policy: "QUARANTINE"
+
+cross_column_rules:
+  - name: "ohlcv_geometry"
+    rule_type: "ohlcv_geometry"
+    violation_reason: "OHLCV_GEOMETRY_VIOLATION"
+    policy: "QUARANTINE"

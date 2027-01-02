@@ -146,6 +146,25 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
         classified_df["is_noise"] = classified_df["noise_reason"].notna().astype(int)
         classified_df["banking_topic_code"] = classified_df["topic_code"]
         classified_df["quarantine_reason_rule"] = classified_df["noise_reason"].fillna("NOISE_FILTER_RULE_VIOLATION")
+
+        # Enforce news_articles.yaml Circuit Breaker on FULL candidate rows BEFORE purging Silver/Gold
+        from src.layer2_silver_curation.contracts.batch_guard import guard_batch_before_write
+
+        cb_res = guard_batch_before_write(
+            "news_articles",
+            classified_df,
+            dlq_root=QUARANTINE_NEWS_PQ.parent / "dlq_v2",
+            batch_id="news_gold_curator",
+            enqueue_invalid=True,
+        )
+        if cb_res.blocked:
+            msgs = "; ".join(v.message for v in cb_res.violations if v.severity == "BLOCK")
+            raise RuntimeError(f"News Data Contract Circuit Breaker tripped before Silver/Gold write: {msgs}")
+        if not cb_res.invalid_df.empty:
+            classified_df = classified_df.iloc[list(cb_res.valid_positions)].reset_index(drop=True)
+            if "image_url" in cb_res.valid_df.columns and "image_url" in classified_df.columns:
+                classified_df["image_url"] = cb_res.valid_df["image_url"].tolist()
+
         con.register("categorized_news_df", classified_df)
         con.execute("CREATE OR REPLACE TEMP TABLE categorized_news AS SELECT * FROM categorized_news_df")
         print(f"[+] Classified {len(classified_df):,} candidate rows using unified news_rules.py")

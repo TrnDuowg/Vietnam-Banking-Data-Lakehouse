@@ -1,0 +1,67 @@
+contract_version: "1.0"
+pillar: "macro_indicators"
+owner: "da2-data-engineering"
+target_silver_table: "silver.macro_daily_aligned"
+target_gold_table: "gold.fact_macro_daily"
+primary_key: ["date"]
+
+freshness:
+  timestamp_column: "date"
+  sla_hours: 72
+  policy: "WARN"
+
+circuit_breaker:
+  max_quarantine_ratio: 0.15
+  min_batch_size_for_ratio: 50
+  on_trip: "BLOCK"
+
+schema_evolution:
+  on_extra_column: "EVOLVE_EXTRA_JSON"
+  on_missing_required: "BREAK_TO_DLQ"
+  on_type_mismatch: "BREAK_TO_DLQ"
+
+columns:
+  - name: "date"
+    dtype: "string"
+    required: true
+    nullable: false
+    regex: "^\\d{4}-\\d{2}-\\d{2}$"
+    max_null_rate: 0.0
+    violation_reason: "INVALID_MACRO_DATE"
+    policy: "QUARANTINE"
+  - name: "vn10y"
+    dtype: "float"
+    required: true
+    nullable: true
+    min_value: 0.05
+    max_value: 20.0
+    max_null_rate: 0.10
+    violation_reason: "VN10Y_OUT_OF_RANGE"
+    policy: "QUARANTINE"
+  - name: "interbank_on"
+    dtype: "float"
+    required: true
+    nullable: true
+    min_value: 0.0
+    max_value: 25.0
+    max_null_rate: 0.05
+    violation_reason: "INTERBANK_ON_OUT_OF_RANGE"
+    policy: "QUARANTINE"
+  - name: "usd_vnd_vcb_sell"
+    dtype: "float"
+    required: true
+    nullable: true
+    min_value: 15000.0
+    max_value: 35000.0
+    max_null_rate: 0.05
+    violation_reason: "FX_VCB_SELL_OUT_OF_RANGE"
+    policy: "QUARANTINE"
+  - name: "usd_vnd_central"
+    dtype: "float"
+    required: false
+    nullable: true
+    min_value: 15000.0
+    max_value: 35000.0
+    max_null_rate: 0.05
+    violation_reason: "FX_CENTRAL_OUT_OF_RANGE"
+    policy: "QUARANTINE"

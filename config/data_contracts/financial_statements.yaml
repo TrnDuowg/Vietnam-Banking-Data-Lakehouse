@@ -1,0 +1,60 @@
+contract_version: "1.0"
+pillar: "financial_statements"
+owner: "da2-data-engineering"
+target_silver_table: "silver.financial_statements_std"
+target_gold_table: "gold.fact_financial_statements"
+primary_key: ["id"]
+
+freshness:
+  timestamp_column: "effective_publish_date"
+  sla_hours: 2880
+  policy: "WARN"
+
+circuit_breaker:
+  max_quarantine_ratio: 0.15
+  min_batch_size_for_ratio: 50
+  on_trip: "BLOCK"
+
+schema_evolution:
+  on_extra_column: "EVOLVE_EXTRA_JSON"
+  on_missing_required: "BREAK_TO_DLQ"
+  on_type_mismatch: "BREAK_TO_DLQ"
+
+columns:
+  - name: "id"
+    dtype: "string"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    violation_reason: "MISSING_STATEMENT_ID"
+    policy: "QUARANTINE"
+  - name: "symbol"
+    dtype: "string"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    violation_reason: "MISSING_SYMBOL"
+    policy: "QUARANTINE"
+  - name: "item_code"
+    dtype: "string"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    forbidden_regex: "^(CDTS|KQKD)"
+    violation_reason: "LEGACY_UNMAPPED_COA_CODE"
+    policy: "QUARANTINE"
+  - name: "fiscal_year"
+    dtype: "int"
+    required: true
+    nullable: false
+    min_value: 2005
+    max_value: 2030
+    violation_reason: "INVALID_FISCAL_YEAR"
+    policy: "QUARANTINE"
+  - name: "detected_unit_raw"
+    dtype: "string"
+    required: true
+    nullable: true
+    max_null_rate: 0.05
+    violation_reason: "MISSING_DETECTED_UNIT"
+    policy: "WARN"

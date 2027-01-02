@@ -46,6 +46,7 @@ from src.layer1_bronze_ingestion.macro_collector import (
 )
 from src.layer1_bronze_ingestion.market_collector import MarketCollector
 from src.layer1_bronze_ingestion.news_collector import CAFEF_RSS_ENDPOINTS, NewsCrawler
+from src.layer2_silver_curation.contracts.batch_guard import guard_batch_before_write, resolve_dlq_root
 from src.layer2_silver_curation.macro_curator import apply_daily_macro_overlay
 from src.layer2_silver_curation.market_curator import (
     get_daily_price_limit_pct,
@@ -287,6 +288,13 @@ def sync_market_bars_and_indices(
             schema_version="v2.0",
         )
         stats["bronze_bars_appended"] = brz_res.appended_rows
+        cb_mkt = guard_batch_before_write("market_bars", incoming, dlq_root=resolve_dlq_root(None if os.getenv("DA2_DLQ_ROOT") else paths["quarantine_news"].parent / "dlq_v2"), batch_id=batch_id_mkt)
+        if cb_mkt.blocked:
+            stats["cb_tripped"] = 1
+            print(f"  [CONTRACT BLOCK] market_bars CB tripped ({cb_mkt.quarantine_ratio:.1%}); skipping Silver/Gold overwrite.")
+            return stats
+        if not cb_mkt.invalid_df.empty:
+            incoming = incoming.iloc[list(cb_mkt.valid_positions)].reset_index(drop=True)
 
         silver_merged = pd.concat([silver_df, incoming[silver_cols]], ignore_index=True)
         silver_merged["timestamp"] = pd.to_datetime(silver_merged["timestamp"]).dt.strftime("%Y-%m-%d %H:%M:%S")
@@ -444,6 +452,13 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
             schema_version="v2.0",
         )
         bronze_news_appended = brz_res.appended_rows
+        cb_news = guard_batch_before_write("news_articles", pd.DataFrame(raw_bronze_rows), dlq_root=resolve_dlq_root(None if os.getenv("DA2_DLQ_ROOT") else paths["quarantine_news"].parent / "dlq_v2"), batch_id=batch_id_news)
+        if cb_news.blocked:
+            print(f"  [CONTRACT BLOCK] news_articles CB tripped ({cb_news.quarantine_ratio:.1%}); skipping Silver/Gold overwrite.")
+            return {"news_added": 0, "bronze_news_appended": bronze_news_appended, "news_quarantined": len(cb_news.invalid_df), "cb_tripped": 1}
+        if not cb_news.valid_df.empty:
+            coerced_imgs = cb_news.valid_df["image_url"].tolist() if "image_url" in cb_news.valid_df.columns else None
+            raw_bronze_rows = [{**raw_bronze_rows[p], **({"image_url": "" if pd.isna(coerced_imgs[i]) else coerced_imgs[i]} if coerced_imgs is not None else {})} for i, p in enumerate(cb_news.valid_positions)]
 
     bank_set = {s.upper() for s in symbols}
     silver_new: List[Dict[str, Any]] = []
@@ -692,8 +707,9 @@ def main() -> int:
     materialize_updated_tables_to_duckdb(paths, materialize_all_updated=args.materialize_duckdb)
     gate = verify_integrity(paths, prev_counts, prev_size, materialize_duckdb=args.materialize_duckdb)
 
+    cb_total = int(s1.get("cb_tripped", 0) or 0) + int(s3.get("cb_tripped", 0) or 0)
     summary = {
-        "status": "ok" if gate["ok"] else "failed",
+        "status": "ok" if (gate["ok"] and cb_total == 0) else "failed",
         "finished_at": _now_iso(),
         "duration_sec": round(time.time() - t0, 2),
         "stage0_calendar": s0,
@@ -716,6 +732,7 @@ def main() -> int:
             + s3["news_added"]
             + s4["macro_rows_added"]
         ),
+        "contracts_cb_tripped": cb_total,
         "integrity_gate": gate,
     }
     print(json.dumps(summary, indent=2, ensure_ascii=False))
@@ -724,7 +741,7 @@ def main() -> int:
         out_p.parent.mkdir(parents=True, exist_ok=True)
         out_p.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    return 0 if gate["ok"] else 1
+    return 0 if (gate["ok"] and cb_total == 0) else (2 if cb_total > 0 else 1)
 
 
 if __name__ == "__main__":

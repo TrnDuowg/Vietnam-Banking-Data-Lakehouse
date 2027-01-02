@@ -92,6 +92,9 @@ QUARANTINE_NEWS_PARQUET: Path = SILVER_QUARANTINE_DIR / "quarantine_news_article
 QUARANTINE_FILINGS_PARQUET: Path = SILVER_QUARANTINE_DIR / "quarantine_ir_filings.parquet"
 QUARANTINE_FINANCIALS_PARQUET: Path = SILVER_QUARANTINE_DIR / "quarantine_financial_items.parquet"
 QUARANTINE_MACRO_PARQUET: Path = SILVER_QUARANTINE_DIR / "quarantine_macro_indicators.parquet"
+SILVER_DLQ_DIR: Path = SILVER_QUARANTINE_DIR / "dlq_v2"
+DLQ_REPLAY_LEDGER_PARQUET: Path = SILVER_DLQ_DIR / "quarantine_dlq_replay_ledger.parquet"
+DATA_CONTRACTS_DIR: Path = REPO_ROOT / "config" / "data_contracts"
 
 # [ZONE 4] Analytical Gold Layer (Star Schema, Quant Feature Store & Sector Benchmarks)
 ZONE_04_GOLD_ANALYTICAL: Path = LAKEHOUSE_DATA_ROOT / "04_gold_analytical"
@@ -153,6 +156,12 @@ if _configured_duckdb_path:
 else:
     DUCKDB_LAKEHOUSE_PATH: Path = LAKEHOUSE_DATA_ROOT / "banking_lakehouse.duckdb"
 SQLITE_OPERATIONAL_PATH: Path = CATALOG_OPERATIONAL_DB_DIR / "banking_database.sqlite"
+
+_configured_git_root = os.getenv("LAKEHOUSE_GIT_ROOT")
+if _configured_git_root:
+    LAKEHOUSE_GIT_ROOT: Path = Path(_configured_git_root).resolve()
+else:
+    LAKEHOUSE_GIT_ROOT: Path = ZONE_05_CATALOG_STATE / "lake_git"
 
 
 # Legacy Paths (Retained for Zero-Data-Loss Copy-on-Write Migration Reference)

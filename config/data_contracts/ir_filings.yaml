@@ -1,0 +1,68 @@
+contract_version: "1.0"
+pillar: "ir_filings"
+owner: "da2-data-engineering"
+target_silver_table: "bronze.ir_filings_metadata"
+target_gold_table: "gold.fact_ir_filings"
+primary_key: ["ingestion_id"]
+
+freshness:
+  timestamp_column: "published_date"
+  sla_hours: 720
+  policy: "WARN"
+
+circuit_breaker:
+  max_quarantine_ratio: 0.15
+  min_batch_size_for_ratio: 50
+  on_trip: "BLOCK"
+
+schema_evolution:
+  on_extra_column: "EVOLVE_EXTRA_JSON"
+  on_missing_required: "BREAK_TO_DLQ"
+  on_type_mismatch: "BREAK_TO_DLQ"
+
+columns:
+  - name: "ingestion_id"
+    dtype: "string"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    violation_reason: "MISSING_INGESTION_ID"
+    policy: "QUARANTINE"
+  - name: "ticker"
+    dtype: "string"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    violation_reason: "MISSING_TICKER"
+    policy: "QUARANTINE"
+  - name: "published_date"
+    dtype: "date"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    violation_reason: "MISSING_PUBLISHED_DATE"
+    policy: "QUARANTINE"
+  - name: "sha256_checksum"
+    dtype: "string"
+    required: true
+    nullable: false
+    regex: "^[0-9a-fA-F]{64}$"
+    max_null_rate: 0.0
+    violation_reason: "INVALID_SHA256_CHECKSUM"
+    policy: "QUARANTINE"
+  - name: "fiscal_year"
+    dtype: "int"
+    required: true
+    nullable: false
+    min_value: 2005
+    max_value: 2030
+    violation_reason: "INVALID_FISCAL_YEAR"
+    policy: "QUARANTINE"
+
+distribution_guards:
+  - name: "single_date_fallback_guard"
+    column: "published_date"
+    group_by: "fiscal_year"
+    max_single_value_share: 0.15
+    min_group_size: 100
+    policy: "BLOCK"

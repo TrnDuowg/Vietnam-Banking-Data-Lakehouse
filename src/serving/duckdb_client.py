@@ -15,7 +15,7 @@ import time
 import threading
 import duckdb
 import pandas as pd
-from typing import Optional, Dict, Any, List, Iterator
+from typing import Optional, Dict, Any, List, Iterator, Callable
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, PROJECT_ROOT)
@@ -29,6 +29,9 @@ from src.foundation.config_loader import settings
 GOLD_SERVING_DIR = str(GOLD_FEATURE_STORE_DIR)
 DUCKDB_PATH = str(DUCKDB_LAKEHOUSE_PATH)
 
+
+
+_MAX_MEMORY_RE = re.compile(r"^\d+(?:\.\d+)?(?:B|KB|MB|GB|KiB|MiB|GiB)$", re.IGNORECASE)
 
 
 class DuckDBServingClient:
@@ -57,19 +60,35 @@ class DuckDBServingClient:
         gold_serving_dir: str = GOLD_SERVING_DIR,
         duckdb_path: str = DUCKDB_PATH,
         max_memory: Optional[str] = None,
-        threads: Optional[int] = None
+        threads: Optional[int] = None,
+        git_root: Optional[str] = None,
+        git_ref_name: str = "main",
+        ref_check_ttl_sec: float = 1.0,
+        on_ref_change: Optional[Callable[[Optional[str], str], None]] = None,
     ):
         self.gold_serving_dir = os.path.realpath(gold_serving_dir)
         self.duckdb_path = ":memory:" if duckdb_path == ":memory:" else os.path.realpath(duckdb_path)
-        self.max_memory = (
+        self._git_root: Optional[str] = os.path.realpath(git_root) if git_root else None
+        self._git_ref_name: str = git_ref_name
+        self._ref_check_ttl_sec: float = max(0.0, float(ref_check_ttl_sec))
+        self._on_ref_change = on_ref_change
+        self._last_ref_check_mono: float = 0.0
+        self._active_commit_id: Optional[str] = None
+        raw_mem = str(
             max_memory
             or os.getenv("LAKEHOUSE_MAX_MEMORY")
             or getattr(settings, "duckdb_memory_limit", "512MB")
-        )
-        self.threads = (
-            threads
-            or (int(os.getenv("LAKEHOUSE_THREADS")) if os.getenv("LAKEHOUSE_THREADS") else None)
-            or getattr(settings, "duckdb_threads", 4)
+        ).strip()
+        if not _MAX_MEMORY_RE.match(raw_mem):
+            raise ValueError(f"Invalid DuckDB max_memory value: {raw_mem!r}")
+        self.max_memory = raw_mem
+        self.threads = max(
+            1,
+            int(
+                threads
+                or (int(os.getenv("LAKEHOUSE_THREADS")) if os.getenv("LAKEHOUSE_THREADS") else None)
+                or getattr(settings, "duckdb_threads", 4)
+            ),
         )
         self._local = threading.local()
         self._connections_lock = threading.Lock()
@@ -78,20 +97,87 @@ class DuckDBServingClient:
         self._generation: int = 0
         self._active_readers: int = 0
         self._writer_active: bool = False
+        if self._git_root:
+            self.resolve_active_duckdb_path(force=True)
 
-    def _connect_with_retry(self, max_retries: int = 5, base_delay: float = 0.05) -> duckdb.DuckDBPyConnection:
+    @property
+    def active_commit_id(self) -> Optional[str]:
+        with self._rw_cond:
+            return self._active_commit_id
+
+    @property
+    def generation(self) -> int:
+        with self._rw_cond:
+            return self._generation
+
+    def resolve_active_duckdb_path(self, *, force: bool = False) -> str:
+        """Watch `<git_root>/refs/heads/<ref>` (TTL-cached) and hot-switch thin DuckDB catalog."""
+        if not self._git_root:
+            return self.duckdb_path
+
+        encoded_ref = self._git_ref_name.replace("/", "__")
+        ref_file = os.path.join(self._git_root, "refs", "heads", encoded_ref)
+        catalogs_root = os.path.realpath(os.path.join(self._git_root, "catalogs"))
+
+        callback_args: Optional[tuple[Optional[str], str]] = None
+        with self._rw_cond:
+            now_mono = time.monotonic()
+            if (
+                not force
+                and self._active_commit_id is not None
+                and (now_mono - self._last_ref_check_mono) < self._ref_check_ttl_sec
+            ):
+                return self.duckdb_path
+
+            self._last_ref_check_mono = now_mono
+            if not os.path.isfile(ref_file):
+                return self.duckdb_path
+            try:
+                with open(ref_file, "r", encoding="utf-8") as fh:
+                    commit_id = fh.read().strip().lower()
+            except OSError:
+                return self.duckdb_path
+
+            if not commit_id or not re.match(r"^[0-9a-f]{12,64}$", commit_id):
+                return self.duckdb_path
+
+            candidate_catalog = os.path.realpath(os.path.join(catalogs_root, f"{commit_id}.duckdb"))
+            if not candidate_catalog.startswith(catalogs_root + os.sep) or not os.path.isfile(candidate_catalog):
+                return self.duckdb_path
+
+            if commit_id != self._active_commit_id:
+                old_cid = self._active_commit_id
+                self._active_commit_id = commit_id
+                self.duckdb_path = candidate_catalog
+                self._generation += 1
+                if old_cid is not None and self._on_ref_change is not None:
+                    callback_args = (old_cid, commit_id)
+            active_path = self.duckdb_path
+
+        if callback_args is not None and self._on_ref_change is not None:
+            self._on_ref_change(callback_args[0], callback_args[1])
+
+        return active_path
+
+    def _connect_with_retry(
+        self,
+        max_retries: int = 5,
+        base_delay: float = 0.05,
+        target_path: Optional[str] = None,
+    ) -> duckdb.DuckDBPyConnection:
         """Thử kết nối DuckDB ở chế độ read_only=True với cơ chế Exponential Backoff + Jitter để chống tranh chấp khóa (Lock Contention)."""
         import random
-        if self.duckdb_path == ":memory:":
+        db_path = target_path if target_path is not None else self.duckdb_path
+        if db_path == ":memory:":
             return duckdb.connect(":memory:")
 
-        if not os.path.exists(self.duckdb_path):
-            raise FileNotFoundError(f"CSDL DuckDB không tồn tại tại: {self.duckdb_path}")
+        if not os.path.exists(db_path):
+            raise FileNotFoundError(f"CSDL DuckDB không tồn tại tại: {db_path}")
 
         last_error = None
         for attempt in range(max_retries):
             try:
-                conn = duckdb.connect(self.duckdb_path, read_only=True)
+                conn = duckdb.connect(db_path, read_only=True)
                 return conn
             except (duckdb.IOException, duckdb.ConnectionException) as e:
                 last_error = e
@@ -100,19 +186,27 @@ class DuckDBServingClient:
                 jitter = random.uniform(0.01, 0.05)
                 delay = (base_delay * (2 ** attempt)) + jitter
                 time.sleep(delay)
-        raise last_error or RuntimeError(f"Không thể kết nối CSDL DuckDB tại: {self.duckdb_path}")
+        raise last_error or RuntimeError(f"Không thể kết nối CSDL DuckDB tại: {db_path}")
 
     def _get_connection(self) -> duckdb.DuckDBPyConnection:
         """Cấp connection DuckDB Read-Only độc lập cho từng worker thread và tự động mở lại khi generation thay đổi."""
-        with self._rw_cond:
-            if self._writer_active:
-                raise duckdb.IOException("DuckDB Single-Writer job is currently active")
-            current_gen = self._generation
+        for attempt in range(2):
+            if self._git_root:
+                self.resolve_active_duckdb_path()
+            with self._rw_cond:
+                if self._writer_active:
+                    raise duckdb.IOException("DuckDB Single-Writer job is currently active")
+                current_gen = self._generation
+                active_db_path = self.duckdb_path
 
-        local_conn = getattr(self._local, "conn", None)
-        local_gen = getattr(self._local, "generation", -1)
-        if local_conn is None or local_gen != current_gen:
+            local_conn = getattr(self._local, "conn", None)
+            local_gen = getattr(self._local, "generation", -1)
+            if local_conn is not None and local_gen == current_gen:
+                return local_conn
+
             if local_conn is not None:
+                self._local.conn = None
+                self._local.generation = -1
                 try:
                     local_conn.close()
                 except Exception:
@@ -120,22 +214,39 @@ class DuckDBServingClient:
                 with self._rw_cond:
                     self._open_connections.discard(local_conn)
 
-            conn = self._connect_with_retry()
-            conn.execute(f"SET max_memory = '{self.max_memory}'")
-            conn.execute(f"SET threads = {self.threads}")
+            conn = self._connect_with_retry(target_path=active_db_path)
+            try:
+                conn.execute(f"SET max_memory = '{self.max_memory}'")
+                conn.execute(f"SET threads = {int(self.threads)}")
+            except Exception:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+                raise
+
             with self._rw_cond:
-                if self._writer_active or self._generation != current_gen:
+                if self._writer_active:
                     try:
                         conn.close()
                     except Exception:
                         pass
                     raise duckdb.IOException("DuckDB connections paused for active writer")
-                self._local.is_direct_file = (self.duckdb_path != ":memory:")
-                self._local.lakehouse_attached = (self.duckdb_path != ":memory:")
+                if self._generation != current_gen:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+                    if attempt == 0:
+                        continue
+                    raise duckdb.IOException("DuckDB catalog generation changed concurrently during connect")
+                self._local.is_direct_file = (active_db_path != ":memory:")
+                self._local.lakehouse_attached = (active_db_path != ":memory:")
                 self._local.generation = current_gen
                 self._open_connections.add(conn)
                 self._local.conn = conn
-        return self._local.conn
+                return conn
+        raise duckdb.IOException("DuckDB connection acquisition exceeded retry limit")
 
     @contextmanager
     def open_readonly_session(self) -> Iterator[duckdb.DuckDBPyConnection]:
@@ -289,13 +400,18 @@ class DuckDBServingClient:
         filter_params = []
 
         # 3. Lựa chọn nguồn dữ liệu tối ưu nhất (Parameterized + Freshness Guard)
-        main_mtime = os.path.getmtime(main_parquet) if os.path.exists(main_parquet) else 0.0
-        use_symbol_pq = os.path.exists(symbol_parquet) and (
-            main_mtime == 0.0 or os.path.getmtime(symbol_parquet) >= main_mtime - 5.0
-        )
-        use_tf_pq = os.path.exists(tf_parquet) and (
-            main_mtime == 0.0 or os.path.getmtime(tf_parquet) >= main_mtime - 5.0
-        )
+        if self._git_root:
+            self.resolve_active_duckdb_path()
+            use_symbol_pq = False
+            use_tf_pq = False
+        else:
+            main_mtime = os.path.getmtime(main_parquet) if os.path.exists(main_parquet) else 0.0
+            use_symbol_pq = os.path.exists(symbol_parquet) and (
+                main_mtime == 0.0 or os.path.getmtime(symbol_parquet) >= main_mtime - 5.0
+            )
+            use_tf_pq = os.path.exists(tf_parquet) and (
+                main_mtime == 0.0 or os.path.getmtime(tf_parquet) >= main_mtime - 5.0
+            )
 
         if use_symbol_pq:
             source = "read_parquet(?)"
@@ -318,7 +434,7 @@ class DuckDBServingClient:
             if clean_end:
                 where_clauses.append("timestamp <= ?")
                 filter_params.append(clean_end)
-        elif os.path.exists(main_parquet):
+        elif not self._git_root and os.path.exists(main_parquet):
             source = "read_parquet(?)"
             source_params = [main_parquet]
             if clean_sym:
@@ -334,13 +450,15 @@ class DuckDBServingClient:
                 where_clauses.append("timestamp <= ?")
                 filter_params.append(clean_end)
         elif os.path.exists(self.duckdb_path):
-            if getattr(self._local, "is_direct_file", False):
+            # Initialize thread-local connection BEFORE checking `is_direct_file` on a fresh worker thread
+            conn_init = self._get_connection()
+            if getattr(self._local, "is_direct_file", False) or self._git_root:
                 source = "gold.fact_bank_features"
             else:
-                if not self._lakehouse_attached:
+                if not getattr(self._local, "lakehouse_attached", False):
                     safe_db_path = self.duckdb_path.replace("\\", "/")
-                    self.conn.execute(f"ATTACH '{safe_db_path}' AS lakehouse (READ_ONLY)")
-                    self._lakehouse_attached = True
+                    conn_init.execute(f"ATTACH '{safe_db_path}' AS lakehouse (READ_ONLY)")
+                    self._local.lakehouse_attached = True
                 source = "lakehouse.gold.fact_bank_features"
             source_params = []
             if clean_sym:

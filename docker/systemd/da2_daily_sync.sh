@@ -3,6 +3,9 @@ set -euo pipefail
 
 LOCK_FILE="/var/lock/da2_daily_sync.lock"
 DATA_DIR="/opt/da2/data"
+DLQ_DIR="/opt/da2/dlq_v2"
+LAKE_GIT_ROOT="${LAKEHOUSE_GIT_ROOT:-/opt/da2/lake}"
+USE_GIT_FOR_DATA="${USE_GIT_FOR_DATA:-0}"
 STAGING_DIR="/opt/da2/data_staging"
 PREV_DIR="/opt/da2/data_prev"
 FAILED_DIR="/opt/da2/data_failed"
@@ -174,15 +177,18 @@ fi
 rm -rf "${STAGING_DIR}"
 CLEANUP_STAGING=1
 cp -a "${DATA_DIR}" "${STAGING_DIR}"
-chown -R 10001:10001 "${STAGING_DIR}" "${LOG_DIR}"
+mkdir -p "${DLQ_DIR}"
+chown -R 10001:10001 "${STAGING_DIR}" "${LOG_DIR}" "${DLQ_DIR}"
 
 # 3. Execute cli_15 inside ephemeral memory-capped container (image embeds cli_15 + src/)
 if ! docker run --rm \
     --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 \
     --memory=1536m --memory-swap=2048m --cpus=1.5 \
     -v "${STAGING_DIR}:/data" \
+    -v "${DLQ_DIR}:/dlq_v2" \
     -v "${LOG_DIR}:/logs" \
     -e LAKEHOUSE_DATA_ROOT=/data \
+    -e DA2_DLQ_ROOT=/dlq_v2 \
     -e LAKEHOUSE_MAX_MEMORY=1024MB \
     -e PYTHONPATH=/app \
     --entrypoint python \
@@ -238,6 +244,44 @@ if [ "${TOTAL_NEW}" -le 0 ]; then
     /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
     ping_deadmans_switch
     send_telegram "TG_THREAD_DAILY_SYNC" "ℹ️ NO-OP (Cuối tuần / Ngày lễ)" "Không có dữ liệu mới — giữ nguyên da2-api (không restart)."
+    exit 0
+fi
+
+# 4b. Feature-flagged Git-for-Data zero-copy WAP branch/diff/merge path (default OFF until shadow benchmark passes)
+if [ "${USE_GIT_FOR_DATA}" = "1" ] && [ -f "${LAKE_GIT_ROOT}/refs/heads/main" ]; then
+    SYNC_BRANCH="sync/$(date -u +%Y-%m-%d)"
+    chown -R 10001:10001 "${LAKE_GIT_ROOT}"
+    if ! docker run --rm \
+        --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 \
+        --memory=1024m --memory-swap=1536m --cpus=1.0 \
+        -v "${LAKE_GIT_ROOT}:/lake" \
+        -v "${STAGING_DIR}:/staging:ro" \
+        -e PYTHONPATH=/app \
+        -e SYNC_BRANCH="${SYNC_BRANCH}" \
+        --entrypoint python \
+        da2-api:latest \
+        -c "
+import os, sys
+from apps.data_pipelines.cli_17_git_for_data import main as gfd_main
+br = os.environ['SYNC_BRANCH']
+if gfd_main(['--git-root', '/lake', 'branch', br, '--from', 'main']) != 0:
+    sys.exit(1)
+if gfd_main(['--git-root', '/lake', 'commit', br, '-m', 'Daily sync ' + br, '--changed-dir', '/staging', '--mount-prefix', '/lake']) != 0:
+    sys.exit(1)
+if gfd_main(['--git-root', '/lake', 'merge', br, 'main', '--run-wap-gate', '--mount-prefix', '/lake']) != 0:
+    sys.exit(2)
+"; then
+        echo "[ERROR] Git-for-Data WAP merge blocked; keeping live main ref untouched."
+        record_sync_state "failed" "gfd_wap_merge_blocked"
+        /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
+        alert_error "🚨 GIT-FOR-DATA CHẶN MERGE" "Nhánh ${SYNC_BRANCH} bị chặn bởi WAP Gate / Data Diff. Dữ liệu live vẫn an toàn."
+        exit 1
+    fi
+    record_sync_state "ok" "gfd_merged"
+    /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
+    ping_deadmans_switch
+    echo "[OK] Git-for-Data branch ${SYNC_BRANCH} merged atomically (0s downtime)."
+    send_telegram "TG_THREAD_DAILY_SYNC" "✅ THÀNH CÔNG (Git-for-Data)" "Đã merge atomic nhánh ${SYNC_BRANCH} — 0s downtime."
     exit 0
 fi
 

@@ -20,6 +20,15 @@ SUMMARY_PATH = Path(os.getenv("DA2_SYNC_SUMMARY", "/opt/da2/logs/last_sync_summa
 STATE_PATH = Path(os.getenv("DA2_SYNC_STATE", "/opt/da2/logs/last_sync_state.json"))
 OUT_PATH = Path(os.getenv("DA2_METRICS_OUT", "/opt/da2/monitoring/textfile_collector/da2_lakehouse.prom"))
 HEALTH_URL = os.getenv("DA2_HEALTH_URL", "http://127.0.0.1:8000/api/healthz")
+GIT_ROOT = Path(os.getenv("DA2_GIT_ROOT", "/opt/da2/lake"))
+DLQ_ROOT = Path(os.getenv("DA2_DLQ_ROOT", "/opt/da2/dlq_v2"))
+CANONICAL_DLQ_PILLARS: tuple[str, ...] = (
+    "financial_statements",
+    "ir_filings",
+    "macro_indicators",
+    "market_bars",
+    "news_articles",
+)
 
 
 def _parse_iso_ts(val: str) -> float:
@@ -46,6 +55,8 @@ def build_metrics_text(
     summary_path: Path = SUMMARY_PATH,
     health_url: str = HEALTH_URL,
     state_path: Path | None = None,
+    git_root: Path | None = None,
+    dlq_root: Path | None = None,
 ) -> str:
     lines: list[str] = []
 
@@ -143,6 +154,63 @@ def build_metrics_text(
             lines.append("# TYPE da2_table_rows gauge")
             for tbl, cnt in sorted(counts.items()):
                 lines.append(f'da2_table_rows{{table="{_escape_prom_label(tbl)}"}} {int(cnt)}')
+
+        cb_tripped = int(d.get("contracts_cb_tripped", 0) or 0)
+        lines.extend(
+            [
+                "# HELP da2_contract_circuit_breaker_tripped Whether any Data Contract Circuit Breaker tripped during last sync.",
+                "# TYPE da2_contract_circuit_breaker_tripped gauge",
+                f"da2_contract_circuit_breaker_tripped {cb_tripped}",
+            ]
+        )
+
+    # 3. Git-for-Data snapshot metrics (stdlib-only, emitted when repo exists)
+    eff_git_root = git_root if git_root is not None else GIT_ROOT
+    commits_dir = eff_git_root / "commits"
+    if commits_dir.is_dir():
+        commits_total = sum(1 for p in commits_dir.glob("*.json") if p.is_file())
+        objects_dir = eff_git_root / "objects" / "sha256"
+        objects_bytes = (
+            sum(p.stat().st_size for p in objects_dir.rglob("*.parquet") if p.is_file())
+            if objects_dir.is_dir()
+            else 0
+        )
+        lines.extend(
+            [
+                "# HELP da2_gfd_commits_total Total immutable commits recorded in Git-for-Data store.",
+                "# TYPE da2_gfd_commits_total gauge",
+                f"da2_gfd_commits_total {commits_total}",
+                "# HELP da2_gfd_objects_bytes Total physical bytes used by deduplicated Parquet blobs.",
+                "# TYPE da2_gfd_objects_bytes gauge",
+                f"da2_gfd_objects_bytes {objects_bytes}",
+            ]
+        )
+
+    # 4. Data Contracts DLQ pending counts (stdlib JSON sidecar written by VersionedDLQStore)
+    eff_dlq_root = dlq_root if dlq_root is not None else DLQ_ROOT
+    snap_path = eff_dlq_root / "dlq_status_snapshot.json"
+    if snap_path.is_file():
+        parse_err = 0
+        pillars: dict[str, object] = {}
+        try:
+            snap = json.loads(snap_path.read_text(encoding="utf-8"))
+            if isinstance(snap, dict) and isinstance(snap.get("pillars"), dict):
+                pillars = snap["pillars"]
+            else:
+                parse_err = 1
+        except Exception:
+            parse_err = 1
+        lines.append("# HELP da2_dlq_snapshot_parse_error Whether dlq_status_snapshot.json failed to parse (1=error).")
+        lines.append("# TYPE da2_dlq_snapshot_parse_error gauge")
+        lines.append(f"da2_dlq_snapshot_parse_error {parse_err}")
+        if not parse_err:
+            all_pillars = sorted(set(CANONICAL_DLQ_PILLARS) | set(pillars.keys()))
+            lines.append("# HELP da2_dlq_pending_rows Pending raw-payload records waiting for replay in DLQ v2.")
+            lines.append("# TYPE da2_dlq_pending_rows gauge")
+            for pil in all_pillars:
+                info = pillars.get(pil)
+                cnt = int(info.get("total_pending", 0) or 0) if isinstance(info, dict) else 0
+                lines.append(f'da2_dlq_pending_rows{{pillar="{_escape_prom_label(pil)}"}} {cnt}')
 
     return "\n".join(lines) + "\n"
 

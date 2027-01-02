@@ -8,9 +8,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import re
 from typing import Dict, List, Optional, Tuple
 
 import duckdb
+
+_IMMUTABLE_SHA_VIEW_RE = re.compile(
+    r"read_parquet\(\s*'[^']*/objects/sha256/[0-9a-f]{2}/[0-9a-f]{64}\.parquet'\s*\)",
+    re.IGNORECASE,
+)
 
 REQUIRED_BRONZE_PILLARS = {
     "market_bars",
@@ -72,6 +78,7 @@ def evaluate_staging_dq_gate(
     *,
     prev_row_counts: dict[str, int] | None = None,
     require_base_tables: tuple[str, ...] = (),
+    allow_view_catalog: bool = False,
     expected_bank_count: int | None = None,
     min_db_size_bytes: int = 0,
     check_bronze_pillars: bool = True,
@@ -278,17 +285,46 @@ def evaluate_staging_dq_gate(
                 )
                 checks.append(DQCheckItem(f"null_pk_{fqn}", null_pk == 0, null_pk, "== 0"))
 
-        # 15. Optional self-contained BASE TABLE check (required for VM `:ro` serving)
-        for fqn in require_base_tables:
-            ttype = tables.get(fqn, "MISSING")
-            checks.append(
-                DQCheckItem(
-                    f"base_table_{fqn}",
-                    ttype == "BASE TABLE",
-                    ttype,
-                    "== BASE TABLE",
-                )
-            )
+        # 15. Optional self-contained BASE TABLE check (or immutable SHA-256 VIEWs in Git-for-Data mode)
+        if require_base_tables:
+            view_sql_map: dict[str, str] = {}
+            if allow_view_catalog:
+                view_sql_map = {
+                    str(fqn): str(sql)
+                    for fqn, sql in con.execute(
+                        "SELECT schema_name || '.' || view_name, sql "
+                        "FROM duckdb_views() WHERE internal = false"
+                    ).fetchall()
+                }
+            for fqn in require_base_tables:
+                ttype = tables.get(fqn, "MISSING")
+                if ttype == "BASE TABLE":
+                    checks.append(
+                        DQCheckItem(f"base_table_{fqn}", True, ttype, "== BASE TABLE")
+                    )
+                elif allow_view_catalog and ttype == "VIEW":
+                    vsql = view_sql_map.get(fqn, "").replace("\\", "/")
+                    is_immutable_sha = (
+                        ".." not in vsql
+                        and len(_IMMUTABLE_SHA_VIEW_RE.findall(vsql)) == 1
+                    )
+                    checks.append(
+                        DQCheckItem(
+                            f"base_table_{fqn}",
+                            is_immutable_sha,
+                            "VIEW(sha256)" if is_immutable_sha else "VIEW(unpinned)",
+                            "== BASE TABLE or immutable sha256 VIEW",
+                        )
+                    )
+                else:
+                    checks.append(
+                        DQCheckItem(
+                            f"base_table_{fqn}",
+                            False,
+                            ttype,
+                            "== BASE TABLE or immutable sha256 VIEW" if allow_view_catalog else "== BASE TABLE",
+                        )
+                    )
     finally:
         con.close()
 

@@ -227,15 +227,30 @@ def _make_hashable(val: Any) -> Any:
     return val
 
 
+def _table_or_parquet(view_fqn: str, fallback_pq: str) -> str:
+    """Route queries through active Git-for-Data DuckDB views when `LAKEHOUSE_GIT_ROOT` is set."""
+    if os.getenv("LAKEHOUSE_GIT_ROOT"):
+        return view_fqn
+    return f"read_parquet('{fallback_pq}')"
+
+
 def cache_data(ttl: float = 300.0):
     """Decorator cache dữ liệu cho FastAPI, an toàn đa luồng và chống in-place mutation."""
     def decorator(fn: Callable):
         def wrapper(*args, **kwargs):
             if fn.__name__.startswith("load_macro") or fn.__name__ == "load_yield_curve":
                 check_and_sync_macro_cache_epoch()
+            commit_tag = ""
+            if os.getenv("LAKEHOUSE_GIT_ROOT"):
+                try:
+                    c = get_duckdb_client()
+                    c.resolve_active_duckdb_path()
+                    commit_tag = c.active_commit_id or ""
+                except Exception:
+                    commit_tag = ""
             hashable_args = tuple(_make_hashable(a) for a in args)
             hashable_kwargs = tuple(sorted((k, _make_hashable(v)) for k, v in kwargs.items()))
-            cache_key = (fn.__name__, hashable_args, hashable_kwargs)
+            cache_key = (fn.__name__, commit_tag, hashable_args, hashable_kwargs)
             cached = _GLOBAL_CACHE.get(cache_key)
             if cached is not None:
                 if isinstance(cached, pd.DataFrame):
@@ -308,7 +323,9 @@ def get_duckdb_client() -> DuckDBServingClient:
         gold_serving_dir=GOLD_SERVING_DIR,
         duckdb_path=DUCKDB_PATH,
         max_memory=os.getenv("LAKEHOUSE_MAX_MEMORY", "512MB"),
-        threads=int(os.getenv("LAKEHOUSE_THREADS", "4"))
+        threads=int(os.getenv("LAKEHOUSE_THREADS", "4")),
+        git_root=os.getenv("LAKEHOUSE_GIT_ROOT") or None,
+        on_ref_change=lambda _old, _new: invalidate_all_cache(),
     )
 
 
@@ -784,7 +801,7 @@ def load_news_feed(
         days_map = {"7D": 7, "30D": 30, "90D": 90, "3M": 90, "1Y": 365, "365D": 365}
         if dr in days_map:
             from datetime import datetime, timedelta
-            max_df = get_duckdb_client().query(f"SELECT MAX(published_time) FROM read_parquet('{GOLD_NEWS_PQ}')")
+            max_df = get_duckdb_client().query(f"SELECT MAX(published_time) FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)}")
             raw_anchor = max_df.iloc[0, 0] if not max_df.empty else None
             if raw_anchor is not None and pd.notna(raw_anchor):
                 anchor_date = pd.Timestamp(raw_anchor).to_pydatetime()
@@ -839,14 +856,14 @@ def load_news_feed(
         else "NULL::VARCHAR AS ml_topic_pred, NULL::DOUBLE AS ml_noise_prob, NULL::VARCHAR AS ml_impact_class, NULL::DOUBLE AS ml_predicted_car_bps"
     )
 
-    count_query = f"SELECT count(DISTINCT article_id) FROM read_parquet('{GOLD_NEWS_PQ}') WHERE {where_sql}"
+    count_query = f"SELECT count(DISTINCT article_id) FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)} WHERE {where_sql}"
     data_query = f"""
     WITH matched_events AS (
         SELECT 
             article_id, symbol, published_time AS published_at, title, summary, source_domain AS source, 
             url, image_url, sentiment_score, sentiment_label, sentiment_confidence,
             salience_score, banking_topic_code
-        FROM read_parquet('{GOLD_NEWS_PQ}')
+        FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)}
         WHERE {where_sql}
     ),
     deduped AS (
@@ -947,7 +964,7 @@ def load_quarterly_ratios_history(symbol: str, period_type: str = "QUARTERLY") -
            customer_loans, loan_loss_reserve, net_profit, profit_before_tax,
            net_interest_income, roe, roa, nim, ldr, equity_ratio, cir,
            provision_to_loans, pb, pe, eps, bvps, casa, npl, llr, car, is_car_carried_forward, is_npl_carried_forward, confidence_score, confidence_badge, publish_date
-    FROM read_parquet('{GOLD_CAMELS_PQ}')
+    FROM {_table_or_parquet('gold.fact_camels_ratios', GOLD_CAMELS_PQ)}
     WHERE symbol = ? AND {where_quarter}
     ORDER BY {order_sql}
     """
@@ -1327,7 +1344,7 @@ def load_bank_audit_lineage(symbol: str) -> Dict[str, Any]:
             m.npl_pct, m.npl_page, m.npl_snippet,
             m.casa_pct, m.casa_page, m.casa_snippet,
             m.car_pct, m.car_page, m.car_snippet
-        FROM read_parquet('{SILVER_METRICS_PQ}') m
+        FROM {_table_or_parquet('silver.filings_extracted_metrics', SILVER_METRICS_PQ)} m
         LEFT JOIN silver.filing_governance_summary g ON m.file_id = g.file_id
         WHERE m.symbol = ?
         ORDER BY m.fiscal_year DESC
@@ -1525,7 +1542,7 @@ def load_trending_topics(limit: int = 6) -> List[Dict[str, Any]]:
     client = get_duckdb_client()
     query = f"""
     SELECT banking_topic_code, count(*) as cnt
-    FROM read_parquet('{GOLD_NEWS_PQ}')
+    FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)}
     GROUP BY 1
     """
     df = client.query(query)
@@ -1954,7 +1971,7 @@ def load_breaking_news(limit: int = 10) -> List[Dict[str, Any]]:
         COALESCE(salience_score, 1.0) as salience_score,
         COALESCE(banking_topic_code, 'CREDIT_DEPOSIT_RATES') as banking_topic_code,
         COALESCE(source_domain, 'CAFEF') as source_domain
-    FROM read_parquet('{GOLD_NEWS_PQ}')
+    FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)}
     WHERE published_time IS NOT NULL
     ORDER BY published_time DESC
     LIMIT ?
@@ -2007,7 +2024,7 @@ def load_trending_news(limit: int = 8) -> List[Dict[str, Any]]:
     query = f"""
     WITH max_anchor AS (
         SELECT MAX(TRY_CAST(published_time AS TIMESTAMP)) AS max_t 
-        FROM read_parquet('{GOLD_NEWS_PQ}')
+        FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)}
     ),
     base AS (
         SELECT 
@@ -2024,7 +2041,7 @@ def load_trending_news(limit: int = 8) -> List[Dict[str, Any]]:
             COALESCE(n.salience_score, 0.5) as entity_salience_score,
             COALESCE(n.banking_topic_code, 'CREDIT_DEPOSIT_RATES') as banking_topic_code,
             epoch(m.max_t - TRY_CAST(n.published_time AS TIMESTAMP)) / 3600.0 as delta_hours
-        FROM read_parquet('{GOLD_NEWS_PQ}') n
+        FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)} n
         CROSS JOIN max_anchor m
         WHERE n.published_time IS NOT NULL
           AND COALESCE(n.salience_score, 0.5) >= 0.5
@@ -2456,7 +2473,7 @@ def load_news_taxonomy_summary(symbol: Optional[str] = None) -> Dict[str, Any]:
     FROM mdm.banking_news_topics t
     LEFT JOIN (
         SELECT article_id, symbol, banking_topic_code, sentiment_score, published_time, title
-        FROM read_parquet('{GOLD_NEWS_PQ}')
+        FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)}
         WHERE (? IS NULL OR symbol = ?)
     ) n ON t.topic_code = n.banking_topic_code
     GROUP BY t.topic_code, t.topic_name_vi, t.topic_name_en, t.impact_weight
@@ -2502,7 +2519,7 @@ def load_news_analytics() -> Dict[str, Any]:
         SUM(CASE WHEN sentiment_label = 'NEUTRAL' THEN 1 ELSE 0 END) as neu,
         SUM(CASE WHEN sentiment_label IN ('NEGATIVE', 'VERY_NEGATIVE') THEN 1 ELSE 0 END) as neg,
         COUNT(*) as tot
-    FROM read_parquet('{GOLD_NEWS_PQ}')
+    FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)}
     WHERE published_time IS NOT NULL
     GROUP BY 1
     ORDER BY 1 DESC
@@ -2523,7 +2540,7 @@ def load_news_analytics() -> Dict[str, Any]:
     # 2. Tỷ trọng nguồn tin
     q_source = f"""
     SELECT source_domain as source, COUNT(*) as cnt
-    FROM read_parquet('{GOLD_NEWS_PQ}')
+    FROM {_table_or_parquet('gold.fact_news_signals', GOLD_NEWS_PQ)}
     WHERE source_domain IS NOT NULL
     GROUP BY 1
     ORDER BY 2 DESC
@@ -2969,7 +2986,7 @@ def load_bank_dividend_history(symbol: str) -> List[Dict[str, Any]]:
         MAX(dividend_stock_rate) as raw_stock,
         ANY_VALUE(file_name) as sample_file,
         ANY_VALUE(filing_category) as filing_category
-    FROM read_parquet('{GOLD_FILINGS_PQ}')
+    FROM {_table_or_parquet('gold.fact_ir_filings', GOLD_FILINGS_PQ)}
     WHERE symbol = ? AND (dividend_cash_rate > 0 OR dividend_stock_rate > 0)
     GROUP BY fiscal_year
     ORDER BY fiscal_year DESC
@@ -3000,13 +3017,13 @@ def load_dividend_ranking() -> List[Dict[str, Any]]:
             MAX(dividend_cash_rate) as raw_cash,
             MAX(dividend_stock_rate) as raw_stock,
             ROW_NUMBER() OVER(PARTITION BY symbol ORDER BY fiscal_year DESC) as rn
-        FROM read_parquet('{GOLD_FILINGS_PQ}')
+        FROM {_table_or_parquet('gold.fact_ir_filings', GOLD_FILINGS_PQ)}
         WHERE dividend_cash_rate > 0 OR dividend_stock_rate > 0
         GROUP BY symbol, fiscal_year
     ),
     history_counts AS (
         SELECT symbol, COUNT(DISTINCT fiscal_year) as total_years
-        FROM read_parquet('{GOLD_FILINGS_PQ}')
+        FROM {_table_or_parquet('gold.fact_ir_filings', GOLD_FILINGS_PQ)}
         WHERE dividend_cash_rate > 0 OR dividend_stock_rate > 0
         GROUP BY symbol
     )

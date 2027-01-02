@@ -1,0 +1,68 @@
+contract_version: "1.0"
+pillar: "news_articles"
+owner: "da2-data-engineering"
+target_silver_table: "silver.news_articles_enriched"
+target_gold_table: "gold.fact_news_signals"
+primary_key: ["article_id"]
+
+freshness:
+  timestamp_column: "published_at"
+  sla_hours: 36
+  policy: "WARN"
+
+circuit_breaker:
+  max_quarantine_ratio: 0.15
+  min_batch_size_for_ratio: 50
+  on_trip: "BLOCK"
+
+schema_evolution:
+  on_extra_column: "EVOLVE_EXTRA_JSON"
+  on_missing_required: "BREAK_TO_DLQ"
+  on_type_mismatch: "BREAK_TO_DLQ"
+
+columns:
+  - name: "article_id"
+    dtype: "string"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    violation_reason: "MISSING_ARTICLE_ID"
+    policy: "QUARANTINE"
+  - name: "title"
+    dtype: "string"
+    required: true
+    nullable: false
+    min_length: 8
+    max_null_rate: 0.0
+    violation_reason: "INVALID_NEWS_TITLE"
+    policy: "QUARANTINE"
+  - name: "url"
+    dtype: "string"
+    required: true
+    nullable: false
+    regex: "^https?://"
+    max_null_rate: 0.0
+    violation_reason: "MISSING_SOURCE_URL"
+    policy: "QUARANTINE"
+  - name: "published_date"
+    dtype: "date"
+    required: true
+    nullable: false
+    max_null_rate: 0.0
+    violation_reason: "MISSING_PUBLISHED_DATE"
+    policy: "QUARANTINE"
+  - name: "image_url"
+    dtype: "string"
+    required: false
+    nullable: true
+    forbidden_regex: "cafefcdn\\.com/thumb_w/1200/(?!.*\\.(jpg|jpeg|png|webp|gif)(\\?|#|$))"
+    violation_reason: "SYNTHETIC_IMAGE_URL"
+    policy: "COERCE_NULL"
+
+distribution_guards:
+  - name: "single_date_fallback_guard"
+    column: "published_date"
+    group_by: "year"
+    max_single_value_share: 0.15
+    min_group_size: 100
+    policy: "BLOCK"
