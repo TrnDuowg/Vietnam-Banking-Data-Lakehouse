@@ -141,8 +141,8 @@ def append_bronze_parquet_idempotent(
         duck_tmp = Path(tempfile.gettempdir()) / "duckdb_tmp"
         duck_tmp.mkdir(parents=True, exist_ok=True)
         con.execute(f"SET temp_directory = '{_escape_sql_path(duck_tmp)}';")
-        con.execute("SET memory_limit = '512MB';")
-        con.execute("SET threads = 2;")
+        con.execute("SET memory_limit = '768MB';")
+        con.execute("SET threads = 1;")
         con.execute("SET preserve_insertion_order = false;")
         if not target_path.exists():
             if enveloped.empty:
@@ -151,7 +151,7 @@ def append_bronze_parquet_idempotent(
             con.register("_incoming_df", enveloped)
             con.execute(
                 f"COPY (SELECT * FROM _incoming_df) TO '{_escape_sql_path(tmp_path)}' "
-                "(FORMAT PARQUET, COMPRESSION ZSTD)"
+                "(FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 5000)"
             )
             tmp_path.replace(target_path)
             n = len(enveloped)
@@ -207,7 +207,7 @@ def append_bronze_parquet_idempotent(
         )
         con.execute(
             f"COPY ({union_sql}) TO '{_escape_sql_path(tmp_path)}' "
-            "(FORMAT PARQUET, COMPRESSION ZSTD)"
+            "(FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 5000)"
         )
         tmp_path.replace(target_path)
         return BronzeAppendResult(

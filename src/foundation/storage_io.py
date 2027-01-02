@@ -202,7 +202,7 @@ def upsert_parquet_out_of_core(
     *,
     date_cols: Sequence[str] = (),
     ts_cols: Sequence[str] = (),
-    memory_limit: str = "512MB",
+    memory_limit: str = "768MB",
 ) -> int:
     """Out-of-core DuckDB Parquet upsert preserving target column order and date/timestamp types.
 
@@ -219,7 +219,7 @@ def upsert_parquet_out_of_core(
         duck_tmp.mkdir(parents=True, exist_ok=True)
         con.execute(f"SET temp_directory = '{_sql_path(duck_tmp)}';")
         con.execute(f"SET memory_limit = '{memory_limit}';")
-        con.execute("SET threads = 2;")
+        con.execute("SET threads = 1;")
         con.execute("SET preserve_insertion_order = false;")
 
         esc = _sql_path(target)
@@ -265,7 +265,7 @@ def upsert_parquet_out_of_core(
                 f") QUALIFY ROW_NUMBER() OVER (PARTITION BY {part_sql} ORDER BY _upsert_ord DESC) = 1"
             )
 
-        con.execute(f"COPY ({query}) TO '{tmp_esc}' (FORMAT PARQUET, COMPRESSION ZSTD)")
+        con.execute(f"COPY ({query}) TO '{tmp_esc}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 5000)")
         tmp.replace(target)
         return int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{_sql_path(target)}')").fetchone()[0])
     finally:
