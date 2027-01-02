@@ -96,7 +96,7 @@ jobs:
 
       - name: Run Offline Unit Tests (Storage-Independent)
         run: |
-          pytest -v tests/unit/ta_verification/ tests/unit/test_dag_integrity.py tests/unit/test_asof_join.py tests/unit/test_indicators.py tests/unit/test_neo4j_gds_sync.py tests/unit/test_data_quality.py tests/unit/test_ticker_matcher.py tests/unit/test_envelope_metadata_v2.py tests/unit/test_news_classification_core.py tests/unit/test_bronze_append_contract.py tests/unit/test_pre_gold_dq_gate.py tests/unit/test_export_vm_metrics.py tests/unit/test_serving_metrics.py tests/unit/test_cli02_ir_pdf_path_index.py tests/unit/test_security_remediation_2027.py tests/unit/test_defense_in_depth_2027.py
+          pytest -v tests/unit/ta_verification/ tests/unit/test_dag_integrity.py tests/unit/test_asof_join.py tests/unit/test_indicators.py tests/unit/test_neo4j_gds_sync.py tests/unit/test_data_quality.py tests/unit/test_ticker_matcher.py tests/unit/test_envelope_metadata_v2.py tests/unit/test_news_classification_core.py tests/unit/test_news_source_adapters.py tests/unit/test_bronze_append_contract.py tests/unit/test_pre_gold_dq_gate.py tests/unit/test_export_vm_metrics.py tests/unit/test_serving_metrics.py tests/unit/test_cli02_ir_pdf_path_index.py tests/unit/test_security_remediation_2027.py tests/unit/test_defense_in_depth_2027.py
 
   docker-build-gate:
     name: 4. Container Build & SRE Vulnerability Gate

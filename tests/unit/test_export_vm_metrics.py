@@ -331,7 +331,7 @@ def test_daily_sync_script_records_failed_state_on_all_error_exits_including_low
 
 
 def test_api_dockerfile_decouples_dependency_install_from_src_copy():
-    """Builder stage installs runtime deps solely from pyproject.toml before copying src/ or config/."""
+    """Builder stage installs hash-locked runtime deps from uv.lock before copying src/ or config/."""
     import tomllib
 
     dockerfile_path = REPO_ROOT / "apps" / "api_serving" / "Dockerfile"
@@ -341,10 +341,12 @@ def test_api_dockerfile_decouples_dependency_install_from_src_copy():
     builder_stage, _, runner_stage = text.partition("AS runner")
     assert builder_stage and runner_stage, "Expected multi-stage builder + runner Dockerfile"
 
-    assert "COPY pyproject.toml" in builder_stage
+    assert "COPY pyproject.toml uv.lock" in builder_stage
     assert "COPY src" not in builder_stage, "src/ must NOT be copied into builder stage before pip install"
     assert "COPY config" not in builder_stage, "config/ must NOT be copied into builder stage before pip install"
-    assert "pip install -r" in builder_stage
+    assert "--frozen" in builder_stage, "Dockerfile must resolve dependencies with --frozen against uv.lock"
+    assert "--require-hashes" in builder_stage, "Dockerfile must verify SHA-256 hashes from uv.lock"
+    assert "pip install --require-hashes --no-deps -r" in builder_stage
 
     # Runner copies site-packages from builder BEFORE copying mutable app source code
     copy_site_pos = runner_stage.index("COPY --from=builder /usr/local/lib/python3.12/site-packages")
@@ -356,3 +358,7 @@ def test_api_dockerfile_decouples_dependency_install_from_src_copy():
     assert len(deps) >= 15
     dep_names = {re.split(r"[<>=!~;\[]", d)[0].strip().lower() for d in deps}
     assert {"duckdb", "fastapi", "uvicorn", "prometheus-client", "pyarrow", "requests"} <= dep_names
+
+    # Verify CI Job 3 runs offline news source adapter tests
+    ci_text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "tests/unit/test_news_source_adapters.py" in ci_text

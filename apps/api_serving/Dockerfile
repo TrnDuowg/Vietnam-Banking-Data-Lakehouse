@@ -14,11 +14,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     g++ \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --upgrade pip
+RUN pip install --upgrade pip && \
+    python -m venv /opt/uv-tool && \
+    /opt/uv-tool/bin/pip install --no-cache-dir "uv==0.12.10"
 
-COPY pyproject.toml .
-RUN python -c "import pathlib, tomllib; deps = tomllib.loads(pathlib.Path('pyproject.toml').read_text(encoding='utf-8'))['project']['dependencies']; pathlib.Path('/tmp/requirements.runtime.txt').write_text('\n'.join(deps) + '\n', encoding='utf-8')" && \
-    pip install -r /tmp/requirements.runtime.txt && \
+COPY pyproject.toml uv.lock ./
+RUN /opt/uv-tool/bin/uv export --frozen --no-dev --no-emit-project --format requirements-txt -o /tmp/requirements.runtime.txt && \
+    pip install --require-hashes --no-deps -r /tmp/requirements.runtime.txt && \
     rm -f /tmp/requirements.runtime.txt
 
 # Stage 2: Hardened, Unprivileged Runtime Container
