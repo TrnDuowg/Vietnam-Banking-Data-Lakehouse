@@ -28,6 +28,7 @@ const SectorTreemapChart = lazy(() =>
 interface OverviewPageProps {
   onNavigateToSymbol: (symbol: string) => void
   onNavigateToAllBanks?: () => void
+  onOpenEmailAlerts?: (symbols: string[]) => void
 }
 
 function calculateMedian(values: number[]): number | null {
@@ -39,6 +40,7 @@ function calculateMedian(values: number[]): number | null {
 
 export const OverviewPage: React.FC<OverviewPageProps> = ({
   onNavigateToSymbol,
+  onOpenEmailAlerts,
 }) => {
   const { data: pulse, isLoading: pulseLoading, refetch: refetchPulse } = useSectorPulse()
   const { data: leaderboard = [], isLoading: leaderboardLoading, refetch: refetchLeaderboard } = useLeaderboard()
@@ -983,6 +985,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         onlyWatchlist={onlyWatchlist}
         onToggleOnlyWatchlist={() => setOnlyWatchlist((v) => !v)}
         onSelectSymbol={handleOpenSymbolTerminal}
+        onOpenEmailAlerts={onOpenEmailAlerts}
       />
       <CockpitErrorBoundary widgetName="Bảng Screener 27 Ngân hàng" onReset={handleRefreshAll}>
         <LeaderboardTable

@@ -1,17 +1,19 @@
 import React, { useRef, useState } from 'react'
-import { Download, Star, Upload } from 'lucide-react'
+import { Download, Mail, Star, Upload } from 'lucide-react'
 import { useWatchlistStore } from '../context/useWatchlistStore'
 
 interface WatchlistBarProps {
   onlyWatchlist: boolean
   onToggleOnlyWatchlist: () => void
   onSelectSymbol?: (symbol: string) => void
+  onOpenEmailAlerts?: (symbols: string[]) => void
 }
 
 export const WatchlistBar: React.FC<WatchlistBarProps> = ({
   onlyWatchlist,
   onToggleOnlyWatchlist,
   onSelectSymbol,
+  onOpenEmailAlerts,
 }) => {
   const { watchlist, exportJson, importJson } = useWatchlistStore()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -80,6 +82,17 @@ export const WatchlistBar: React.FC<WatchlistBarProps> = ({
           <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
             {importStatus}
           </span>
+        )}
+        {onOpenEmailAlerts && (
+          <button
+            type="button"
+            onClick={() => onOpenEmailAlerts(watchlist)}
+            title="Đăng ký nhận bản tin sáng và cảnh báo biến động qua Email cho danh sách theo dõi"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[var(--accent-tangerine-soft)] text-amber-800 dark:text-[var(--accent-tangerine)] border border-[var(--accent-tangerine)]/40 hover:brightness-110 font-semibold cursor-pointer"
+          >
+            <Mail className="w-3 h-3" aria-hidden="true" />
+            Nhận Email
+          </button>
         )}
         <button
           type="button"

@@ -2,6 +2,7 @@ import React from 'react'
 import {
   Download,
   Bell,
+  Mail,
   ArrowLeft,
   HelpCircle,
   MessageSquareText
@@ -22,6 +23,7 @@ interface HeaderProps {
   onNavigateToTab?: (tab: string) => void
   onOpenShortcuts?: () => void
   onOpenAboutFeedback?: () => void
+  onOpenEmailAlerts?: () => void
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -31,7 +33,8 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigateToSymbol,
   onNavigateToTab,
   onOpenShortcuts,
-  onOpenAboutFeedback
+  onOpenAboutFeedback,
+  onOpenEmailAlerts
 }) => {
   const drillThroughContext = useCockpitFilterStore((state) => state.drillThroughContext)
   const clearDrillThrough = useCockpitFilterStore((state) => state.clearDrillThrough)
@@ -152,6 +155,18 @@ export const Header: React.FC<HeaderProps> = ({
           <Download className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
           <span className="hidden lg:inline text-xs font-mono font-medium">Xuất CSV</span>
         </button>
+
+        {onOpenEmailAlerts && (
+          <button
+            type="button"
+            onClick={onOpenEmailAlerts}
+            aria-label="Đăng ký bản tin và cảnh báo qua Email"
+            className="p-1.5 rounded-[8px] bg-[var(--bg-surface-subtle)] hover:bg-[var(--bg-hover)] text-[var(--accent-tangerine)] border border-[var(--border-hairline)] hover:border-[var(--accent-tangerine)]/50 transition cursor-pointer shrink-0"
+            title="Đăng ký bản tin & cảnh báo qua Email"
+          >
+            <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
 
         <button
           ref={bellButtonRef}

@@ -1559,6 +1559,194 @@ export function fetchGraphNodeDetail(nodeId: string, signal?: AbortSignal) {
   )
 }
 
+// ==============================================================================
+// SPEC_31: REVERSE-ETL EMAIL DIGEST & INTRADAY EVENT ALERTING CLIENT
+// ==============================================================================
+
+export type AlertFrequency = 'DAILY' | 'WEEKLY' | 'ALERTS_ONLY'
+export type AlertSubscriptionStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'UNSUBSCRIBED'
+
+export interface AlertRulesConfig {
+  price_change_pct: number
+  volume_spike_ratio: number
+  watch_negative_news: boolean
+  watch_npl_news: boolean
+  watch_ir_filings: boolean
+}
+
+export interface AlertPublicConfig {
+  enabled: boolean
+  max_symbols: number
+  default_rules: AlertRulesConfig
+  schedules_ict: {
+    morning_digest: string
+    weekly_digest: string
+    intraday_watcher: string
+  }
+}
+
+export interface AlertDeliveryHistoryItem {
+  id: number
+  job_type: string
+  symbol: string | null
+  trigger_tier: string | null
+  subject: string
+  status: 'PENDING' | 'SENT' | 'FAILED' | 'DEAD_LETTER'
+  attempts: number
+  created_at: string
+  sent_at: string | null
+}
+
+export interface AlertSubscribeRequest {
+  email: string
+  symbols: string[]
+  frequency: AlertFrequency
+  intraday_enabled: boolean
+  rules: AlertRulesConfig
+}
+
+export interface AlertSubscribeResponse {
+  status: 'verification_sent'
+  message: string
+}
+
+export interface AlertConfirmResponse {
+  status: AlertSubscriptionStatus
+  email_masked: string
+  symbols: string[]
+  frequency: AlertFrequency
+  intraday_enabled: boolean
+  rules: AlertRulesConfig
+  manage_token: string
+}
+
+export interface AlertManageResponse {
+  status: AlertSubscriptionStatus
+  email_masked: string
+  symbols: string[]
+  frequency: AlertFrequency
+  intraday_enabled: boolean
+  rules: AlertRulesConfig
+  confirmed_at: string | null
+  last_digest_sent_at: string | null
+  preview_remaining_today: number
+  delivery_history: AlertDeliveryHistoryItem[]
+}
+
+export interface AlertManagePatchRequest {
+  token: string
+  symbols?: string[]
+  frequency?: AlertFrequency
+  intraday_enabled?: boolean
+  status?: 'ACTIVE' | 'PAUSED'
+  rules?: Partial<AlertRulesConfig>
+}
+
+export interface AlertPreviewSendResponse {
+  status: 'SENT'
+  preview_remaining_today: number
+  symbols_included: string[]
+  snapshot_at: string
+}
+
+export interface AlertUnsubscribeResponse {
+  status: 'UNSUBSCRIBED'
+  message: string
+}
+
+export class AlertApiError extends Error {
+  status: number
+  code?: string
+
+  constructor(message: string, status: number, code?: string) {
+    super(message)
+    this.name = 'AlertApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
+async function alertRequest<T>(url: string, init?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (init?.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      ...headers,
+      ...(init?.headers ?? {}),
+    },
+  })
+  const text = await res.text()
+  let parsed: Record<string, unknown> = {}
+  if (text) {
+    try {
+      parsed = JSON.parse(text) as Record<string, unknown>
+    } catch {
+      parsed = {}
+    }
+  }
+  if (!res.ok) {
+    const detail =
+      typeof parsed.detail === 'string'
+        ? parsed.detail
+        : typeof parsed.message === 'string'
+        ? parsed.message
+        : `Yêu cầu thất bại (HTTP ${res.status})`
+    const code = typeof parsed.code === 'string' ? parsed.code : undefined
+    throw new AlertApiError(detail, res.status, code)
+  }
+  return parsed as T
+}
+
+export function fetchAlertsPublicConfig(): Promise<AlertPublicConfig> {
+  return alertRequest<AlertPublicConfig>(`${API_BASE}/v1/alerts/public-config`, { method: 'GET' })
+}
+
+export function subscribeEmailAlerts(payload: AlertSubscribeRequest): Promise<AlertSubscribeResponse> {
+  return alertRequest<AlertSubscribeResponse>(`${API_BASE}/v1/alerts/subscriptions`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function confirmEmailAlert(token: string): Promise<AlertConfirmResponse> {
+  return alertRequest<AlertConfirmResponse>(`${API_BASE}/v1/alerts/confirm`, {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+}
+
+export function fetchManageEmailAlert(token: string): Promise<AlertManageResponse> {
+  return alertRequest<AlertManageResponse>(`${API_BASE}/v1/alerts/manage`, {
+    method: 'GET',
+    headers: { 'X-Alert-Token': token },
+  })
+}
+
+export function patchManageEmailAlert(payload: AlertManagePatchRequest): Promise<AlertManageResponse> {
+  return alertRequest<AlertManageResponse>(`${API_BASE}/v1/alerts/manage`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function unsubscribeEmailAlert(token: string): Promise<AlertUnsubscribeResponse> {
+  return alertRequest<AlertUnsubscribeResponse>(`${API_BASE}/v1/alerts/unsubscribe`, {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+}
+
+export function sendPreviewEmailAlert(token: string): Promise<AlertPreviewSendResponse> {
+  return alertRequest<AlertPreviewSendResponse>(`${API_BASE}/v1/alerts/subscriptions/preview-send`, {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+}
+
+
 
 
 

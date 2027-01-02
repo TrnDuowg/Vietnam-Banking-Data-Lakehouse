@@ -1,0 +1,10 @@
+[Unit]
+Description=Timer for DA2 Reverse-ETL Intraday Banking Event Alert Watcher (09:30-14:45 ICT)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 02:30,03:00,03:30,04:00,04:30,06:15,06:45,07:15,07:45:00 UTC
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

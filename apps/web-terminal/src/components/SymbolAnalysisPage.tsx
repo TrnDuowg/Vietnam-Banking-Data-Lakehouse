@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ArrowLeft,
   FileText,
+  Mail,
   Star,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -56,6 +57,7 @@ interface SymbolAnalysisPageProps {
   onNavigateToOverview?: () => void
   onNavigateToComparison?: () => void
   onNavigateToGraph?: () => void
+  onOpenEmailAlerts?: (symbols: string[]) => void
 }
 
 interface CatalogBankEntry {
@@ -110,6 +112,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
   onNavigateToOverview,
   onNavigateToComparison,
   onNavigateToGraph,
+  onOpenEmailAlerts,
 }) => {
   const { data: pulse } = useSectorPulse()
   const {
@@ -150,7 +153,7 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
     symbol,
     activeDetailTab === 'GOVERNANCE_NEWS'
   )
-  const { isWatched, toggleSymbol, getNote, setNote } = useWatchlistStore()
+  const { watchlist, isWatched, toggleSymbol, getNote, setNote } = useWatchlistStore()
   const { data: betaData } = useQuery({
     queryKey: ['bank-beta', symbol],
     queryFn: ({ signal }) => fetchBankBeta(symbol, signal),
@@ -472,6 +475,17 @@ export const SymbolAnalysisPage: React.FC<SymbolAnalysisPageProps> = ({
               <Star className={`w-3 h-3 ${isWatched(symbol) ? 'fill-current' : ''}`} aria-hidden="true" />
               <span>{isWatched(symbol) ? 'Đang theo dõi' : 'Theo dõi'}</span>
             </button>
+            {onOpenEmailAlerts && (
+              <button
+                type="button"
+                onClick={() => onOpenEmailAlerts(Array.from(new Set([symbol, ...watchlist])).slice(0, 10))}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] border border-[var(--accent-tangerine)]/40 bg-[var(--accent-tangerine-soft)] text-[11px] font-mono font-semibold text-amber-800 dark:text-[var(--accent-tangerine)] hover:brightness-110 transition cursor-pointer"
+                title={`Đăng ký nhận bản tin và cảnh báo qua Email cho mã ${symbol}`}
+              >
+                <Mail className="w-3 h-3" aria-hidden="true" />
+                <span>Theo dõi Email</span>
+              </button>
+            )}
             {onNavigateToGraph && (
               <button
                 type="button"

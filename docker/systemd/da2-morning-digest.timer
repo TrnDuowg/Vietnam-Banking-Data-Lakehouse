@@ -1,0 +1,10 @@
+[Unit]
+Description=Timer for DA2 Reverse-ETL Morning & Weekly Banking Email Digest (07:30 ICT)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 00:30:00 UTC
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

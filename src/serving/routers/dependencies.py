@@ -14,7 +14,11 @@ from slowapi.util import get_remote_address
 
 logger = logging.getLogger("lakehouse.dependencies")
 
-_IS_PROD_ENV = os.getenv("ENVIRONMENT", "development").strip().lower() == "production"
+_IS_PROD_ENV = any(
+    os.getenv(k, "").strip().lower() in ("production", "prod")
+    for k in ("ENVIRONMENT", "APP_ENV", "DA2_ENV")
+)
+_TRUST_CLOUDFLARE_HEADERS = os.getenv("TRUST_CLOUDFLARE_HEADERS", "false").strip().lower() in ("true", "1", "yes")
 _TRUSTED_PROXY_IPS = {"127.0.0.1", "::1", "localhost"} if _IS_PROD_ENV else {"127.0.0.1", "::1", "localhost", "testclient"}
 _TRUSTED_PROXY_NETS = []
 for _entry in os.getenv("TRUSTED_PROXIES", "").split(","):
@@ -71,11 +75,12 @@ def get_client_ip(request: Request) -> str:
     """Extract end-user IP behind Cloudflare/Nginx proxy only when peer is a trusted proxy."""
     peer_ip = request.client.host if request.client else ""
     if _is_trusted_proxy(peer_ip):
-        cf_ip = request.headers.get("CF-Connecting-IP")
-        if cf_ip:
-            normalized_cf = _normalize_ip_literal(cf_ip)
-            if normalized_cf:
-                return normalized_cf
+        if _TRUST_CLOUDFLARE_HEADERS:
+            cf_ip = request.headers.get("CF-Connecting-IP")
+            if cf_ip:
+                normalized_cf = _normalize_ip_literal(cf_ip)
+                if normalized_cf:
+                    return normalized_cf
         xff = request.headers.get("X-Forwarded-For")
         if xff and xff.strip():
             resolved = _extract_rightmost_untrusted_xff(xff, _is_trusted_proxy)

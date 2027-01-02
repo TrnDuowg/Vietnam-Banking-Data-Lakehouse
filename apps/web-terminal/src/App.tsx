@@ -10,6 +10,8 @@ import { useCockpitFilterStore } from './context/useCockpitFilterStore'
 import { CockpitErrorBoundary } from './components/CockpitErrorBoundary'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal'
 import { AboutFeedbackModal } from './components/AboutFeedbackModal'
+import { EmailAlertSubscribeModal } from './components/alerts/EmailAlertSubscribeModal'
+import { EmailAlertManagePage, type AlertRouteAction } from './components/alerts/EmailAlertManagePage'
 import { ENABLE_GRAPH_EXPLORER } from './config/features'
 
 const LandingPage = lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })))
@@ -21,16 +23,38 @@ const FinancialStatementsPage = lazy(() => import('./components/FinancialStateme
 const VerificationLabPage = lazy(() => import('./components/ta-lab/VerificationLabPage').then((m) => ({ default: m.VerificationLabPage })))
 const GraphExplorerPage = lazy(() => import('./components/graph/GraphExplorerPage').then((m) => ({ default: m.GraphExplorerPage })))
 
+interface AlertRouteState {
+  action: AlertRouteAction
+  token: string | null
+}
+
 interface ResolvedRouteState {
   isLanding: boolean
   activeTab: TabId
   selectedSymbol?: string
+  alertRoute?: AlertRouteState
 }
 
 export function resolveRouteFromLocation(path: string, search: string): ResolvedRouteState {
   let isLanding = false
   let activeTab: TabId = 'overview'
   let selectedSymbol: string | undefined
+
+  const normalizedPath = path.replace(/\/+$/, '') || '/'
+  if (
+    normalizedPath === '/alerts/confirm' ||
+    normalizedPath === '/alerts/manage' ||
+    normalizedPath === '/alerts/unsubscribe'
+  ) {
+    const action = normalizedPath.replace('/alerts/', '') as AlertRouteAction
+    let token: string | null = null
+    try {
+      token = new URLSearchParams(search).get('token')
+    } catch {
+      token = null
+    }
+    return { isLanding: false, activeTab: 'overview', alertRoute: { action, token } }
+  }
 
   if (path === '/' || path === '' || path === '/landing') {
     isLanding = true
@@ -113,6 +137,29 @@ export function App() {
     if (typeof window === 'undefined') return false
     return resolveRouteFromLocation(window.location.pathname, window.location.search).isLanding
   })
+  const [alertRoute, setAlertRoute] = useState<AlertRouteState | undefined>(() => {
+    if (typeof window === 'undefined') return undefined
+    return resolveRouteFromLocation(window.location.pathname, window.location.search).alertRoute
+  })
+  const [isEmailAlertsOpen, setIsEmailAlertsOpen] = useState(false)
+  const [emailAlertInitialSymbols, setEmailAlertInitialSymbols] = useState<string[] | undefined>(undefined)
+
+  const handleOpenEmailAlerts = useCallback((symbols?: string[]) => {
+    setEmailAlertInitialSymbols(symbols)
+    setIsEmailAlertsOpen(true)
+  }, [])
+
+  // Strip sensitive bearer token from browser URL immediately after capturing into React state
+  useEffect(() => {
+    if (typeof window === 'undefined' || !alertRoute) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.has('token')) {
+      params.delete('token')
+      const qs = params.toString()
+      const cleanUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname
+      window.history.replaceState(null, '', cleanUrl)
+    }
+  }, [alertRoute])
 
   // Listen to popstate (browser back/forward)
   useEffect(() => {
@@ -120,6 +167,7 @@ export function App() {
       const next = resolveRouteFromLocation(window.location.pathname, window.location.search)
       setIsLanding(next.isLanding)
       setActiveTab(next.activeTab)
+      setAlertRoute(next.alertRoute)
       if (next.selectedSymbol) {
         setSelectedSymbol(next.selectedSymbol)
       }
@@ -131,6 +179,7 @@ export function App() {
   // Sync state changes with browser URL
   const handleTabChange = useCallback((tab: TabId) => {
     setIsLanding(false)
+    setAlertRoute(undefined)
     setActiveTab(tab)
     let url = '/dashboard/overview'
     if (tab === 'news') url = '/news'
@@ -150,14 +199,17 @@ export function App() {
         : '/dashboard/symbol/ALL'
     else url = '/dashboard/overview'
 
-    const search = window.location.search
-    const fullUrl = search ? `${url}${search}` : url
-    if (window.location.pathname !== url) {
+    const params = new URLSearchParams(window.location.search)
+    params.delete('token')
+    const cleanSearch = params.toString()
+    const fullUrl = cleanSearch ? `${url}?${cleanSearch}` : url
+    if (`${window.location.pathname}${window.location.search}` !== fullUrl) {
       window.history.pushState(null, '', fullUrl)
     }
   }, [selectedSymbol])
 
   const handleOpenLanding = useCallback(() => {
+    setAlertRoute(undefined)
     setIsLanding(true)
     if (window.location.pathname !== '/') {
       window.history.pushState(null, '', '/')
@@ -166,6 +218,7 @@ export function App() {
 
   // Drill-through chuyển sâu sang Phân tích kỹ thuật (khi click hàng trong bảng, thẻ hoặc biểu đồ)
   const handleDrillThroughToSymbol = useCallback((sym: string) => {
+    setAlertRoute(undefined)
     setSelectedSymbol(sym)
     setActiveTab('technical')
     const url = isBankSymbol(sym) ? `/dashboard/symbol/${sym}` : '/dashboard/symbol/ALL'
@@ -176,6 +229,7 @@ export function App() {
 
   // Điều hướng nhận biết ngữ cảnh từ Command Palette ở Header
   const handleContextAwareSelectSymbol = useCallback((sym: string) => {
+    setAlertRoute(undefined)
     setSelectedSymbol(sym)
 
     const pushIfChanged = (targetUrl: string) => {
@@ -318,6 +372,7 @@ export function App() {
             onExploreFinancials={() => handleTabChange('financials')}
             onExploreNews={() => handleTabChange('news')}
             onExploreSymbol={(sym = 'TCB') => {
+              setAlertRoute(undefined)
               setIsLanding(false)
               setSelectedSymbol(sym)
               setActiveTab('technical')
@@ -325,6 +380,7 @@ export function App() {
             }}
             onExploreComparison={() => handleTabChange('comparison')}
             onExploreTaLab={(sym = 'VCB') => {
+              setAlertRoute(undefined)
               setIsLanding(false)
               setSelectedSymbol(sym)
               setActiveTab('ta-lab')
@@ -370,6 +426,7 @@ export function App() {
               onNavigateToTab={(tab) => handleTabChange(tab as TabId)}
               onOpenShortcuts={() => setIsShortcutsOpen(true)}
               onOpenAboutFeedback={() => setIsAboutOpen(true)}
+              onOpenEmailAlerts={() => handleOpenEmailAlerts()}
             />
           </CockpitErrorBoundary>
 
@@ -383,13 +440,30 @@ export function App() {
             onClose={() => setIsAboutOpen(false)}
           />
 
+          <EmailAlertSubscribeModal
+            isOpen={isEmailAlertsOpen}
+            initialSymbols={emailAlertInitialSymbols}
+            onClose={() => setIsEmailAlertsOpen(false)}
+          />
+
           {/* Scrollable Page Body - Cockpit Density 8-10 */}
           <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto p-3 lg:p-3.5 bg-[var(--bg-canvas)] focus:outline-none">
             <div className="max-w-[1520px] mx-auto space-y-3">
               <QueryErrorResetBoundary>
                 {({ reset }) => (
                   <Suspense fallback={<OverviewSkeleton />}>
-                    {activeTab === 'overview' && (
+                    {alertRoute ? (
+                      <CockpitErrorBoundary widgetName="Quản lý bản tin Email" onReset={reset}>
+                        <EmailAlertManagePage
+                          action={alertRoute.action}
+                          token={alertRoute.token}
+                          onReturnToDashboard={() => handleTabChange('overview')}
+                          onOpenSubscribe={() => handleOpenEmailAlerts()}
+                        />
+                      </CockpitErrorBoundary>
+                    ) : null}
+
+                    {!alertRoute && activeTab === 'overview' && (
                       <CockpitErrorBoundary widgetName="Tổng quan thị trường" onReset={reset}>
                         <OverviewPage
                           onNavigateToSymbol={handleDrillThroughToSymbol}
@@ -397,11 +471,12 @@ export function App() {
                             const tableElem = document.querySelector('table')
                             safeScrollIntoView(tableElem)
                           }}
+                          onOpenEmailAlerts={handleOpenEmailAlerts}
                         />
                       </CockpitErrorBoundary>
                     )}
 
-                    {activeTab === 'technical' && (
+                    {!alertRoute && activeTab === 'technical' && (
                       <CockpitErrorBoundary widgetName="Phân tích kỹ thuật" onReset={reset}>
                         <SymbolAnalysisPage
                           symbol={selectedSymbol}
@@ -415,6 +490,7 @@ export function App() {
                           onNavigateToNews={() => handleTabChange('news')}
                           onNavigateToOverview={() => handleTabChange('overview')}
                           onNavigateToComparison={() => handleTabChange('comparison')}
+                          onOpenEmailAlerts={handleOpenEmailAlerts}
                           onNavigateToGraph={
                             ENABLE_GRAPH_EXPLORER
                               ? () => {
@@ -430,7 +506,7 @@ export function App() {
                       </CockpitErrorBoundary>
                     )}
 
-                    {activeTab === 'comparison' && (
+                    {!alertRoute && activeTab === 'comparison' && (
                       <CockpitErrorBoundary widgetName="So sánh đồng cấp" onReset={reset}>
                         <PeerComparisonPage
                           onDrillThrough={(sym) => handleDrillThroughToSymbol(sym)}
@@ -438,7 +514,7 @@ export function App() {
                       </CockpitErrorBoundary>
                     )}
 
-                    {activeTab === 'financials' && (
+                    {!alertRoute && activeTab === 'financials' && (
                       <CockpitErrorBoundary widgetName="Báo cáo tài chính và CAMELS" onReset={reset}>
                         <FinancialStatementsPage
                           initialSymbol={isBankSymbol(selectedSymbol) ? selectedSymbol : 'TCB'}
@@ -447,7 +523,7 @@ export function App() {
                       </CockpitErrorBoundary>
                     )}
 
-                    {activeTab === 'ta-lab' && (
+                    {!alertRoute && activeTab === 'ta-lab' && (
                       <CockpitErrorBoundary widgetName="Kiểm chứng 65 Mô hình TA" onReset={reset}>
                         <VerificationLabPage
                           symbol={isBankSymbol(selectedSymbol) ? selectedSymbol : 'VCB'}
@@ -462,7 +538,7 @@ export function App() {
                       </CockpitErrorBoundary>
                     )}
 
-                    {ENABLE_GRAPH_EXPLORER && activeTab === 'graph' && (
+                    {!alertRoute && ENABLE_GRAPH_EXPLORER && activeTab === 'graph' && (
                       <CockpitErrorBoundary widgetName="Đồ thị sở hữu ngân hàng" onReset={reset}>
                         <GraphExplorerPage
                           selectedSymbol={selectedSymbol}
@@ -471,7 +547,7 @@ export function App() {
                       </CockpitErrorBoundary>
                     )}
 
-                    {activeTab === 'news' && (
+                    {!alertRoute && activeTab === 'news' && (
                       <CockpitErrorBoundary widgetName="Tin tức và Phân tích sự kiện" onReset={reset}>
                         <NewsPage
                           selectedSymbol={selectedSymbol}

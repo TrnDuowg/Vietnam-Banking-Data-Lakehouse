@@ -157,6 +157,12 @@ else:
     DUCKDB_LAKEHOUSE_PATH: Path = LAKEHOUSE_DATA_ROOT / "banking_lakehouse.duckdb"
 SQLITE_OPERATIONAL_PATH: Path = CATALOG_OPERATIONAL_DB_DIR / "banking_database.sqlite"
 
+_configured_alerts_sqlite = os.getenv("ALERTS_SQLITE_PATH")
+if _configured_alerts_sqlite and _configured_alerts_sqlite.strip():
+    ALERTS_SQLITE_PATH: Path = Path(_configured_alerts_sqlite.strip()).resolve()
+else:
+    ALERTS_SQLITE_PATH: Path = CATALOG_OPERATIONAL_DB_DIR / "alerts.sqlite"
+
 _configured_git_root = os.getenv("LAKEHOUSE_GIT_ROOT")
 if _configured_git_root:
     LAKEHOUSE_GIT_ROOT: Path = Path(_configured_git_root).resolve()

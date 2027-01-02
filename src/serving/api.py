@@ -63,6 +63,7 @@ from src.serving.routers import (
     macro_router,
     news_router,
     ta_lab_router,
+    alerts_router,
 )
 
 ENABLE_OPS_PLANE = os.getenv("ENABLE_OPS_PLANE", "false").lower() in ("true", "1", "yes")
@@ -109,6 +110,16 @@ def _warmup_serving_engine() -> None:
         logger.warning("Startup DuckDB warmup skipped: %s", exc)
 
 
+def _init_alerts_store_safe() -> None:
+    """Initialize dedicated SQLite WAL alerts database on API startup."""
+    try:
+        from src.serving.alerts.store import init_alerts_db
+
+        init_alerts_db()
+    except Exception as exc:
+        logger.warning("Startup alerts.sqlite initialization skipped: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Quản lý vòng đời khởi động/tắt: Khởi chạy audit flusher, recovery run ledger, warmup DuckDB & Single-Writer worker."""
@@ -121,6 +132,7 @@ async def lifespan(app: FastAPI):
             start_pipeline_worker()
             worker_started = True
             flusher_task = asyncio.create_task(log_batch_flusher_task())
+        await anyio.to_thread.run_sync(_init_alerts_store_safe)
         await anyio.to_thread.run_sync(_warmup_serving_engine)
         yield
     finally:
@@ -247,7 +259,10 @@ _DEFAULT_DEV_ORIGINS = [
     "http://127.0.0.1:3000",
 ]
 _env_cors = [o.strip() for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
-_is_prod_env = os.getenv("ENVIRONMENT", "development").strip().lower() == "production"
+_is_prod_env = any(
+    os.getenv(k, "").strip().lower() in ("production", "prod")
+    for k in ("ENVIRONMENT", "APP_ENV", "DA2_ENV")
+)
 ALLOWED_ORIGINS = list(dict.fromkeys(_env_cors if _is_prod_env else (_DEFAULT_DEV_ORIGINS + _env_cors)))
 _CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
 
@@ -256,7 +271,7 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_origin_regex=_CORS_ORIGIN_REGEX,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -293,6 +308,18 @@ def _is_internal_metrics_request(request: Request) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
     return any(ip in net for net in _METRICS_ALLOWED_NETS if ip.version == net.version)
+
+
+_PUBLIC_ALERT_PATHS = frozenset(
+    {
+        "/api/v1/alerts/public-config",
+        "/api/v1/alerts/subscriptions",
+        "/api/v1/alerts/confirm",
+        "/api/v1/alerts/manage",
+        "/api/v1/alerts/unsubscribe",
+        "/api/v1/alerts/subscriptions/preview-send",
+    }
+)
 
 
 @app.middleware("http")
@@ -346,6 +373,7 @@ async def security_and_auth_middleware(request: Request, call_next):
         and REQUIRE_API_KEY
         and path.startswith("/api/")
         and not path.startswith("/api/ops/")
+        and path not in _PUBLIC_ALERT_PATHS
         and path not in (
             "/api/health",
             "/api/healthz",
@@ -459,6 +487,7 @@ app.include_router(financials_router)
 app.include_router(macro_router)
 app.include_router(news_router)
 app.include_router(ta_lab_router)
+app.include_router(alerts_router)
 if ENABLE_GRAPH_PLANE:
     app.include_router(graph_router)
 

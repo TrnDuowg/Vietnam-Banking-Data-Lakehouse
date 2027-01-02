@@ -192,7 +192,9 @@ def test_exporter_marks_sync_status_failed_when_newer_state_file_reports_crash(t
     assert "da2_sync_status 1" in text_ok
 
 
-def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Path):
+def test_grafana_alerting_provisioning_and_dashboard_v4_consistency(tmp_path: Path):
+    from src.serving.alerts.store import AlertsStore
+
     mod = _load_exporter()
     summary = tmp_path / "s.json"
     summary.write_text(
@@ -207,11 +209,14 @@ def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Pa
         ),
         encoding="utf-8",
     )
+    alerts_db = tmp_path / "alerts.sqlite"
+    AlertsStore(alerts_db).init_db()
     exported_text = mod.build_metrics_text(
         summary_path=summary,
         state_path=tmp_path / "no_state.json",
         git_root=tmp_path / "no_git",
         dlq_root=tmp_path / "no_dlq",
+        alerts_db_path=alerts_db,
         health_url="http://127.0.0.1:1/unreachable",
     )
     exported_names = set(re.findall(r"^# TYPE (da2_[a-z0-9_]+) ", exported_text, flags=re.M))
@@ -222,7 +227,7 @@ def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Pa
     job_names = {j["job_name"] for j in prom_cfg["scrape_configs"]}
     assert {"prometheus", "node_exporter", "da2_api"} <= job_names
 
-    # 2. Grafana Unified Alerting contact point, policy, and 7 rules
+    # 2. Grafana Unified Alerting contact point, policy, and 10 rules
     cp_cfg = yaml.safe_load((ALERTING_DIR / "contact-points.yml").read_text(encoding="utf-8"))
     rec = cp_cfg["contactPoints"][0]["receivers"][0]
     assert rec["type"] == "telegram"
@@ -236,7 +241,7 @@ def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Pa
 
     rules_cfg = yaml.safe_load((ALERTING_DIR / "rules.yml").read_text(encoding="utf-8"))
     rules = rules_cfg["groups"][0]["rules"]
-    assert len(rules) == 7
+    assert len(rules) == 10
     rule_uids = {r["uid"] for r in rules}
     assert rule_uids == {
         "da2_api_down",
@@ -246,10 +251,16 @@ def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Pa
         "da2_dq_gate_failed",
         "da2_disk_low",
         "da2_ram_low",
+        "da2_email_dlq_nonzero",
+        "da2_daily_sync_failed",
+        "da2_contract_cb_tripped",
     }
     by_uid = {r["uid"]: r for r in rules}
     assert by_uid["da2_api_5xx_high"]["noDataState"] == "OK"
     assert by_uid["da2_api_p95_slow"]["noDataState"] == "OK"
+    assert by_uid["da2_email_dlq_nonzero"]["noDataState"] == "OK"
+    assert by_uid["da2_daily_sync_failed"]["noDataState"] == "OK"
+    assert by_uid["da2_contract_cb_tripped"]["noDataState"] == "OK"
     for r in rules:
         for step in r["data"]:
             if step.get("model", {}).get("type") == "reduce":
@@ -263,10 +274,10 @@ def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Pa
         if step.get("datasourceUid") == "prometheus"
     )
 
-    # 3. Dashboard v3 has 15 non-overlapping panels and all da2_* metrics match exporter
+    # 3. Dashboard v4 has 17 non-overlapping panels and all da2_* metrics match exporter
     dash_data = json.loads(DASHBOARD_PATH.read_text(encoding="utf-8"))
-    assert dash_data["version"] == 3
-    assert len(dash_data["panels"]) == 15
+    assert dash_data["version"] == 4
+    assert len(dash_data["panels"]) == 17
 
     occupied: set[tuple[int, int]] = set()
     for panel in dash_data["panels"]:
@@ -525,6 +536,134 @@ def test_api_dockerfile_decouples_dependency_install_from_src_copy():
     dep_names = {re.split(r"[<>=!~;\[]", d)[0].strip().lower() for d in deps}
     assert {"duckdb", "fastapi", "uvicorn", "prometheus-client", "pyarrow", "requests"} <= dep_names
 
-    # Verify CI Job 3 runs offline news source adapter tests
+    # Verify CI Job 3 runs offline news source adapter and SPEC_31 alerts tests
     ci_text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "tests/unit/test_news_source_adapters.py" in ci_text
+    assert "tests/unit/test_alerts_store_and_tokens.py" in ci_text
+    assert "tests/unit/test_alerts_dispatch_engine.py" in ci_text
+    assert "tests/unit/test_alerts_api.py" in ci_text
+
+
+def test_exporter_emits_4_reverse_etl_email_metrics_and_systemd_units_valid(tmp_path: Path):
+    """Exporter emits Reverse-ETL metrics via WAL-safe temp copy, flags corrupt DB, and systemd units enforce hardening."""
+    from src.serving.alerts.store import AlertsStore
+
+    mod = _load_exporter()
+    alerts_db = tmp_path / "alerts.sqlite"
+    store = AlertsStore(alerts_db)
+    store.init_db()
+
+    s1 = store.upsert_pending_subscription(email="d1@example.com", symbols=["VCB"], frequency="DAILY")
+    store.confirm_subscription(s1["id"])
+    s2 = store.upsert_pending_subscription(email="w1@example.com", symbols=["TCB"], frequency="WEEKLY")
+    store.confirm_subscription(s2["id"])
+
+    o1, _ = store.enqueue_email(
+        idempotency_key="alerts_sent_1",
+        subscription_id=s1["id"],
+        job_type="daily",
+        subject="Daily",
+        html_body="<p>ok</p>",
+        text_body="ok",
+    )
+    store.mark_outbox_sent(o1, "mock-1")
+
+    # Non-terminal FAILED row (max_attempts=3, attempts=1) must NOT inflate monotonic counter
+    o_retry, _ = store.enqueue_email(
+        idempotency_key="alerts_retry_1",
+        subscription_id=s1["id"],
+        job_type="daily",
+        subject="Retryable",
+        html_body="<p>retry</p>",
+        text_body="retry",
+        max_attempts=3,
+    )
+    store.mark_outbox_failed(o_retry, "SMTP 421 temp")
+
+    o2, _ = store.enqueue_email(
+        idempotency_key="alerts_dlq_1",
+        subscription_id=s2["id"],
+        job_type="intraday",
+        subject="Alert",
+        html_body="<p>err</p>",
+        text_body="err",
+        max_attempts=1,
+    )
+    store.mark_outbox_failed(o2, "SMTP 550")
+
+    run_id = store.start_dispatch_run("daily")
+    store.finish_dispatch_run(run_id, status="OK", duration_seconds=2.45, evaluated_subs=1, enqueued_count=1, sent_count=1)
+
+    text = mod.build_metrics_text(
+        summary_path=tmp_path / "no_summary.json",
+        state_path=tmp_path / "no_state.json",
+        git_root=tmp_path / "no_git",
+        dlq_root=tmp_path / "no_dlq",
+        alerts_db_path=alerts_db,
+        health_url="http://127.0.0.1:1/unreachable",
+    )
+    assert "da2_alerts_db_scrape_error 0" in text
+    assert 'da2_digest_subscriptions_active{frequency="DAILY"} 1' in text
+    assert 'da2_digest_subscriptions_active{frequency="WEEKLY"} 1' in text
+    assert 'da2_digest_subscriptions_active{frequency="ALERTS_ONLY"} 0' in text
+    assert 'da2_email_dispatched_total{job_type="daily",status="sent"} 1' in text
+    assert 'da2_email_dispatched_total{job_type="daily",status="failed"} 0' in text
+    assert 'da2_email_dispatched_total{job_type="intraday",status="failed"} 1' in text
+    assert 'da2_email_dispatch_duration_seconds{job_type="daily"} 2.4500' in text
+    assert "da2_email_dlq_size 1" in text
+
+    sample_re = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]*(\{[^}]*\})?\s+-?\d+(\.\d+)?$")
+    for line in text.splitlines():
+        if line.strip() and not line.startswith("#"):
+            assert sample_re.match(line), f"Invalid Prometheus sample line: {line}"
+
+    # Corrupt alerts.sqlite must signal da2_alerts_db_scrape_error 1 and omit zeroed DLQ gauges
+    corrupt_db = tmp_path / "corrupt_alerts.sqlite"
+    corrupt_db.write_bytes(b"not-a-valid-sqlite-file")
+    text_corrupt = mod.build_metrics_text(
+        summary_path=tmp_path / "no_summary.json",
+        state_path=tmp_path / "no_state.json",
+        git_root=tmp_path / "no_git",
+        dlq_root=tmp_path / "no_dlq",
+        alerts_db_path=corrupt_db,
+        health_url="http://127.0.0.1:1/unreachable",
+    )
+    assert "da2_alerts_db_scrape_error 1" in text_corrupt
+    assert "da2_email_dlq_size" not in text_corrupt
+
+    # Verify graceful no-op when alerts.sqlite does not exist
+    text_missing = mod.build_metrics_text(
+        summary_path=tmp_path / "no_summary.json",
+        state_path=tmp_path / "no_state.json",
+        git_root=tmp_path / "no_git",
+        dlq_root=tmp_path / "no_dlq",
+        alerts_db_path=tmp_path / "missing_alerts.sqlite",
+        health_url="http://127.0.0.1:1/unreachable",
+    )
+    assert "da2_email_dlq_size" not in text_missing
+
+    # Verify all 6 systemd service & timer units use LF and hardened Docker flags
+    systemd_dir = REPO_ROOT / "docker" / "systemd"
+    for fname in (
+        "da2-intraday-watcher.service",
+        "da2-intraday-watcher.timer",
+        "da2-morning-digest.service",
+        "da2-morning-digest.timer",
+        "da2-outbox-drain.service",
+        "da2-outbox-drain.timer",
+    ):
+        raw = (systemd_dir / fname).read_bytes()
+        assert b"\r\n" not in raw, f"{fname} must use LF line endings"
+        content = raw.decode("utf-8")
+        if fname.endswith(".service"):
+            assert "--entrypoint python " in content
+            assert "--read-only" in content
+            assert "-e ENVIRONMENT=production" in content
+            assert "--cap-drop=ALL" in content
+            assert "--security-opt no-new-privileges:true" in content
+            assert "--pids-limit=64" in content
+            assert "-v /opt/da2/data:/data:ro" in content
+            assert "-v /opt/da2/state:/state:rw" in content
+            assert "/usr/bin/flock -n /var/lock/da2_alerts.lock" in content
+            assert "ExecStopPost=-/usr/bin/docker rm -f " in content
+            assert "ExecStopPost=-/usr/bin/python3 /usr/local/bin/da2_export_metrics.py" in content

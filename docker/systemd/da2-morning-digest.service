@@ -1,0 +1,13 @@
+[Unit]
+Description=DA2 Reverse-ETL Morning & Weekly Banking Email Digest (07:30 ICT)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock -n /var/lock/da2_alerts.lock /usr/bin/docker run --rm --name da2-morning-digest --entrypoint python --user 10001:10001 --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --cap-drop=ALL --security-opt no-new-privileges:true --memory=384m --memory-swap=512m --pids-limit=64 -v /opt/da2/data:/data:ro -v /opt/da2/state:/state:rw --env-file /opt/da2/email.env -e ENVIRONMENT=production -e LAKEHOUSE_DATA_ROOT=/data -e ALERTS_SQLITE_PATH=/state/alerts.sqlite da2-api:latest apps/data_pipelines/cli_16_run_email_alerts_and_digest.py --mode morning-digest
+ExecStopPost=-/usr/bin/docker rm -f da2-morning-digest
+ExecStopPost=-/usr/bin/python3 /usr/local/bin/da2_export_metrics.py
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=300

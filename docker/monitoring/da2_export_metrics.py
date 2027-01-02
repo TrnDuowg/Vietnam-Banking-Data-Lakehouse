@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import sqlite3
 import sys
 import tempfile
 import time
@@ -22,6 +24,7 @@ OUT_PATH = Path(os.getenv("DA2_METRICS_OUT", "/opt/da2/monitoring/textfile_colle
 HEALTH_URL = os.getenv("DA2_HEALTH_URL", "http://127.0.0.1:8000/api/healthz")
 GIT_ROOT = Path(os.getenv("DA2_GIT_ROOT", "/opt/da2/lake"))
 DLQ_ROOT = Path(os.getenv("DA2_DLQ_ROOT", "/opt/da2/dlq_v2"))
+ALERTS_DB_PATH = Path(os.getenv("DA2_ALERTS_DB", "/opt/da2/state/alerts.sqlite"))
 CANONICAL_DLQ_PILLARS: tuple[str, ...] = (
     "financial_statements",
     "ir_filings",
@@ -29,6 +32,9 @@ CANONICAL_DLQ_PILLARS: tuple[str, ...] = (
     "market_bars",
     "news_articles",
 )
+CANONICAL_ALERT_FREQUENCIES: tuple[str, ...] = ("DAILY", "WEEKLY", "ALERTS_ONLY")
+CANONICAL_OUTBOX_JOB_TYPES: tuple[str, ...] = ("confirm", "daily", "weekly", "intraday", "preview")
+CANONICAL_RUN_JOB_TYPES: tuple[str, ...] = ("daily", "weekly", "intraday")
 
 
 def _parse_iso_ts(val: str) -> float:
@@ -57,6 +63,7 @@ def build_metrics_text(
     state_path: Path | None = None,
     git_root: Path | None = None,
     dlq_root: Path | None = None,
+    alerts_db_path: Path | None = None,
 ) -> str:
     lines: list[str] = []
 
@@ -238,6 +245,97 @@ def build_metrics_text(
                 info = pillars.get(pil)
                 cnt = int(info.get("total_pending", 0) or 0) if isinstance(info, dict) else 0
                 lines.append(f'da2_dlq_pending_rows{{pillar="{_escape_prom_label(pil)}"}} {cnt}')
+
+    # 5. Reverse-ETL Email Digest & Intraday Alerting metrics (temp-copy read avoids root WAL -shm lockouts)
+    eff_alerts_db = alerts_db_path if alerts_db_path is not None else ALERTS_DB_PATH
+    if eff_alerts_db.is_file():
+        sub_counts = {freq: 0 for freq in CANONICAL_ALERT_FREQUENCIES}
+        dispatch_counts = {
+            (jt, st): 0 for jt in CANONICAL_OUTBOX_JOB_TYPES for st in ("sent", "failed")
+        }
+        run_durations = {jt: 0.0 for jt in CANONICAL_RUN_JOB_TYPES}
+        dlq_size = 0
+        alerts_scrape_err = 0
+        try:
+            with tempfile.TemporaryDirectory(prefix="da2_alerts_ro_") as tmp_dir:
+                tmp_db = Path(tmp_dir) / "alerts.sqlite"
+                shutil.copy2(eff_alerts_db, tmp_db)
+                wal_src = Path(f"{eff_alerts_db}-wal")
+                if wal_src.is_file():
+                    shutil.copy2(wal_src, Path(f"{tmp_db}-wal"))
+                con = sqlite3.connect(str(tmp_db), timeout=5.0)
+                try:
+                    for freq, cnt in con.execute(
+                        "SELECT frequency, COUNT(*) FROM subscriptions WHERE status = 'ACTIVE' GROUP BY frequency"
+                    ).fetchall():
+                        if str(freq) in sub_counts:
+                            sub_counts[str(freq)] = int(cnt or 0)
+
+                    # Monotonic counter counts terminal states only (SENT, DEAD_LETTER)
+                    for jt, st, cnt in con.execute(
+                        """
+                        SELECT job_type,
+                               CASE WHEN status = 'SENT' THEN 'sent' ELSE 'failed' END AS st_group,
+                               COUNT(*)
+                        FROM delivery_outbox
+                        WHERE status IN ('SENT', 'DEAD_LETTER')
+                        GROUP BY job_type, st_group
+                        """
+                    ).fetchall():
+                        key = (str(jt), str(st))
+                        if key in dispatch_counts:
+                            dispatch_counts[key] = int(cnt or 0)
+
+                    for jt in CANONICAL_RUN_JOB_TYPES:
+                        row = con.execute(
+                            """
+                            SELECT duration_seconds
+                            FROM dispatch_runs
+                            WHERE job_type = ? AND finished_at IS NOT NULL
+                            ORDER BY finished_at DESC
+                            LIMIT 1
+                            """,
+                            (jt,),
+                        ).fetchone()
+                        if row is not None and row[0] is not None:
+                            run_durations[jt] = round(float(row[0]), 4)
+
+                    dlq_row = con.execute(
+                        "SELECT COUNT(*) FROM delivery_outbox WHERE status = 'DEAD_LETTER'"
+                    ).fetchone()
+                    if dlq_row is not None:
+                        dlq_size = int(dlq_row[0] or 0)
+                finally:
+                    con.close()
+        except Exception:
+            alerts_scrape_err = 1
+
+        lines.append("# HELP da2_alerts_db_scrape_error Whether reading alerts.sqlite failed (1=error, 0=ok).")
+        lines.append("# TYPE da2_alerts_db_scrape_error gauge")
+        lines.append(f"da2_alerts_db_scrape_error {alerts_scrape_err}")
+
+        if not alerts_scrape_err:
+            lines.append("# HELP da2_digest_subscriptions_active Active verified email subscriptions grouped by frequency.")
+            lines.append("# TYPE da2_digest_subscriptions_active gauge")
+            for freq in CANONICAL_ALERT_FREQUENCIES:
+                lines.append(f'da2_digest_subscriptions_active{{frequency="{freq}"}} {sub_counts[freq]}')
+
+            lines.append("# HELP da2_email_dispatched_total Cumulative terminal emails in delivery_outbox by job_type and status.")
+            lines.append("# TYPE da2_email_dispatched_total counter")
+            for jt in CANONICAL_OUTBOX_JOB_TYPES:
+                for st in ("sent", "failed"):
+                    lines.append(
+                        f'da2_email_dispatched_total{{job_type="{jt}",status="{st}"}} {dispatch_counts[(jt, st)]}'
+                    )
+
+            lines.append("# HELP da2_email_dispatch_duration_seconds Duration in seconds of most recent completed dispatch run.")
+            lines.append("# TYPE da2_email_dispatch_duration_seconds gauge")
+            for jt in CANONICAL_RUN_JOB_TYPES:
+                lines.append(f'da2_email_dispatch_duration_seconds{{job_type="{jt}"}} {run_durations[jt]:.4f}')
+
+            lines.append("# HELP da2_email_dlq_size Number of outbound emails currently in DEAD_LETTER status.")
+            lines.append("# TYPE da2_email_dlq_size gauge")
+            lines.append(f"da2_email_dlq_size {dlq_size}")
 
     return "\n".join(lines) + "\n"
 
