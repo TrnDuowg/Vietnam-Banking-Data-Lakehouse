@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -214,6 +215,9 @@ def upsert_parquet_out_of_core(
 
     con = duckdb.connect(":memory:")
     try:
+        duck_tmp = Path(tempfile.gettempdir()) / "duckdb_tmp"
+        duck_tmp.mkdir(parents=True, exist_ok=True)
+        con.execute(f"SET temp_directory = '{_sql_path(duck_tmp)}';")
         con.execute(f"SET memory_limit = '{memory_limit}';")
         con.execute("SET threads = 2;")
         con.execute("SET preserve_insertion_order = false;")

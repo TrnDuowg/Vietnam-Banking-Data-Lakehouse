@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -369,7 +370,9 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
     gc.collect()
     con_idx = duckdb.connect(":memory:")
     try:
-        con_idx.execute("SET memory_limit = '512MB'; SET threads = 2; SET preserve_insertion_order = false;")
+        duck_tmp = Path(tempfile.gettempdir()) / "duckdb_tmp"
+        duck_tmp.mkdir(parents=True, exist_ok=True)
+        con_idx.execute(f"SET temp_directory = '{duck_tmp.resolve().as_posix().replace(chr(39), chr(39)*2)}'; SET memory_limit = '512MB'; SET threads = 2; SET preserve_insertion_order = false;")
         s_pq = paths["silver_news"].resolve().as_posix().replace("'", "''")
         g_pq = paths["gold_news"].resolve().as_posix().replace("'", "''")
         q_pq = paths["quarantine_news"].resolve().as_posix().replace("'", "''")
@@ -581,7 +584,10 @@ def sync_bank_features(paths: Dict[str, Path]) -> Dict[str, int]:
 
 def materialize_updated_tables_to_duckdb(paths: Dict[str, Path], materialize_all_updated: bool = False) -> None:
     gc.collect()
+    duck_tmp = (Path(tempfile.gettempdir()) / "duckdb_tmp").resolve().as_posix().replace("'", "''")
+    (Path(tempfile.gettempdir()) / "duckdb_tmp").mkdir(parents=True, exist_ok=True)
     dconn = duckdb.connect(str(paths["duckdb"]))
+    dconn.execute(f"SET temp_directory = '{duck_tmp}';")
     dconn.execute("SET max_memory = '768MB';")
     dconn.execute("SET threads = 2;")
     dconn.execute("SET preserve_insertion_order = false;")

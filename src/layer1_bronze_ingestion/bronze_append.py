@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -137,6 +138,9 @@ def append_bronze_parquet_idempotent(
 
     con = duckdb.connect(":memory:")
     try:
+        duck_tmp = Path(tempfile.gettempdir()) / "duckdb_tmp"
+        duck_tmp.mkdir(parents=True, exist_ok=True)
+        con.execute(f"SET temp_directory = '{_escape_sql_path(duck_tmp)}';")
         con.execute("SET memory_limit = '512MB';")
         con.execute("SET threads = 2;")
         con.execute("SET preserve_insertion_order = false;")
