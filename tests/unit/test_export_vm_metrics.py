@@ -97,6 +97,39 @@ def test_exporter_handles_down_api_and_missing_or_corrupt_summary(tmp_path: Path
     assert "da2_dq_gate_ok 0" in t_corrupt
 
 
+def test_exporter_marks_sync_status_failed_when_newer_state_file_reports_crash(tmp_path: Path):
+    mod = _load_exporter()
+    summary = tmp_path / "last_sync_summary.json"
+    summary.write_text(
+        json.dumps(
+            {
+                "status": "ok",
+                "finished_at": "2027-01-01T19:02:38Z",
+                "duration_sec": 60.0,
+                "total_new_rows": 100,
+                "integrity_gate": {"ok": True, "db_size_bytes": 1000, "counts": {}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    state = tmp_path / "last_sync_state.json"
+    state.write_text(
+        json.dumps({"status": "failed", "updated_at": "2027-01-02T19:03:22Z", "reason": "cli_15_nonzero"}),
+        encoding="utf-8",
+    )
+    text = mod.build_metrics_text(summary_path=summary, state_path=state, health_url="http://127.0.0.1:1/unreachable")
+    assert "da2_sync_status 0" in text
+    assert f"da2_sync_last_finished_timestamp_seconds {int(mod._parse_iso_ts('2027-01-01T19:02:38Z'))}" in text
+
+    # Older failure marker must NOT override a newer successful summary
+    state.write_text(
+        json.dumps({"status": "failed", "updated_at": "2027-01-01T10:00:00Z", "reason": "old_failure"}),
+        encoding="utf-8",
+    )
+    text_ok = mod.build_metrics_text(summary_path=summary, state_path=state, health_url="http://127.0.0.1:1/unreachable")
+    assert "da2_sync_status 1" in text_ok
+
+
 def test_grafana_alerting_provisioning_and_dashboard_v3_consistency(tmp_path: Path):
     mod = _load_exporter()
     summary = tmp_path / "s.json"

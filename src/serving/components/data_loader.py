@@ -874,7 +874,8 @@ def load_news_feed(
     ORDER BY d.published_at DESC
     LIMIT ? OFFSET ?
     """
-    paged_params = params + [limit, offset]
+    fetch_limit = min(max(limit * 2, limit + 10), 250)
+    paged_params = params + [fetch_limit, offset]
 
     client = get_duckdb_client()
     df_cnt = client.query(count_query, params)
@@ -884,7 +885,7 @@ def load_news_feed(
     if not df_rows.empty:
         df_rows["published_at"] = df_rows["published_at"].astype(str)
         raw_rows = df_rows.replace({np.nan: None}).to_dict(orient="records")
-        rows = deduplicate_news_feed_rows(raw_rows)
+        rows = deduplicate_news_feed_rows(raw_rows)[:limit]
     else:
         rows = []
 

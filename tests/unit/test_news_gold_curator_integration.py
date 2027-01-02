@@ -230,3 +230,121 @@ def test_run_news_curation_resolves_source_url_and_sanitizes_fields(
     ]
     gold_schema = pq.ParquetFile(gold_pq).schema_arrow
     assert str(gold_schema.field("date_id").type) == "date32[day]"
+
+
+def test_run_news_curation_is_idempotent_across_repeated_runs(
+    tmp_path: Path, monkeypatch
+) -> None:
+    sqlite_path = tmp_path / "ops_idem.sqlite"
+    with sqlite3.connect(str(sqlite_path)) as scon:
+        scon.execute(
+            """
+            CREATE TABLE news (
+                _id TEXT PRIMARY KEY, primary_ticker TEXT, published_at TEXT,
+                title TEXT, summary TEXT, url TEXT, _source_url TEXT, source_url TEXT,
+                source TEXT, source_domain TEXT, image_url TEXT, salience_score REAL
+            )
+            """
+        )
+        scon.execute(
+            """
+            CREATE TABLE silver_quarantine_news (
+                article_id TEXT, symbol TEXT, published_at TEXT, title TEXT,
+                summary TEXT, url TEXT, source TEXT, image_url TEXT,
+                salience_score REAL, quarantine_reason TEXT, quarantined_at TEXT
+            )
+            """
+        )
+        scon.commit()
+
+    silver_enriched = tmp_path / "silver_news_articles_enriched.parquet"
+    silver_mentions = tmp_path / "silver_news_ticker_mentions.parquet"
+    quarantine_pq = tmp_path / "quarantine_news_articles.parquet"
+    gold_pq = tmp_path / "gold_fact_news_signals.parquet"
+
+    pd.DataFrame(
+        [
+            {
+                "article_id": "ok1",
+                "title": "Vietcombank báo lãi trước thuế kỷ lục quý 3",
+                "summary": "Lợi nhuận tăng mạnh",
+                "source": "cafef",
+                "source_domain": "cafef.vn",
+                "url": "https://cafef.vn/vcb-ok1.chn",
+                "image_url": None,
+                "published_at": "2026-10-01 08:00:00",
+                "published_date": pd.Timestamp("2026-10-01").date(),
+                "sentiment_score": 0.5,
+                "sentiment_label": "POSITIVE",
+                "sentiment_confidence": 0.9,
+                "salience_score": 0.9,
+                "is_quant_relevant": 1,
+                "stream_type": "FINANCIAL_NEWS",
+            },
+            {
+                "article_id": "noise1",
+                "title": "Khách hàng ACB liên tiếp trúng iPhone 18 Pro Max, hơn nửa tỷ đồng",
+                "summary": "Chương trình khuyến mại tri ân khách hàng",
+                "source": "cafef",
+                "source_domain": "cafef.vn",
+                "url": "https://cafef.vn/acb-khuyen-mai.chn",
+                "image_url": None,
+                "published_at": "2026-10-02 08:00:00",
+                "published_date": pd.Timestamp("2026-10-02").date(),
+                "sentiment_score": 0.1,
+                "sentiment_label": "NEUTRAL",
+                "sentiment_confidence": 0.6,
+                "salience_score": 0.6,
+                "is_quant_relevant": 1,
+                "stream_type": "FINANCIAL_NEWS",
+            },
+        ]
+    ).to_parquet(silver_enriched, index=False)
+
+    pd.DataFrame(
+        [
+            {
+                "article_id": "ok1",
+                "ticker": "VCB",
+                "title": "Vietcombank báo lãi trước thuế kỷ lục quý 3",
+                "summary": "Lợi nhuận tăng mạnh",
+                "source": "cafef.vn",
+                "url": "https://cafef.vn/vcb-ok1.chn",
+                "image_url": None,
+                "published_at": "2026-10-01 08:00:00",
+                "published_date": pd.Timestamp("2026-10-01").date(),
+                "sentiment_score": 0.5,
+                "sentiment_label": "POSITIVE",
+                "sentiment_confidence": 0.9,
+                "signal_tier": "TIER_1_PRIMARY",
+                "signal_weight": 0.9,
+            },
+            {
+                "article_id": "noise1",
+                "ticker": "ACB",
+                "title": "Khách hàng ACB liên tiếp trúng iPhone 18 Pro Max, hơn nửa tỷ đồng",
+                "summary": "Chương trình khuyến mại tri ân khách hàng",
+                "source": "cafef.vn",
+                "url": "https://cafef.vn/acb-khuyen-mai.chn",
+                "image_url": None,
+                "published_at": "2026-10-02 08:00:00",
+                "published_date": pd.Timestamp("2026-10-02").date(),
+                "sentiment_score": 0.1,
+                "sentiment_label": "NEUTRAL",
+                "sentiment_confidence": 0.6,
+                "signal_tier": "TIER_1_PRIMARY",
+                "signal_weight": 0.6,
+            },
+        ]
+    ).to_parquet(silver_mentions, index=False)
+
+    monkeypatch.setattr(ngc, "SQLITE_OPERATIONAL_PATH", sqlite_path)
+    monkeypatch.setattr(ngc, "SILVER_ENRICHED_PQ", silver_enriched)
+    monkeypatch.setattr(ngc, "SILVER_MENTIONS_PQ", silver_mentions)
+    monkeypatch.setattr(ngc, "QUARANTINE_NEWS_PQ", quarantine_pq)
+    monkeypatch.setattr(ngc, "GOLD_NEWS_PQ", gold_pq)
+
+    first = ngc.run_news_curation(sync_duckdb=False)
+    second = ngc.run_news_curation(sync_duckdb=False)
+    assert first == {"gold.fact_news_signals": 1, "quarantine.news_articles": 1}
+    assert second == first

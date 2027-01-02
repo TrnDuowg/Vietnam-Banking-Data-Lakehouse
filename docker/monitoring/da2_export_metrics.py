@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 SUMMARY_PATH = Path(os.getenv("DA2_SYNC_SUMMARY", "/opt/da2/logs/last_sync_summary.json"))
+STATE_PATH = Path(os.getenv("DA2_SYNC_STATE", "/opt/da2/logs/last_sync_state.json"))
 OUT_PATH = Path(os.getenv("DA2_METRICS_OUT", "/opt/da2/monitoring/textfile_collector/da2_lakehouse.prom"))
 HEALTH_URL = os.getenv("DA2_HEALTH_URL", "http://127.0.0.1:8000/api/healthz")
 
@@ -41,7 +42,11 @@ def _is_safe_health_url(url: str) -> bool:
     return parsed.scheme in ("http", "https") and bool(parsed.hostname)
 
 
-def build_metrics_text(summary_path: Path = SUMMARY_PATH, health_url: str = HEALTH_URL) -> str:
+def build_metrics_text(
+    summary_path: Path = SUMMARY_PATH,
+    health_url: str = HEALTH_URL,
+    state_path: Path | None = None,
+) -> str:
     lines: list[str] = []
 
     # 1. API healthz probe + latency
@@ -77,6 +82,15 @@ def build_metrics_text(summary_path: Path = SUMMARY_PATH, health_url: str = HEAL
             d = {}
         status_ok = 1 if d.get("status") == "ok" else 0
         finished_ts = _parse_iso_ts(d.get("finished_at", ""))
+        effective_state_path = state_path if state_path is not None else STATE_PATH
+        if effective_state_path.exists():
+            try:
+                st = json.loads(effective_state_path.read_text(encoding="utf-8"))
+                st_ts = _parse_iso_ts(st.get("updated_at", ""))
+                if st_ts >= finished_ts and st.get("status") != "ok":
+                    status_ok = 0
+            except Exception:
+                pass
         duration_sec = float(d.get("duration_sec", 0.0) or 0.0)
         total_new = int(d.get("total_new_rows", 0) or 0)
         news_quar = int((d.get("stage3_news") or {}).get("news_quarantined", 0) or 0)

@@ -31,6 +31,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.foundation.storage_io import (
     coerce_temporal_cols as _coerce_temporal_cols,
+    load_news_dedup_state,
     upsert_parquet_out_of_core,
 )
 from src.layer1_bronze_ingestion.bronze_append import append_bronze_parquet_idempotent
@@ -368,28 +369,9 @@ def sync_news(paths: Dict[str, Path], symbols: List[str], skip_fetch: bool = Fal
         return {"news_added": 0, "bronze_news_appended": 0, "news_quarantined": 0}
 
     gc.collect()
-    con_idx = duckdb.connect(":memory:")
-    try:
-        duck_tmp = Path(tempfile.gettempdir()) / "duckdb_tmp"
-        duck_tmp.mkdir(parents=True, exist_ok=True)
-        con_idx.execute(f"SET temp_directory = '{duck_tmp.resolve().as_posix().replace(chr(39), chr(39)*2)}'; SET memory_limit = '512MB'; SET threads = 2; SET preserve_insertion_order = false;")
-        s_pq = paths["silver_news"].resolve().as_posix().replace("'", "''")
-        g_pq = paths["gold_news"].resolve().as_posix().replace("'", "''")
-        q_pq = paths["quarantine_news"].resolve().as_posix().replace("'", "''")
-        seen_ids = {
-            str(r[0]) for r in con_idx.execute(
-                f"SELECT DISTINCT CAST(article_id AS VARCHAR) FROM read_parquet('{s_pq}') "
-                f"UNION SELECT DISTINCT CAST(article_id AS VARCHAR) FROM read_parquet('{q_pq}')"
-            ).fetchall() if r[0] is not None
-        }
-        seen_titles = {
-            tk for (t,) in con_idx.execute(f"SELECT DISTINCT CAST(title AS VARCHAR) FROM read_parquet('{s_pq}')").fetchall()
-            if t is not None and (tk := _normalize_title_key(str(t)))
-        }
-        old_gold_len = int(con_idx.execute(f"SELECT COUNT(*) FROM read_parquet('{g_pq}')").fetchall()[0][0])
-        old_quar_len = int(con_idx.execute(f"SELECT COUNT(*) FROM read_parquet('{q_pq}')").fetchall()[0][0])
-    finally:
-        con_idx.close()
+    seen_ids, seen_titles, old_gold_len, old_quar_len = load_news_dedup_state(
+        paths["silver_news"], paths["gold_news"], paths["quarantine_news"], _normalize_title_key
+    )
 
     crawler = NewsCrawler(timeout=15, max_retries=2)
     raw_items: List[Dict[str, Any]] = []

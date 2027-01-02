@@ -8,7 +8,36 @@ PREV_DIR="/opt/da2/data_prev"
 FAILED_DIR="/opt/da2/data_failed"
 LOG_DIR="/opt/da2/logs"
 SUMMARY_FILE="${LOG_DIR}/last_sync_summary.json"
+STATE_FILE="${LOG_DIR}/last_sync_state.json"
 TG_ENV="/opt/da2/telegram.env"
+
+record_sync_state() {
+    local st="$1"
+    local reason="${2:-}"
+    python3 - "${STATE_FILE}" "${st}" "${reason}" <<'PY' || true
+import json, os, sys, tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+out = Path(sys.argv[1])
+out.parent.mkdir(parents=True, exist_ok=True)
+payload = {
+    "status": sys.argv[2],
+    "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "reason": sys.argv[3],
+}
+fd, tmp = tempfile.mkstemp(prefix=".sync_state.", suffix=".tmp", dir=str(out.parent))
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, out)
+except Exception:
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+PY
+}
 MIN_FREE_KB=$((3 * 1024 * 1024)) # 3 GB
 
 mkdir -p "${LOG_DIR}"
@@ -149,6 +178,7 @@ if ! docker run --rm \
         --materialize-duckdb \
         --summary-json /logs/last_sync_summary.json; then
     echo "[ERROR] cli_15 exited non-zero; keeping live data untouched."
+    record_sync_state "failed" "cli_15_nonzero"
     alert_error "🚨 SYNC THẤT BẠI" "cli_15 lỗi khi chạy. Dữ liệu live vẫn an toàn. Kiểm tra: journalctl -u da2-daily-sync.service -n 50"
     /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
     exit 1
@@ -181,6 +211,7 @@ PY
 GATE_OK=$(read_summary_field "${SUMMARY_FILE}" gate || echo "0")
 if [ "${GATE_OK}" != "1" ]; then
     echo "[ERROR] Integrity gate failed; keeping live data untouched."
+    record_sync_state "failed" "integrity_gate_failed"
     alert_error "🚨 INTEGRITY GATE FAIL" "Chặn swap để bảo vệ dữ liệu đang chạy."
     /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
     exit 1
@@ -189,6 +220,7 @@ fi
 TOTAL_NEW=$(read_summary_field "${SUMMARY_FILE}" total_new || echo "0")
 if [ "${TOTAL_NEW}" -le 0 ]; then
     echo "[NOOP] total_new_rows=${TOTAL_NEW}; skipping atomic swap and da2-api restart."
+    record_sync_state "ok" "noop"
     /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
     ping_deadmans_switch
     send_telegram "TG_THREAD_DAILY_SYNC" "ℹ️ NO-OP (Cuối tuần / Ngày lễ)" "Không có dữ liệu mới — giữ nguyên da2-api (không restart)."
@@ -222,11 +254,13 @@ if [ "${HEALTHY}" -ne 1 ]; then
         mv "${PREV_DIR}" "${DATA_DIR}"
     fi
     docker restart da2-api || true
+    record_sync_state "failed" "post_swap_healthcheck_rollback"
     /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
     alert_error "🚨 ROLLBACK TỰ ĐỘNG" "Healthcheck /api/healthz lỗi sau swap. Đã khôi phục bản /opt/da2/data_prev!"
     exit 1
 fi
 
+record_sync_state "ok" "swapped"
 /usr/bin/python3 /usr/local/bin/da2_export_metrics.py || true
 ping_deadmans_switch
 echo "[OK] Daily sync swapped and verified healthy (total_new_rows=${TOTAL_NEW})."

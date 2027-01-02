@@ -199,6 +199,35 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
                 FROM sqlite_db.silver_quarantine_news
             """
 
+        existing_q_union = ""
+        if QUARANTINE_NEWS_PQ.exists():
+            con.execute(
+                f"CREATE OR REPLACE TEMP TABLE existing_quarantine_prev AS "
+                f"SELECT * FROM read_parquet('{QUARANTINE_NEWS_PQ.as_posix()}')"
+            )
+            existing_q_union = """
+                UNION ALL
+                SELECT
+                    CAST(eq.article_id AS VARCHAR) AS article_id,
+                    CAST(eq.symbol AS VARCHAR) AS symbol,
+                    CAST(eq.published_at AS VARCHAR) AS published_at,
+                    CAST(eq.title AS VARCHAR) AS title,
+                    CAST(eq.summary AS VARCHAR) AS summary,
+                    CAST(eq.url AS VARCHAR) AS url,
+                    CAST(eq.source AS VARCHAR) AS source,
+                    CAST(eq.image_url AS VARCHAR) AS image_url,
+                    COALESCE(TRY_CAST(eq.salience_score AS DOUBLE), 0.0) AS salience_score,
+                    COALESCE(CAST(eq.quarantine_reason AS VARCHAR), 'NOISE_FILTER_RULE_VIOLATION') AS quarantine_reason,
+                    CAST(eq.quarantined_at AS VARCHAR) AS quarantined_at
+                FROM existing_quarantine_prev eq
+                LEFT JOIN categorized_news c_ok
+                  ON CAST(eq.article_id AS VARCHAR) = CAST(c_ok.article_id AS VARCHAR)
+                 AND c_ok.is_noise = 0
+                WHERE eq.article_id IS NOT NULL
+                  AND c_ok.article_id IS NULL
+                  AND COALESCE(CAST(eq.quarantine_reason AS VARCHAR), '') != 'MISSING_SOURCE_URL'
+            """
+
         quarantine_export_sql = f"""
         COPY (
             WITH combined_q AS (
@@ -217,6 +246,7 @@ def run_news_curation(sync_duckdb: bool = True) -> dict[str, int]:
                 FROM categorized_news
                 WHERE is_noise = 1
                 {sqlite_union}
+                {existing_q_union}
             )
             SELECT
                 article_id, symbol, published_at, title, summary, url, source, image_url, salience_score, quarantine_reason, quarantined_at

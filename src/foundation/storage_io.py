@@ -12,7 +12,7 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import duckdb
 import pandas as pd
@@ -274,6 +274,44 @@ def upsert_parquet_out_of_core(
         con.execute(f"COPY ({query}) TO '{tmp_esc}' (FORMAT PARQUET, COMPRESSION ZSTD, ROW_GROUP_SIZE 5000)")
         tmp.replace(target)
         return int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{_sql_path(target)}')").fetchall()[0][0])
+    finally:
+        con.close()
+
+
+def load_news_dedup_state(
+    silver_pq: Path,
+    gold_pq: Path,
+    quar_pq: Path,
+    normalize_title_fn: Callable[[str], str],
+    *,
+    memory_limit: str = "512MB",
+) -> Tuple[Set[str], Set[str], int, int]:
+    """Read only lightweight ID/title/count metadata from news Parquet files via DuckDB out-of-core."""
+    con = duckdb.connect(":memory:")
+    try:
+        duck_tmp = Path(tempfile.gettempdir()) / "duckdb_tmp"
+        duck_tmp.mkdir(parents=True, exist_ok=True)
+        con.execute(
+            f"SET temp_directory = '{_sql_path(duck_tmp)}'; "
+            f"SET memory_limit = '{memory_limit}'; SET threads = 2; SET preserve_insertion_order = false;"
+        )
+        s_pq, g_pq, q_pq = _sql_path(silver_pq), _sql_path(gold_pq), _sql_path(quar_pq)
+        seen_ids = {
+            str(r[0])
+            for r in con.execute(
+                f"SELECT DISTINCT CAST(article_id AS VARCHAR) FROM read_parquet('{s_pq}') "
+                f"UNION SELECT DISTINCT CAST(article_id AS VARCHAR) FROM read_parquet('{q_pq}')"
+            ).fetchall()
+            if r[0] is not None
+        }
+        seen_titles = {
+            tk
+            for (t,) in con.execute(f"SELECT DISTINCT CAST(title AS VARCHAR) FROM read_parquet('{s_pq}')").fetchall()
+            if t is not None and (tk := normalize_title_fn(str(t)))
+        }
+        old_gold_len = int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{g_pq}')").fetchall()[0][0])
+        old_quar_len = int(con.execute(f"SELECT COUNT(*) FROM read_parquet('{q_pq}')").fetchall()[0][0])
+        return seen_ids, seen_titles, old_gold_len, old_quar_len
     finally:
         con.close()
 
