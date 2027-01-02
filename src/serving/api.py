@@ -112,16 +112,19 @@ def _warmup_serving_engine() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Quản lý vòng đời khởi động/tắt: Khởi chạy audit flusher, recovery run ledger, warmup DuckDB & Single-Writer worker."""
-    flusher_task = asyncio.create_task(log_batch_flusher_task()) if ENABLE_OPS_PLANE else None
-    if ENABLE_OPS_PLANE:
-        ensure_ops_pipeline_runs_table()
-        recover_interrupted_runs()
-        start_pipeline_worker()
-    await anyio.to_thread.run_sync(_warmup_serving_engine)
+    flusher_task: Optional[asyncio.Task] = None
+    worker_started = False
     try:
+        if ENABLE_OPS_PLANE:
+            ensure_ops_pipeline_runs_table()
+            recover_interrupted_runs()
+            start_pipeline_worker()
+            worker_started = True
+            flusher_task = asyncio.create_task(log_batch_flusher_task())
+        await anyio.to_thread.run_sync(_warmup_serving_engine)
         yield
     finally:
-        if ENABLE_OPS_PLANE:
+        if worker_started:
             stop_pipeline_worker()
         if flusher_task is not None:
             flusher_task.cancel()
